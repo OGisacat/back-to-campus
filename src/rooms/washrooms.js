@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { buildCubicles } from './cubicles.js';
 import { surface, labelTexture } from '../engine/kit.js';
-import { level, MIN_WEST, MIN_NORTH } from '../grounds/terrain.js';
+import { level, isMin, MIN_WEST, MIN_NORTH } from '../grounds/terrain.js';
 
 // The later Cheng plans show men / utility / women from each outer stair
 // toward the classrooms. All other locations are model estimates.
@@ -70,9 +70,12 @@ export function washroomBuilder(k) {
     b.facilities = [];
     // The published Cheng diagrams begin at 2F. Do not copy these rooms
     // down into the open ground-floor arcades in Cheng, Min or Yi.
+    // Only Min has the two-part vestibule. Yi shares its floor
+    // height, but keeps its own washroom plan and sight lines.
+    const vestibule = isMin(b.key);
     for (let i = b.openGround ? 1 : 0; i < b.floors; i++) {
       const top = lip;
-      const depth = Math.min(reach - (i === 0 ? 0.66 : b.rise ? .074 : .23), 9.72);
+      const depth = Math.min(reach - (i === 0 ? 0.66 : vestibule ? .074 : .23), 9.72);
       const min = b.key === 'mn';
       // Approach from the end of the gallery. A head-on shot of the
       // midpoint would fill a portrait display with the utility closet.
@@ -126,9 +129,9 @@ export function washroomBuilder(k) {
           // Align the entrance with the walkable lane past the sink and stall jambs.
           const dx = center + s * doorShift;
           const compact = depth < 7;
-          const viewU = b.rise ? 1.797 : compact ? 1.78 : male ? .54 : slot - .815;
-          const viewT = b.rise ? 3.173 : compact ? 1.29 : male ? 3.28 : 5.19;
-          const viewTurn = b.rise ? (male ? .35 : -.594) : compact ? (male ? .068 : -.225) : male ? Math.atan2(slot - .91, 1.25) : -.659;
+          const viewU = vestibule ? 1.797 : compact ? 1.78 : male ? .54 : slot - .815;
+          const viewT = vestibule ? 3.173 : compact ? 1.29 : male ? 3.28 : 5.19;
+          const viewTurn = vestibule ? (male ? .35 : -.594) : compact ? (male ? .068 : -.225) : male ? Math.atan2(slot - .91, 1.25) : -.659;
           const data = {
             ...footprint(center, -depth / 2, slot, depth),
             male,
@@ -166,7 +169,7 @@ export function washroomBuilder(k) {
           const basin = outer - s * (compact ? .228 : .274);
           // In both Min wings, the sinks have their own anteroom.
           // Leave a clear opening in line with the existing cubicle aisle.
-          if (b.rise) {
+          if (vestibule) {
             const edge=center-s*slot/2;
             const opening=1.112, near=1.323, cut=near+opening;
             const atT=-2.69, head=2.264;
@@ -187,8 +190,8 @@ export function washroomBuilder(k) {
             box(cross,.016,atT,opening,.018,.176,0xb9ada0,mat.granite,false);
             box(center,cap-.147,-1.34,.68,.07,.179,0xfff9dd,light,false);
           }
-          const length = b.rise ? 2.054 : compact ? 1.31 : 2.211;
-          const z0 = b.rise ? -1.378 : compact ? -1.27 : -2.04;
+          const length = vestibule ? 2.054 : compact ? 1.31 : 2.211;
+          const z0 = vestibule ? -1.378 : compact ? -1.27 : -2.04;
           box(basin, 0.828, z0, compact ? .491 : .597, 0.182, length, 0xf3f2e7, mat.tile, false);
           box(basin, 0.916, z0, compact ? .365 : .439, 0.024, length - 0.112, 0xadbfb8, mat.base, false);
           box(outer - s * 0.061, 1.447, z0, 0.057, 0.75, length - 0.166, 0xa5c2c2, mat.glass, false);

@@ -4,8 +4,8 @@ import { laneView, wallView } from '../walks/west-walk.js';
 import { courtView, approachView } from '../walks/north-walk.js';
 import { HALL, insideHall } from '../grounds/staff-hall.js';
 import { BED, benchX, benchZ } from '../grounds/flower-terrace.js';
-import { PRACTICE } from '../grounds/courtyard.js';
-import { YARD, MIN_ACCESS as access, onMinRamp, minViewPose, WEST_MOUTH as mouth, MIN_SECOND, MIN_NORTH as north, MIN_HALL as hall, MIN_FIRST as first, GARAGE as g } from '../grounds/terrain.js';
+import { PRACTICE, onBadminton } from '../grounds/courtyard.js';
+import { YARD, MIN_ACCESS as access, onMinRamp, minViewPose, atWestMouth, WEST_MOUTH as mouth, MIN_SECOND, MIN_NORTH as north, YI_NORTH as yi, MIN_HALL as hall, MIN_FIRST as first, GARAGE as g } from '../grounds/terrain.js';
 // Local, campus-aligned coordinates in metres. The map pins and camera positions
 // are intentionally separate so a person arrives facing the selected building.
 import { SOUTH, GATE } from '../grounds/south-grade.mjs';
@@ -175,8 +175,8 @@ export const spots = [
     pose: [30.73, 6.24, 2.819, 0.09, 0.01],
     portrait: [32.43, 4.08, 2.865, 0.086, 0.01],
     note: [
-      '从排球场往南看，红砖花台在左，诚苑拱廊在右，中间是羽毛球场。',
-      'Looking south from the volleyball courts, the badminton court is between the garden and the arcade.',
+      '从排球场往南看，红砖花台在左，诚苑拱廊在右，中间是前后两片羽毛球场。',
+      'Looking south from the volleyball court, the two badminton courts are between the garden and the arcade.',
     ],
   },
   {
@@ -265,8 +265,8 @@ export const spots = [
     pose: [-26.506, g.door+5.328, 0.021, -0.089, 0],
     portrait: [-26.481, g.door+6.575, 0.016, -0.073, 0],
     note: [
-      '北楼拱门内，左坡上到自行车层，右坡下到电动车层。2、3 号梯都接在上层车棚里。',
-      'Take the left ramp up to bicycles, the right ramp down to electric bikes. Both stairs end inside the upper bicycle store.',
+      '北楼拱门内，左坡上到自行车层，右坡下到电动车层。2 号楼梯连着上下两层，西楼的 3 号楼梯通上层。',
+      'Take the left ramp up to bicycles, the right ramp down to electric bikes. Stair 2 connects both levels. Stair 3 reaches the bicycle level.',
     ],
   },
   {
@@ -483,8 +483,8 @@ export const spots = [
     en: 'Min · Classroom',
     short: '敏苑教室',
     alias: '敏苑 教室 黑板 班级',
-    pin: [-33.72,north.lip-3.54],
-    pose: minViewPose(3,-37.184,north.lip-2.396,1.35,-.124),
+    pin: [north.rooms+(north.roomsEnd-north.rooms)/6,north.lip-3.54],
+    pose: minViewPose(3,north.rooms+.746,north.lip-2.396,1.35,-.124),
     note: [
       '从三楼 10 班沿北楼外廊往西，转过书架和洗手台，就到西楼办公室旁。',
       'Take the gallery to the west wing above the court and bicycle parking.',
@@ -496,8 +496,8 @@ export const spots = [
     en: 'Yi · Lab',
     short: '实验室',
     alias: '实验桌 物理 化学',
-    pin: [5.435, -86.59],
-    pose: [8.046,-81.16,-.791,-.125,4.008],
+    pin: [5.435 + yi.entry * 5/6, -86.59],
+    pose: minViewPose(2,8.046+yi.entry*2/3,-81.16,-.791,-.125),
     note: [
       '长实验台、黑板和记录表是按当时常见陈设推定的。',
       'Lab benches and blackboard are an interpretation of the period.',
@@ -530,14 +530,14 @@ export const spots = [
   },
   {
     id: 'lecture',
-    zh: '诚苑 · 阶梯教室',
+    zh: '诚苑南翼 · 阶梯教室',
     en: 'Lecture room',
-    short: '阶梯教室',
+    short: '南翼阶梯教室',
     alias: '一楼 讲台 排椅',
     pin: [46.37, 46.59],
     pose: [43.765,42.46,2.248,-.125,.008],
     note: [
-      '校方记录提到诚苑一楼的阶梯教室。所在翼和室号为推定。',
+      '南翼一楼的阶梯教室按早期模型保留，室号和位置为示意。多媒体教室楼在内院东北角。',
       'The school mentioned a ground-floor lecture room. Its wing and number are illustrative.',
     ],
   },
@@ -639,11 +639,11 @@ export const spots = [
     short: '内院球场',
     en: 'Courtyard volleyball',
     alias: '内院 排球场 诚苑 排球 球网',
-    pin: [43, 0],
-    pose: [39.399, 12.34, -0.559, 0.105, 0],
+    pin: [40.24, -.47],
+    pose: [32.118, 4.926, 1.135, .104, 0],
     note: [
-      '这里的球网转了九十度，楼上外廊正好是看台。',
-      'The nets run across the inner court. Look up at the galleries above.',
+      '北翼前是一片排球场。球网对面的红砖楼有六扇高窗，再往南是花台旁的两片羽毛球场。',
+      'A volleyball court faces the tall windows of the media building. Two badminton courts lie south of it.',
     ],
   },
   {
@@ -695,22 +695,22 @@ export const spots = [
     pose: [42.12, 34.78, -0.427, 0.093, 0.01],
     portrait: [39.274, 34.716, -0.216, 0.139, 0.01],
     note: [
-      '站在南翼拱廊前回望，左边拱廊旁是小球场，右边是高花台。继续往前走就是两片排球场。',
-      'Facing north from the arcade, the badminton court is on the left and the raised garden on the right.',
+      '站在南翼拱廊前回望，左边拱廊旁是小球场，右边是高花台。穿过两片羽毛球场，就到北翼前的排球场。',
+      'Facing north from the arcade, the two badminton courts are on the left and the raised garden on the right.',
     ],
   },
   {
     id: 'badminton',
     zh: '诚苑内院 · 羽毛球场',
     short: '羽毛球场',
-    en: 'Badminton court',
+    en: 'Badminton courts',
     alias: '羽球场 羽毛球 小球场 练习场 内院 拱廊 长台阶 badminton',
-    pin: [PRACTICE.x, PRACTICE.z],
-    pose: [34.9, 32.54, 0.137, 0.062, 0],
-    portrait: [34.8, 32.52, 0.172, 0.087, 0],
+    pin: [PRACTICE.x, PRACTICE.centres[0]],
+    pose: [34.9, 37.88, .13, -.069, 0],
+    portrait: [34.8, 37.79, .152, -.055, 0],
     note: [
-      '靠着拱廊的窄场有两道边线，红砖花台和球场之间留着过道。',
-      'The narrow court beside the arches has two sidelines and a path alongside the red-tiled garden.',
+      '两片小球场沿着拱廊前后排开。顺着花台边的过道往北走，能看到排球网。',
+      'Two courts run end to end between the arches and the raised garden.',
     ],
   },
   {
@@ -951,8 +951,8 @@ export const spots = [
     pose: minViewPose(2,north.wc0-.23,north.lip+2.43,.962,.139),
     portrait: minViewPose(2,north.wc0-.23,north.lip+2.43,.577,.325),
     note: [
-      '从六班过 2 号楼梯，男女卫生间各有入口，进门是洗手区，里面是隔间。再往前是短廊。',
-      'Past Stair 2, separate entrances lead to the sinks and the stalls beyond. The short passage is straight ahead.',
+      '从六班过 2 号楼梯，男女卫生间各有入口，进门是洗手区，里面是隔间。沿红色走道往前，穿过收起的伸缩门可以去毅苑。',
+      'Past Stair 2, separate entrances lead to the sinks and the stalls beyond. Follow the red strip through the folded gate to Yi.',
     ],
   },
   {
@@ -1019,8 +1019,8 @@ export const spots = [
     pose: [-32.581, -64.191, 0, -0.349, 0],
     portrait: [-32.58, -61.938, 0, -0.159, 0],
     note: [
-      '白色运动服的右袖和“云”纹圆点同色。黑礼服参考校方旧照。点「返校卡」选校服、捏脸、回到院子合影。',
-      'Three trims and a black blazer. Open the alumni book to turn the model. Year-to-colour assignments are unknown.',
+      '白色运动服的右袖和“云”纹圆点同色。袖标随毕业届别变化，也能在「捏脸」里改色或换上黑礼服。保存后，返校卡和敏苑的整衣镜都会更新。',
+      'Your graduation year sets the default trim. Edit your avatar to change it or wear a black blazer. The card and the lobby mirror share your saved look.',
     ],
   },
   {
@@ -1231,9 +1231,9 @@ export const spots = [
     en: 'Min · Class 5',
     short: '五班教室',
     alias: '初三五班 5班 五班 教室 长边 课桌 座位 排数 2016',
-    pin: [-25.3, north.lip-3.54],
-    pose: minViewPose(2, -28.779, north.lip-.833, 1.162, -0.122),
-    portrait: minViewPose(2, -28.823, north.lip-2.251, 1.344, -0.106),
+    pin: [north.middle, north.lip-3.54],
+    pose: minViewPose(2, north.middle-3.479, north.lip-.833, 1.162, -0.122),
+    portrait: minViewPose(2, north.middle-3.523, north.lip-2.251, 1.344, -0.106),
     note: [
       '从过道往窗外看，讲台在右手。切换年代，双人桌从四列八排换成五列六排。',
       'The board is to your right from the corridor. Switch eras to see the two desk layouts.',
@@ -1264,6 +1264,20 @@ export const spots = [
     note: [
       '靠绿藤的一段从院子往里上，到窗边折返，沿内侧回到白柱旁的平台。',
       'Start on the courtyard side by the vines. Turn at the window and follow the inner ramp back to the entrance.',
+    ],
+  },
+  {
+    id: 'mediahall',
+    zh: '诚苑内院 · 多媒体教室楼',
+    short: '多媒体楼',
+    en: 'Cheng · Multimedia building',
+    alias: '多媒体 多媒体楼 阶梯教室 多媒体阶梯教室 诚苑 北翼 讲台 排椅 放映 室外楼梯',
+    pin: [57.35, -4.615],
+    pose: [33.925, 3.295, 1.068, .148, .018],
+    portrait: [42.104, 7.666, .957, .218, .018],
+    note: [
+      '排球场旁有一排高窗。绕到楼的南面可以进教室，沿外梯上二楼。入口、楼梯和室内布置为推定。',
+      'The tall windows face the volleyball court. Enter on the south side or take the outside stair. The interior and entrance are estimates.',
     ],
   },
 ];
@@ -1306,7 +1320,7 @@ export function nearby(x, z, h, bank = false) {
   if (x < -57 && z > -33) return findSpot('northlane');
 
   if (x < -48 && z < -33 && z > -41) return findSpot('sidegate');
-  if (x>=mouth.door && x<-39.6 && Math.abs(z-mouth.z)<mouth.half && h<1.89) return findSpot('westentry');
+  if (atWestMouth(x, z, h)) return findSpot('westentry');
   if (x > -30.48 && x < -26.58 && z < g.door+2.34 && z > g.lip-.7 && h < 4) return findSpot('bikeramp');
   if (bank && x > -23.9 && x < -8 && z < g.door+7.7 && z > g.door-.04 && h < 4) return findSpot('livingwall');
   if (x < -12 && x > -46 && z < g.door-.8) return findSpot('bikes');
@@ -1319,7 +1333,9 @@ export function nearby(x, z, h, bank = false) {
   if (x > 31.28 && z < -42 && z > -68.3) return findSpot('eastwalk');
   if (x < -41 && x > -48 && z < -51 && z > -71) return findSpot('bay');
   if (x > 16 && x < 59.7 && z > 55.4 && z < 69.08) return findSpot('volley');
-  if (x > 29 && x < 56.2 && z > -11.4 && z < 11.4) return findSpot('innergame');
+  if (x>51.42 && x<63.21 && z> -11 && z<7.06) return findSpot('mediahall');
+  if (onBadminton(x,z,.22)) return findSpot('badminton');
+  if (x > 29 && x < 51.41 && z > -11.4 && z < 10.46) return findSpot('innergame');
   if (x > 34.6 && x < 55 && z > 30.1 && z < 37.84) return findSpot('basin');
   if (x > -6.8 && x < 2.12 && z > 5.41 && z < 20.46) return findSpot('rostrum');
   if (x < -50.9 && x > -57 && z > -27.75 && z < 58.12) return findSpot('hedge');

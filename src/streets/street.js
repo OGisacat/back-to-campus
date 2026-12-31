@@ -384,13 +384,6 @@ export function avenue(k, plants) {
       stick([u - 0.18, -0.091, 94.21], [u + 0.18, -0.091, 94.21], 0.022, 0xdbdfd9, false);
     }
   }
-  for (let z of [65, 51, 36, 19, -2, -22]) {
-    for (let i = 0; i < 3; i++) {
-      const x = -59.01 + i * 2.57;
-      box(x, -0.47, z, 2.37, 1.1, 0.45, 0x805141, mat.brick);
-      box(x, 0.13, z, 2.46, 0.123, 0.53, 0xd9cbaa, mat.granite);
-    }
-  }
   for (let z of [-32, -43, -57, -66]) {
     const x = -71.43;
     box(x, -0.561, z, 2.16, 1.291, 7.46, 0x607139, leafMass);

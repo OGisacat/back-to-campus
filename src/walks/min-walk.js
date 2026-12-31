@@ -32,8 +32,8 @@ const elbow = [
   [6.12,westX+.119,alongZ+.215,.889,.018],
   [6.915,westX+.967,alongZ,1.39,.046],
   [8.774,-43.612,alongZ,1.558,.017],
-  [10.414,-41.196,alongZ,1.553,.013],
-  [12.092,-38.73,alongZ,1.494,.036],
+  [10.414,firstDoor-2.722,alongZ,1.553,.013],
+  [12.092,firstDoor-1.137,alongZ,1.494,.036],
   [13.2,firstDoor-.213,alongZ,1.431,.018],
 ];
 const throughElbow = (start,angle=0) =>
@@ -166,7 +166,7 @@ function fromParking(motor=false) {
   const z=g.stairZ, x=join.laneX;
   const route = [
     [0,motor?g.motorX:g.cycleX,z,1.573,-.067],
-    [3.98,motor?-18.95:-20.43,z,1.572,-.044],
+    [3.98,(x+(motor?g.motorX:g.cycleX))/2,z,1.572,-.044],
     [6.816,x-.823,z,1.916,-.081],
     [7.38,x,z+.416,2.808,-.068],
     [8.39,x,g.lip,3.11,-.022],
@@ -492,7 +492,7 @@ export function minFloorWalk(requested, directory) {
     [49.418,two.x+.302,z+.152,1.279,.164],
     [50.71,two.x+2.45,z+.236,.968,.198],
     [52.036,two.x+4.715,z+.046,1.03,.139],
-    [53.523,-4.389,alongZ,1.569,.015]);
+    [53.523,north.wc1-.12,alongZ,1.569,.015]);
   return {
     end: keys[keys.length-1][0],
     pose(t) {

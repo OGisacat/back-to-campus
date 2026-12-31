@@ -1,9 +1,11 @@
+import { constrained } from '../engine/viewport.mjs';
+import { MEDIA } from '../grounds/media-hall.js';
 import { EAST } from '../grounds/east-gate.js';
 import { faceOfBend } from '../grounds/motto-bank.js';
 import { SOUTH, GATE, edgeRun } from '../grounds/south-grade.mjs';
 import { wenhua, lanePoint, lanes } from '../streets/wenhua-path.mjs';
 import { BED, benchX, benchZ } from '../grounds/flower-terrace.js';
-import { PRACTICE, APRON } from '../grounds/courtyard.js';
+import { PRACTICE, APRON, onBadminton } from '../grounds/courtyard.js';
 import { fieldLines } from '../grounds/field-edge.js';
 import { where, facilityAt } from '../engine/directory.js';
 import {
@@ -12,14 +14,14 @@ import {
   withinBounds,
   onBridge,
   level,
-  NORTH as lane,
+  NORTH as lane, TRACK,
   YARD,
   wenchangX,
   GARAGE as g,
   MIN_SECOND as two, MIN_SIDE_ROOM as store,
   MIN_ACCESS as access, onMinRamp,
   MIN_HALL as hall, MIN_FIRST as first, MIN_TURN as turn, MIN_ATRIUM as atrium, MIN_ROOM, MIN_STAFF, WEST_MOUTH as mouth, MIN_NORTH as north,
-  MIN_LINK as link, ARCADE_LINK as groundLink, WEST_STORE, YI_RETURN as elbow,
+  MIN_LINK as link, YI_NORTH as yi, WEST_STORE, YI_RETURN as elbow,
   garageJoin as join,
   WEST_BIKES as route, westBikeAisles,
   parkingPart,
@@ -31,7 +33,7 @@ import { icon } from './icons.js';
 
 const $ = (id) => document.getElementById(id);
 const westPins = new Set(['sidegate', 'yardlane', 'wenchang', 'alley']);
-const courtPins = new Set(['badminton', 'terrace', 'bloom', 'basin', 'innergame']);
+const courtPins = new Set(['mediahall','badminton', 'terrace', 'bloom', 'basin', 'innergame']);
 const primaryPins = new Set(
   'gate zheng track cheng walk wenhua hotel motto min yi court aerial anniversary arcade qinxue eastgate eastwalk terrace avenue westbridge weststeps eastbridge northlane slope bikes sidegate streetview bridgewalk bridgeface racks garden'.split(
     ' ',
@@ -137,11 +139,16 @@ function baseMap(ctx, k) {
   const { left: yardL, right: yardR, start: yardN, end: yardS, drain } = APRON;
   rect((yardL + yardR) / 2, (yardN + yardS) / 2, yardR - yardL, yardS - yardN, '#b66454', 0.1);
   rect((yardL + yardR) / 2, drain, yardR - yardL, 0.229, '#8b7765');
-  rect(PRACTICE.x, PRACTICE.z, PRACTICE.w, PRACTICE.d, '#418471');
-  rect(PRACTICE.x, PRACTICE.z, PRACTICE.w, PRACTICE.d, '#f6e7bf', 0, 0.22);
-  for (const s of [-1, 1]) {
-    rect(PRACTICE.x, PRACTICE.z + s * 1.98, PRACTICE.w, 0.18, '#f6e7bf');
-    rect(PRACTICE.x + s * (PRACTICE.w / 2 - 0.46), PRACTICE.z, 0.126, PRACTICE.d, '#f6e7bf');
+  for(const z of PRACTICE.centres){
+    const {x,w,d}=PRACTICE;
+    rect(x,z,w,d,'#418471');
+    rect(x,z,w,d,'#f6e7bf',0,.22);
+    for(const sign of [-1,1]){
+      rect(x,z+sign*1.98,w,.18,'#f6e7bf');
+      rect(x+sign*(w/2-.46),z,.126,d,'#f6e7bf');
+      rect(x,z+sign*(d/2-.76),w,.097,'#f6e7bf');
+      rect(x,z+sign*(d/4+.99),.117,d/2-1.98,'#f6e7bf');
+    }
   }
   rect(BED.x, BED.z, BED.w + 0.65, BED.d + 0.43, '#93382d', 0.86);
   rect(BED.x, BED.z, BED.w - 0.66, BED.d - 0.61, '#708f41', 0.54);
@@ -158,10 +165,20 @@ function baseMap(ctx, k) {
     c.restore();
   }
   rect(36.55, 69.83, 36.68, 0.76, '#ac8741');
-  rect(-30, 16, 51, 101, '#66968a', 2);
-  rect(-30, 16, 48.5, 98.5, '#ba6249', 24);
-  for (let j = 0; j <= 4; j++) rect(-30, 16, 48.5 - 2.55 * j, 98.5 - 2.55 * j, '#edab79', 24 - 1.275 * j, 0.26);
-  rect(-30, 16, 37.5, 87.5, '#669d82', 18.7);
+  {
+    const {west,east,north:trackN,length:trackLength,lanes:count,inset,pitch}=TRACK;
+    const width=east-west, tx=(east+west)/2,tz=trackN+trackLength/2;
+    rect(tx,tz,width,trackLength,'#66968a',1);
+    rect(tx,tz,width-2*inset,trackLength-2*inset,'#ba6249',width/2-inset);
+    rect(west+inset+count*pitch/2,trackN+inset+width/4,count*pitch,width/2,'#ba6249');
+    const inside=inset+count*pitch;
+    rect(tx,tz,width-2*inside,trackLength-2*inside,'#669d82',width/2-inside);
+    for(let j=0;j<=count;j++){
+      const offset=inset+j*pitch;
+      rect(tx,tz,width-2*offset,trackLength-2*offset,'#edab79',width/2-offset,.21);
+      rect(west+offset,trackN+inset+width/4,.19,width/2,'#edab79');
+    }
+  }
   // Original plain court, one long court and two shorter goal areas.
   rect(-20.2, -56.4, 49.75, 39.75, '#cfc7ac', 0.6);
   if(k.modernCourt){
@@ -203,6 +220,9 @@ function baseMap(ctx, k) {
     rect(x, z, w - 2.89, d - 2.89, '#d9aa6e', 0.3);
   }
   rect((g.l + g.r) / 2, (g.lip+g.back)/2, g.r - g.l, g.lip - g.back, '#526c6c', 0.45);
+  const {foot,head,stair,width:stairWidth}=MEDIA;
+  rect((foot+head)/2,stair,head-foot,stairWidth,'#ba7248');
+  for(let n=0;n<13;n++)rect(foot+(head-foot)*(n+.5)/13,stair,.146,stairWidth,'#f7dcaa');
   for (const [x, color, direction] of [
     [g.cycleX, '#2d745a', -1],
     [g.motorX, '#436c8e', 1],
@@ -217,8 +237,7 @@ function baseMap(ctx, k) {
   rect((join.laneX+two.x)/2,join.lobby,two.x-join.laneX+1.31,1.37,'#efd098');
   rect(two.x,two.lip-two.length/2,two.width,two.length,'#ae6140',.23);
   const bank = k.layers.get('bank');
-  if (bank?.visible) {
-    const { x, z, w, d } = bank.walls[0];
+  if (bank?.visible) for (const { x, z, w, d } of bank.walls) {
     rect(x, z, w, d, '#9a4234', 0.236);
     rect(x, z + d / 2, w, 0.467, '#698640');
   }
@@ -264,7 +283,6 @@ function baseMap(ctx, k) {
   rect(access.upX,(access.landingZ+access.turnZ)/2,.21,access.turnZ-access.landingZ,'#92654b');
   rect(access.returnX,(access.landingZ+access.turnZ)/2,.21,access.turnZ-access.landingZ,'#92654b');
   rect(0, (link.front+link.rear)/2, link.right-link.left,link.front-link.rear,'#f2deb7');
-  rect(link.gateX,(link.front+link.rear)/2,.48,link.front-link.rear,'#893a30');
   rect(3.65,(elbow.back+elbow.bend)/2,3.26,elbow.bend-elbow.back,'#e4c79e');
   rect(3.65,elbow.bend+1.29,3.26,2.7,'#5b849e',.64);
   for (const [x, z, x1, z1] of fieldLines)
@@ -292,8 +310,9 @@ function baseMap(ctx, k) {
   const [left, right, bottom] = lane.steps;
   for (let j = 0; j < 8; j++)
     rect(mid(left, right), bottom + ((lane.court - bottom) * (j + 0.5)) / 8, right - left, 0.198, '#a46a47');
-  rect(-55.748, -34.835, 5.372, 3.122, '#416887', 0.171);
-  rect(-55.748, -34.835, 4.906, 2.612, '#eee3ce', 0.106);
+  const lodge=lane.lodge;
+  rect(lodge.x, lodge.z, lodge.roofW, lodge.roofD, '#416887', .171);
+  rect(lodge.x, lodge.z, 4.906, 2.612, '#eee3ce', .106);
   for (let s of [-1, 1]) rect(-60, lane.axis + s * 2.076, 0.873, 0.986, '#924831', 0.113);
   const entryX=(atrium.left+atrium.right)/2;
   rect(entryX,-72.9,10.34,7.69,'#f7e9c8',.358);
@@ -352,7 +371,7 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
     atlas = $('atlas'),
     search = $('query');
   const paper = document.createElement('canvas');
-  const resolution = matchMedia('(pointer:coarse)').matches ? 3 : 4;
+  const resolution = constrained ? 2 : matchMedia('(pointer:coarse)').matches ? 3 : 4;
   paper.width = paper.height = 520 * resolution;
   const paperCtx = paper.getContext('2d');
   paperCtx.setTransform(resolution, 0, 0, resolution, 260 * resolution, 175 * resolution);
@@ -371,7 +390,7 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
     lastDraw = 0;
   function size(el) {
     const r = el.getBoundingClientRect(),
-      ratio = Math.min(2.5, devicePixelRatio * 1.4);
+      ratio = Math.min(constrained ? 1.8 : 2.5, devicePixelRatio * 1.4);
     const w = r.width,
       h = r.height;
     if (w < 3 || h < 3) return;
@@ -562,11 +581,15 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
           }
         }
         if (b.key === 'mn'||b.key==='yn') {
-          const {front,rear}=inside.floor===1?groundLink:link;
+          const {front,rear}=link;
           const z=(front+rear)/2, d=front-rear;
-          if(inside.floor>1)rect({x:link.right/2,z:(front+groundLink.front)/2,w:link.right,d:groundLink.front-front},'#ded3bd','#695845');
           rect({x:0,z,w:link.right-link.left,d},'#ded3bd','#695845');
-          rect({x:link.gateX,z,w:.41,d},'#a83f24','#fffaf1');
+          if(inside.floor===1)rect({x:link.gateX,z,w:.41,d},'#a83f24','#fffaf1');
+          else {
+            rect({x:0,z,w:link.right-link.left+.12,d:d-.45},'#f5e5c6','#f5e5c6');
+            rect({x:yi.axis,z:(rear+yi.lip)/2,w:yi.entry,d:yi.lip-rear},'#f5e5c6','#695845');
+            rect({x:yi.wall,z,w:.25,d:d-.45},'#f5e5c6','#f5e5c6');
+          }
           if(b.key==='yn' && inside.floor>1){
             rect({x:3.65,z:(elbow.back+elbow.bend)/2,w:3.21,d:elbow.bend-elbow.back},'#d7be9d','#75624a');
             rect({x:3.65,z:elbow.bend+1.295,w:3.21,d:2.66},'#81a1ba','#345168');
@@ -790,6 +813,7 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
         let label = lang() ? a.en : a.short || a.zh;
         if (courtDetail) {
           label = ({
+            mediahall: ['多媒体楼','Media hall'],
             badminton: ['羽毛球场', 'Badminton'],
             innergame: ['排球场', 'Volleyball'],
             terrace: ['高花台', 'Garden'],
@@ -1129,7 +1153,7 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
     let wx = (x - w * 0.5) / scale(w, h) + dx,
       wz = (y - h * 0.5) / scale(w, h) + dz;
     if (!withinBounds(wx, wz)) return;
-    if (Math.abs(wx - PRACTICE.x) < PRACTICE.w / 2 + 0.19 && Math.abs(wz - PRACTICE.z) < PRACTICE.d / 2 + 0.19) {
+    if (onBadminton(wx,wz,.19)) {
       go(findSpot('badminton'));
       return;
     }
@@ -1146,6 +1170,10 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
     const counter = k.blocks.find(b => b.counter)?.counter;
     if (counter && Math.abs(wx-counter.x) < counter.w/2 + .95 && Math.abs(wz-counter.z) < counter.d/2) {
       go(findSpot('counter'));
+      return;
+    }
+    if (wx>=MEDIA.west && wx<=MEDIA.east && wz>=MEDIA.back && wz<=MEDIA.front) {
+      go(findSpot('mediahall'));
       return;
     }
     const structure = k.layout.find((v) => Math.abs(wx - v.x) < v.w / 2 && Math.abs(wz - v.z) < v.d / 2);

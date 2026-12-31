@@ -1,4 +1,4 @@
-import { MIN_HALL as hall, MIN_ATRIUM as atrium, MIN_SIDE_ROOM as side, MIN_LINK as link, ARCADE_LINK as ground, YI_RETURN as elbow, parkingPart } from '../grounds/terrain.js';
+import { MIN_HALL as hall, MIN_ATRIUM as atrium, MIN_SIDE_ROOM as side, MIN_LINK as link, minBase, YI_RETURN as elbow, parkingPart } from '../grounds/terrain.js';
 import {inCabin} from '../min/min-lift.js';
 // The room number identifies a doorway in the reconstruction. It is deliberately
 // independent of class labels and of the school's later examination-seat codes.
@@ -118,17 +118,16 @@ export function where(kit, p) {
       p.y < b.y + b.height &&
       p.y > b.y - (b.rise||0) + 0.4,
   );
-  if(!b && p.x<elbow.x && p.x>=link.right && p.z>=elbow.back && Math.hypot(p.x-elbow.x,Math.max(0,p.z-elbow.bend))<elbow.radius+.04 && p.y>3.16 && p.y<22.74){
+  if(!b && p.x<elbow.x && p.x>=link.right && p.z>=elbow.back && Math.hypot(p.x-elbow.x,Math.max(0,p.z-elbow.bend))<elbow.radius+.04 && p.y>minBase+link.step+.398 && p.y<minBase+link.step*6){
     const block=kit.blocks.find(a=>a.key==='yn');
     const floor=Math.max(2,Math.min(block.floors,Math.round((p.y-block.y-1.69)/block.step)+1));
-    return {block,floor,name:'毅苑 · '+floor+' 楼 · '+(p.z<elbow.bend?'开放连廊':'蓝玻璃转角')};
+    return {block,floor,name:'毅苑 · '+floor+' 楼 · '+(p.z<elbow.bend?'窗边走廊':'蓝玻璃转角')};
   }
-  const passage=p.y<3.18 ? ground : link;
-  if(!b && p.x>=link.left && p.x<=link.right && p.z>=passage.rear &&
-    (p.z<=passage.front || (p.x>0 && p.z<=ground.front)) && p.y>=-.99 && p.y<22.74){
+  if(!b && p.x>=link.left && p.x<=link.right && p.z>=link.rear &&
+    p.z<=link.front && p.y>=-.99 && p.y<minBase+link.step*6){
     const block=kit.blocks.find(a=>a.key===(p.x<link.gateX?'mn':'yn'));
     const floor=Math.max(1,Math.min(block.floors,Math.round((p.y-block.y-1.69)/block.step)+1));
-    return {block,floor,name:'敏苑与毅苑 · '+floor+' 楼 · 短廊（锁闭）'};
+    return {block,floor,name:'敏苑与毅苑 · '+floor+' 楼 · '+(floor===1?'铁门':'连通短廊')};
   }
   if (!b) return null;
   const relative=p.y-b.y-1.69;

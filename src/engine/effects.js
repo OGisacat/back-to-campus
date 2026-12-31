@@ -1,3 +1,4 @@
+import { constrained } from './viewport.mjs';
 import * as T from 'three';
 import { footing, sheltered } from '../audio/foot-surface.js';
 import { shoeRate, shoePrint, defaultFootLevel } from '../audio/footfalls.js';
@@ -236,13 +237,20 @@ export function makeFoley(enabled = soundWanted(), kit) {
     reflection.gain.value = 0.46;
     footsteps.connect(reflection);
     reflection.connect(room);
-    noise = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate);
+    // Keep the shared audio context unlocked in the trusted gesture,
+    // but build the environment only after the entrance has cleared.
+    noise = air = leaves = road = null;
+    if (!constrained) prepareEnvironment();
+    fade(bus.gain, 0.89, 0.067);
+  }
+  function prepareEnvironment() {
+    if (noise || !ac) return;
+    noise = ac.createBuffer(1, ac.sampleRate * (constrained ? 2 : 4), ac.sampleRate);
     const v = noise.getChannelData(0);
     for (let i = 0; i < v.length; i++) v[i] = Math.random() * 2 - 1;
     air = breeze(331, 0.72, 0.681, -0.29);
     leaves = breeze(1593, 0.85, 0.974, 0.36);
     road = breeze(298, 0.72, 0.862, 0);
-    fade(bus.gain, 0.89, 0.067);
   }
   const unlock = () => {
     if (!enabledNow || document.hidden || !supported) return;
@@ -263,6 +271,9 @@ export function makeFoley(enabled = soundWanted(), kit) {
     }
   };
   const prime = (e) => {
+    // The iOS entry handler arms its recovery mark before unlocking
+    // audio on click. Leave the bell preview's own gesture alone.
+    if (constrained && document.body.dataset.intro==='waiting' && !e.target?.closest?.('#bellPanel')) return;
     if (e.isTrusted && e.code !== 'KeyV' && !e.target?.closest?.('#introMute,#audio')) unlock();
   };
   window.addEventListener('pointerdown', prime, true);
@@ -289,6 +300,7 @@ export function makeFoley(enabled = soundWanted(), kit) {
   window.addEventListener('focus', restore);
   function tap(when, center, q, gain, duration, pan = 0, shoe = false) {
     if (!ready() || (shoe && !footLevel)) return;
+    if (!noise) prepareEnvironment();
     const src = ac.createBufferSource(),
       f = ac.createBiquadFilter(),
       g = ac.createGain();
@@ -305,7 +317,7 @@ export function makeFoley(enabled = soundWanted(), kit) {
     g.gain.setValueAtTime(0.00001, t);
     g.gain.exponentialRampToValueAtTime(gain, t + 0.006);
     g.gain.exponentialRampToValueAtTime(0.00001, t + duration);
-    src.start(t, Math.random() * 2.8, duration);
+    src.start(t, Math.random() * Math.min(2.8,noise.duration-duration), duration);
   }
   function set(on) {
     enabledNow = !!on;
@@ -360,6 +372,10 @@ export function makeFoley(enabled = soundWanted(), kit) {
   function update(p, k, cars, night, paused = false) {
     if (!ready()) return;
     const now = ac.currentTime;
+    if (!noise) {
+      if (paused || now < 1.32 || !ambientLevel) return;
+      prepareEnvironment();
+    }
     if (now - lastMix < 0.097 && !paused) return;
     lastMix = now;
     inside = sheltered(p, k);

@@ -1,11 +1,13 @@
+import { constrained, recovering } from './viewport.mjs';
 import * as T from 'three';
-import { surface } from './kit.js';
+import { liveSurface } from './kit.js';
 
 // Combine similarly sized, opaque signs into pages of quads. The page
 // tracks its own dirty state so swapping two room labels doesn't touch
 // the other wings, and repeated door numbers share the same tile.
 export function signSheets(k, name, width, height, columns, rows, mobileScale, lit = false) {
-  const scale = matchMedia('(pointer:coarse)').matches ? mobileScale : 1;
+  const scale = constrained ? mobileScale * (recovering ? .57 : .73)
+    : matchMedia('(pointer:coarse)').matches ? mobileScale : 1;
   const w = Math.ceil(width * scale),
     h = Math.ceil(height * scale),
     pad = 4;
@@ -37,7 +39,7 @@ export function signSheets(k, name, width, height, columns, rows, mobileScale, l
       const page = entries.slice(start, start + count);
       const W = strideX * Math.min(page.length, columns);
       const H = strideY * Math.ceil(page.length / columns);
-      const map = surface(W, H, () => {});
+      const map = liveSurface(W, H);
       map.name = name;
       const c = map.image.getContext('2d');
       const positions = [],

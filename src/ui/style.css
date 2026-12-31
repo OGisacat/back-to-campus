@@ -4109,7 +4109,7 @@ body.festival #stamp{background:#ab2427;border-color:#ffc567}
   content:""; width:0;height:0; border:5px solid transparent; border-left:8px solid #ffcd72;border-right:0;
 }
 #roomsPanel #roomSketch.min button[data-minfloor]:hover {background:#184236}
-#roomsPanel #roomSketch.min button.floorGate {color:#813b25;background:#f5d9bc}
+#roomsPanel #roomSketch.min button.floorGate {color:#184f42;background:#d4e8db;border-color:#9bbfaf}
 
 /* Do not compress all of the Min Yuan destinations onto one line. */
 #roomsPanel #landingList:is(.minLandings,.yiLandings) {
@@ -4183,3 +4183,22 @@ body.festival #stamp{background:#ab2427;border-color:#ffc567}
 #about > .panelScroll {margin-top:8px;padding-top:0;scroll-padding-top:8px}
 #about #authorNote p:last-child {margin-bottom:0}
 #authorNote a[href^="mailto:"] {-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+
+html[data-start] #hud .glass { backdrop-filter:none; -webkit-backdrop-filter:none }
+html[data-start] #blink svg { filter:none }
+html[data-start] #blink #glare { display:none }
+html[data-start] #blink #frontHaze {
+  z-index:auto; opacity:1; transform:none; filter:none; transition:none;
+}
+#graphicsHelp:not([hidden]) {
+  position:fixed; z-index:40; inset:auto 14px max(26px,env(safe-area-inset-bottom));
+  width:fit-content; max-width:calc(100% - 28px); margin:auto;
+  display:flex; align-items:center; justify-content:center; flex-wrap:wrap;
+  padding:12px 18px; border:1px solid #fff5d864; border-radius:20px;
+  background:#142e2d; color:#fff7df; font-size:14px; gap:6px 14px;
+}
+#graphicsHelp :is(button,a) {
+  min-height:44px; padding:10px; display:flex; align-items:center;
+  font:inherit; color:#ffd883; text-decoration:none; border-radius:12px;
+}
+#graphicsHelp a { color:#183832; background:#ffe1a5 }

@@ -1,8 +1,8 @@
 // Sample only frames that were actually drawn. Camera movement and resting
 // views have different frame cadences. A short hitch cannot change quality.
-export function renderQuality() {
+export function renderQuality(initial = 1) {
   const scales = [1, 0.82, 0.68, 0.58];
-  let index = 0,
+  let index = Math.max(0, scales.indexOf(initial)),
     slow = 0,
     stable = 0,
     cooldown = 0,

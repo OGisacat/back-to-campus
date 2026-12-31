@@ -8,8 +8,7 @@ import { textures } from '../engine/finish.js';
 export const pitches = [
   { x: 27.895, z: 61.883, y: 0, a: 0 },
   { x: 48.397, z: 61.883, y: 0, a: 0 },
-  { x: 37.112, z: -0.47, y: CHENG.top, a: half },
-  { x: 48.745, z: -0.47, y: CHENG.top, a: half },
+  { x: 40.24, z: -0.47, y: CHENG.top, a: half },
 ];
 function court() {
   return surface(1440, 816, (c, w, h) => {
@@ -257,33 +256,13 @@ export function volleyball(k, plants) {
     wall(x, 72.311, 0.138, 0.127, 0, h + 0.064);
   }
   scoreCase(k, 13.317, 73.839, PI);
-  // A second arcade faces the long axis of the inside courts.
-  for (let i = 0; i < 4; i++) {
-    const z = -8.16 + 6.16 * i;
-    const x = 57.791;
-    plants.planter(x, z, 2.412, 2.642, CHENG.top, false);
-    plants.tree(x, z, 0.935, 'green', CHENG.top + 0.22, 1);
-    wall(x, z, 2.334, 2.595, CHENG.top, CHENG.top + 0.284);
+  // Leave the stair and both doorways of the multimedia building
+  // clear. The tree line resumes beside the raised garden.
+  for(const [x,z] of [[63.67,8.995],[63.7,30.795],[51.29,10.051],[57.791,10.225]]){
+    plants.planter(x,z,2.412,2.642,CHENG.top,false);
+    plants.tree(x,z,.935,'green',CHENG.top+.22,1);
+    wall(x,z,2.334,2.595,CHENG.top,CHENG.top+.284);
   }
-  // On the far side of this court is a red-brick hall with tall light bays.
-  // Its exact ownership and dimensions are intentionally left unlabelled.
-  local(70.854, 0, 1.57, -half, () => {
-    const w = 40,
-      h = 13.58,
-      depth = 8.28;
-    box(0, h / 2, 0, w, h, depth, 0xb7745e, mat.brick);
-    box(0, 2.103, depth / 2 + 0.024, w, 4.261, 0.234, 0x988879, mat.gray);
-    for (let j = 0; j < 11; j++) {
-      const x = (j - 5) * 3.408;
-      box(x, 8.065, depth / 2 + 0.193, 1.517, 6.319, 0.088, 0xe3efec, mat.glass, false);
-      for (let s of [-0.75, 0, 0.75]) box(x + s, 8.052, depth / 2 + 0.284, 0.065, 6.39, 0.098, 0xe2d9bf);
-      for (let t = 0; t < 5; t++) box(x, 4.893 + t * 1.568, depth / 2 + 0.283, 1.585, 0.057, 0.092, 0xede6d2);
-      box(x + 1.68, 8.02, depth / 2 + 0.162, 0.253, 8.063, 0.173, 0xb97256, mat.brick);
-    }
-    box(0, 12.536, depth / 2 + 0.101, w, 0.426, 0.37, 0xe9dcbb);
-    box(0, 13.567, 0, w + 0.473, 0.37, depth + 0.785, 0xefe5c9);
-    for (let x of [-12, 0, 12]) box(x, 13.9, 0, 5, 0.632, 2.83, 0xb9b2a3);
-  });
   // Facade of the return has slightly projecting piers rather than a blind
   // wall. They stay above the ground arcade and do not block the corridor.
   for (let x = 29; x < 63.05; x += 34 / 7) {

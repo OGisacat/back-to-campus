@@ -2,7 +2,7 @@ import {hardCourt} from '../grounds/court-finish.js';
 import { SOUTH, GATE, isLowerStep } from '../grounds/south-grade.mjs';
 import { laneDistance } from '../streets/wenhua-path.mjs';
 import { insideHall } from '../grounds/staff-hall.js';
-import { onBridge, NORTH, CHENG, GARAGE, MIN_HALL as hall, parkingPart, onMinRamp } from '../grounds/terrain.js';
+import { onBridge, NORTH, TRACK, CHENG, GARAGE, MIN_HALL as hall, parkingPart, onMinRamp } from '../grounds/terrain.js';
 import { corner } from '../min/corner-stair.js';
 import { pitches } from '../grounds/volleyball.js';
 import { APRON } from '../grounds/courtyard.js';
@@ -55,7 +55,7 @@ export function footing(p, k) {
   if (sheltered(p, k)) return 'tile';
   if (inSpan(z, NORTH.right, NORTH.left) && inSpan(x, -69.5, NORTH.upperX)) return 'asphalt';
   if (k.modernCourt && inSpan(z,41,66) && inSpan(x,-30,-5) && Math.hypot(x+30,z-41)>25) return 'paving';
-  if (inSpan(z, -34, 66) && inSpan(x, -55, -5)) {
+  if (inSpan(z, TRACK.north, TRACK.north+TRACK.length) && inSpan(x, TRACK.west, TRACK.east)) {
     if (k.jubileeRunner && k.layers.get('jubileeSeats')?.visible && inRect(x, z, k.jubileeRunner)) return 'carpet';
     return 'track';
   }

@@ -3,7 +3,7 @@ import { SOUTH, GATE, gateHeight, upperTread, upperRise } from './south-grade.mj
 // Temporary decorations live in one reversible layer. No new audio, people,
 // textures fetched from the network or permanent obstacles in the courtyard.
 import * as T from 'three';
-import { half, PI, TAU, paintMat, seededLayout, surface, rand } from '../engine/kit.js';
+import { half, PI, TAU, paintMat, seededLayout, liveSurface, surface, rand } from '../engine/kit.js';
 import { kunming } from '../shared/campus-time.js';
 
 const red = 0xd92726,
@@ -80,7 +80,7 @@ export function festival(k) {
     lettering.set(words, m);
     return m;
   }
-  const emblem = surface(256, 1024, () => {});
+  const emblem = liveSurface(256, 1024);
   const medallion = paintMat(emblem);
   function updateYear(now) {
     const y = kunming(now).y;

@@ -1,7 +1,7 @@
 // Position from the school plan shown at 00:35 and 01:05 in the campus tour.
 // The photographs do not settle the elevation, window spacing or floor count.
 // This is an illustrative low dining hall with a walkable public room.
-import { half, PI, labelTexture, surface } from '../engine/kit.js';
+import { half, PI, labelTexture, liveSurface } from '../engine/kit.js';
 import { kunming } from '../shared/campus-time.js';
 
 export const HALL = Object.freeze({ x: 49, z: -60.4, w: 21.6, d: 12 });
@@ -179,7 +179,7 @@ export function staffHall(k) {
       }
     }
     // A clock above the centre window follows the same local time as the gate.
-    const face = surface(256, 256, () => {});
+    const face = liveSurface(256, 256);
     let minute = -1;
     k.refreshHall = (now) => {
       const bucket = Math.floor(now / 60000);

@@ -192,7 +192,7 @@ const wk = process.argv.includes('--webkit');
     await tap('#levels button:nth-child(3)');
     await shot('mn-3F');
     await tap('#landingList button:has-text("短廊")');
-    await shot('lock');
+    await shot('open-link');
     await tap('#floors');
     await p.selectOption('#wingList', 'mw');
     await tap('#levels button:nth-child(3)');

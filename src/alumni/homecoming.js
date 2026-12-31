@@ -172,6 +172,7 @@ export function homecoming({ tr, context, goToClass, appearance, enterMenu = () 
     previousPane = null,
     suggestedName = '',
     nameTouched = false,
+    cardEdited = false,
     model = recall(MODEL) === 'boy' ? 'boy' : 'girl',
     viewer = null;
   let painting = false;
@@ -232,7 +233,11 @@ export function homecoming({ tr, context, goToClass, appearance, enterMenu = () 
     }
   }
   function getViewer() {
-    return viewer ??= uniformViewer($('coatCanvas'));
+    return viewer ??= uniformViewer($('coatCanvas'), () => {
+      if (!book.open) return;
+      if (tab === 'uniform') studio.render();
+      if (tab === 'card') refresh();
+    });
   }
   const studio = faceStudio(tr, getViewer, (result) => {
     let stored = true;
@@ -385,12 +390,12 @@ export function homecoming({ tr, context, goToClass, appearance, enterMenu = () 
         );
   }
   function resetFields() {
-    nameTouched=false;
+    nameTouched=cardEdited=false;
     if (entry) name.value = entry.name || '';
     else suggestName();
     student.value = '';
-    // Older records have no autoTrim flag. Preserve even an empty trim
-    // until the visitor explicitly chooses one or withdraws the check-in.
+    // Keep historic bands, including an intentionally empty value.
+    // Changing the local portrait alone must not update the roster.
     trim=entry?.trim||'';
     autoTrim=!entry||entry.autoTrim===true;
     year.value = String(entry?.year || '');
@@ -471,26 +476,34 @@ export function homecoming({ tr, context, goToClass, appearance, enterMenu = () 
     resetFields();
     mode('form');
   };
-  $('cancelEdit').onclick = () => {
-    resetFields();
-    uniform = [recall(OUTFIT), trim, graduationTrim(entry?.year)].find(isOutfit) || 'blue';
+  function restoreOutfit() {
+    uniform = [recall(OUTFIT), entry?.trim, graduationTrim(entry?.year)].find(isOutfit) || 'blue';
     refreshMirror();
+  }
+  $('cancelEdit').onclick = () => {
+    restoreOutfit();
+    resetFields();
     mode('done');
-    refresh();
   };
   $('forgetNumber').onclick = () => {
     removeNumber = !removeNumber;
     refresh();
   };
   grade.onchange = () => {
+    cardEdited = true;
     refresh();
     if (grade.value === 'more') custom.focus();
   };
-  form.oninput = () => {
+  form.oninput = (e) => {
+    cardEdited = true;
     message(status, '');
-    refresh();
+    // The change handler paints the correct sleeve and year together.
+    if (e.target !== year) refresh();
   };
-  year.onchange = matchYear;
+  year.onchange = () => {
+    cardEdited = true;
+    matchYear();
+  };
   $('cardPrint').addEventListener('close', () => $('cardImage').removeAttribute('src'));
   function saveCard() {
     refresh();
@@ -857,15 +870,35 @@ export function homecoming({ tr, context, goToClass, appearance, enterMenu = () 
     });
   }
   window.addEventListener('storage', (e) => {
-    if ((e.key === CARD || e.key === RECEIPT || !e.key) && !pending) {
-      entry = ownCard();
-      editing = false;
-      if (book.open) {
-        resetFields();
-        mode(entry ? 'done' : 'form');
-        if (tab === 'board') showBoard();
-      }
+    const editingDraft = editing && (cardEdited || removeNumber);
+    const avatarChanged = studio.reloadProfile(e.key);
+    if (e.key === MODEL || !e.key) model = recall(MODEL) === 'boy' ? 'boy' : 'girl';
+    if (avatarChanged || e.key === MODEL || e.key === OUTFIT) {
+      // A separate window may save an outfit while this one has an
+      // unsaved year. Keep that year's proposed band until save/cancel.
+      if (!editingDraft && !pending) restoreOutfit();
+      else refreshMirror();
+      if (book.open && tab === 'card') refresh();
     }
+    if (pending || (e.key && e.key !== CARD && e.key !== RECEIPT)) return;
+    const next = ownCard();
+    // The receipt is created *before* a network request. A failed
+    // registration in a second tab must not clear anything in this one.
+    if (e.key && JSON.stringify(next) === JSON.stringify(entry)) return;
+    entry = next;
+    if (entry && editingDraft) {
+      mode('form');
+      refresh();
+      message(status, tr(
+        '另一页已保存返校卡。这里的草稿已保留，点「取消修改」可查看新卡。',
+        'Your draft is still here. Cancel changes to see the card saved in another tab.',
+      ));
+    } else {
+      restoreOutfit();
+      resetFields();
+      mode(entry ? 'done' : 'form');
+    }
+    if (book.open && tab === 'board') showBoard();
   });
   if (entry) $('returnBook').setAttribute('aria-pressed', 'true');
   if (tour) {

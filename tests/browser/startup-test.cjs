@@ -87,6 +87,11 @@ async function exercise(b, mode) {
     if (u.pathname.startsWith(prefix)) {
       seen.push(u.pathname.slice(prefix.length).split('-')[0]);
       if (mode === 'missing-script' && u.pathname.endsWith('.js')) return r.abort();
+      if (mode === 'recover-pack' && u.pathname.endsWith('.bin') && seen.filter(x=>x==='mobile').length === 1) {
+        const corrupt = fs.readFileSync('dist' + u.pathname);
+        corrupt.fill(0, 0, 6);
+        return r.fulfill({status:200, body:corrupt});
+      }
       if (mode === 'bad-pack' && u.pathname.endsWith('.bin'))
         return r.fulfill({ status: 200, body: 'incomplete' });
       if (mode === 'slow' && u.pathname.endsWith('.js')) await hold;
@@ -134,7 +139,7 @@ async function exercise(b, mode) {
       if (mode === 'bad-pack') {
         await p.click('#bootTour');
         await p.waitForSelector('body[data-ready=tour]');
-        assert.equal(seen.filter((x) => x === 'mobile').length, 1);
+        assert.equal(seen.filter((x) => x === 'mobile').length, 2, 'at most one retry for corrupt data');
       }
     } else if (mode === 'tour') {
       await p.waitForSelector('body[data-ready=tour]');
@@ -142,7 +147,13 @@ async function exercise(b, mode) {
     } else {
       await p.waitForSelector('body[data-intro=waiting] #enter');
       assert(await p.isHidden('#bootProgress'));
-      assert.deepEqual(seen.sort(), ['campus', mobile ? 'mobile' : 'full'].sort());
+      if (mode === 'recover-pack') {
+        assert.deepEqual(seen.sort(), ['campus','mobile','mobile']);
+        await p.reload();
+        await p.waitForSelector('body[data-intro=waiting] #enter');
+        // Some WebKit builds reuse the JS bundle on reload.
+        assert.equal(seen.filter(x=>x==='mobile').length, 2, 'cached the valid replacement');
+      } else assert.deepEqual(seen.sort(), ['campus', mobile ? 'mobile' : 'full'].sort());
       assert.equal(await p.isVisible('#bootHelp'), false);
       if (mode === 'slow') {
         // A clean reload is still a fresh page. Suppress only the versioned
@@ -210,7 +221,7 @@ async function exercise(b, mode) {
         args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--mute-audio'],
       });
   try {
-    for (const kind of ['slow', 'desktop', 'tour', 'bad-pack', 'missing-script', 'no-storage'])
+    for (const kind of ['slow', 'desktop', 'tour', 'bad-pack', 'recover-pack', 'missing-script', 'no-storage'])
       await exercise(b, kind);
   } finally {
     await b.close();

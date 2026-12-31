@@ -7,7 +7,7 @@ import { deskNumbers } from './desk-numbers.js';
 // corridors, signs and window views are permanent parts of the main scene.
 import * as T from 'three';
 import { frontDesk, classroomLights, setBoard, movePanel, lessonSlide } from './period-room.js';
-import { PI, TAU, half, makeKit, surface, noisify, pick, rand, seededLayout } from '../engine/kit.js';
+import { PI, TAU, half, makeKit, liveSurface, surface, noisify, pick, rand, seededLayout } from '../engine/kit.js';
 
 // Chalk artwork, timetable and flags are immutable across room layouts.
 const boards = new Map();
@@ -157,7 +157,7 @@ function paintChalk(rear, lab, grade) {
 }
 let dial;
 function clockFace() {
-  if (!dial) dial = surface(256, 256, () => {});
+  if (!dial) dial = liveSurface(256, 256);
   refreshDial();
   return dial;
 }

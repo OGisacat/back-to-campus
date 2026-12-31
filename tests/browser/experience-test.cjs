@@ -115,7 +115,12 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
       assert.equal(await p.inputValue('[name=eye]'),'70');
       await press('#faceSave');
       await press('#returns .close');
+      await open('?spot=westentry');
+      assert.match(await p.innerText('#here'), /西楼车棚坡口/);
+      assert(await p.isVisible('#parkingNav'));
       await open('?spot=baysteps');
+      assert.match(await p.innerText('#here'), /门前宽阶|雨棚台阶/);
+      assert(await p.isHidden('#parkingNav'));
       assert(!/2012|二〇一二/.test(await p.locator('#hud').innerText()));
       await shot('hall');
       // The time selector is independent and Chinese on all screens.

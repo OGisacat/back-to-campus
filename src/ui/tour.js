@@ -64,6 +64,14 @@ export function photoTour(english, query, forced, welcome) {
   url.searchParams.delete('tour');
   url.searchParams.delete('opening');
   $('again').href = url.href;
+  const recovery = window.campusBoot?.mode==='album';
+  if (recovery) {
+    $('again').textContent=translations('重试三维漫游','Retry 3D');
+    $('again').onclick = e=>{
+      e.preventDefault();
+      window.campusBoot.guard.retry();
+    };
+  }
   const nav = el.querySelector('nav');
   function show(n) {
     index = (n + spots.length) % spots.length;
@@ -88,7 +96,7 @@ export function photoTour(english, query, forced, welcome) {
     nav.append(button);
   }
   el.querySelector('p').textContent =
-    (forced
+    (recovery ? translations('三维漫游连续启动中断，先为你打开影集。','Opening the gallery after repeated interruptions. ') : forced
       ? ''
       : translations(
           '当前浏览器未能启动 WebGL 2，已切换到静态影集。',

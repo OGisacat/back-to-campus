@@ -1,6 +1,6 @@
 // Photo: north arcade, a rising path under its second bay, and a bank of
 // foliage. Dates and dimensions of the planting are not surveyed.
-import { LOW, GARAGE, MIN_SECOND } from '../grounds/terrain.js';
+import { LOW, GARAGE, MIN_PIERS, MIN_LINK } from '../grounds/terrain.js';
 import { PI, half, TAU, rand, pick, surface, noisify, seededLayout } from '../engine/kit.js';
 import { cloud } from '../people/uniform-pattern.js';
 
@@ -10,11 +10,11 @@ export function northernEntry(k, plants) {
     // Sloped flower bank under the adjoining arches. Preserve an open apron
     // behind the north basket and the path to the eastern stair.
     // The early photograph shows open arches. The anniversary and the
-    // later-photo comparison share this one removable bed and its collider.
+    // later-photo comparison share the same removable planting and its colliders.
     k.detailLayer('bank', () => {
       // Keep the stone edge and the radius of a walker clear of both routes.
       const left = GARAGE.motorX + GARAGE.lane / 2 + 0.35,
-        right = MIN_SECOND.x - MIN_SECOND.width / 2 - 0.80,
+        right = MIN_PIERS.at(-3) - .02,
         center = (left + right) / 2,
         w = right - left,
         z = GARAGE.door + 1.22,
@@ -50,6 +50,7 @@ export function northernEntry(k, plants) {
         }
         noisify(c, w, h, 14);
       });
+      seededLayout(197204, () => easternBed(k, texture));
       put('box', center, (top + foot) / 2 - 0.075, z, w, 0.157, lenSlope, 0x756249, mat.granite, [alpha, 0, 0]);
       board(center, (top + foot) / 2 + 0.067, z, w, lenSlope, texture, [-half + alpha, 0, 0]);
       wall(center, z, w, run, 0.002, top + 0.158);
@@ -144,4 +145,45 @@ export function northernEntry(k, plants) {
       }
     });
   });
+}
+
+// The court photo shows red planting up to the last pier, stopping
+// short of the grille. Keep a separate passage to the bike ramp behind.
+function easternBed(k, texture) {
+  const {box,put,wall,board,mat}=k;
+  const left=MIN_PIERS.at(-2), right=MIN_LINK.gateX-.786;
+  const width=right-left, cx=(right+left)/2, run=1.364;
+  const low=.132, high=2.183, back=GARAGE.door+.691;
+  const z=back+run/2, tilt=Math.atan2(high-low,run);
+  const length=Math.hypot(high-low,run);
+  const leaves=surface(640,224,(g,w,h)=>{
+    const src=texture.image;
+    for(let j=0;j<2;j++)g.drawImage(src,src.width*6/1536,0,src.width*386/1536,src.height,j*w/2,0,w/2,h);
+    for(let row=1;row<17;row++){
+      const y=h*row/17;
+      g.fillStyle='#46111988';
+      g.fillRect(0,y,w,2.1);
+      for(let i=0;i<248;i++){
+        g.beginPath();
+        g.ellipse(rand(0,w),y+rand(-5,1.7),rand(1.2,4.4),rand(.85,2.6),rand(0,PI),0,TAU);
+        g.fillStyle=pick(['#c9373d','#981f26','#c52435','#cc4d43','#961336']);
+        g.fill();
+      }
+    }
+  });
+  board(cx,(high+low)/2,z,width,length,leaves,[-half+tilt,0,0],{emissive:0x3a1015});
+  put('box',cx,(high+low)/2-.064,z-.041,width,.119,length,0x6c4839,mat.granite,[tilt,0,0]);
+  box(cx,high/2,back-.03,width,high,.124,0x7e5b4c,mat.brick,false);
+  wall(cx,z-.041,width+.061,run+.166,0,high+.079);
+  for(const x of [left,right])for(let j=0;j<12;j++){
+    const h=low+(high-low)*(1-(j+.5)/12);
+    box(x,h/2,back+run*(j+.5)/12,.102,h,run/12+.006,0x805244,mat.brick,false);
+  }
+  box(cx,.077,back+run,width+.152,.154,.168,0xad9e87,mat.granite);
+  for(let i=0;i<148;i++){
+    const u=rand(.015,.987), v=i<48?rand(.955,.995):rand(.05,.964);
+    put('plane',left+width*u,low+v*(high-low)+.01,back+run*(1-v)+.032,
+      rand(.117,.265),rand(.094,.138),1,pick([0xce3939,0xbb2635,0xd23943,0xae2636]),
+      mat.foliage,[tilt-half+rand(-.186,.186),rand(-.17,.17),rand(-.35,.35)],false);
+  }
 }

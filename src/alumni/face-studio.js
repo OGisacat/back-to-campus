@@ -188,6 +188,17 @@ export function faceStudio(tr, viewer, done) {
   box.addEventListener('close',()=>{if(!box.open)discard()});
   return {
     profile:id=>saved[id],
+    reloadProfile(key) {
+      let changed=false;
+      for (const id of ['girl','boy']) {
+        if (key && key !== storageKey(id)) continue;
+        // Never replace the copy being edited in this window.
+        saved[id]=faceFor(id);
+        changed=true;
+      }
+      return changed;
+    },
+    render,
     discard,
     edit(gender,outfit,year){
       if(draft)return;

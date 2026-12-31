@@ -1,8 +1,8 @@
 import { hallWindows } from './glass-office.js';
 import { glazedStair } from './corner-stair.js';
 import * as T from 'three';
-import { LOW, YI_RETURN as elbow, MIN_LINK as link } from '../grounds/terrain.js';
-import { PI, half } from '../engine/kit.js';
+import { LOW, minBase, MIN_RISE, YI_RETURN as elbow, MIN_LINK as link } from '../grounds/terrain.js';
+import { PI, half, seededLayout } from '../engine/kit.js';
 
 // Old courtyard elevation. The southwest-facing entrance has a light stone
 // canopy, a narrow glazed return and a taller stair bay set into the corner.
@@ -15,8 +15,8 @@ export function courtFronts(k, windowBay) {
   glazedStair(k);
   hallWindows(k);
 
-  // The corner window wraps a short return of the gallery, leaving the
-  // recessed, open connecting walk visible behind its western reveal.
+  // The window ribbon meets the blue glazed corner. Behind the solid
+  // gable the route to Min runs inside the teaching wing.
   const blueShell=new T.MeshPhongMaterial({
     color:0x4994be,transparent:true,opacity:.69,depthWrite:false,side:T.FrontSide,
     specular:0xafc7da,shininess:23,
@@ -27,21 +27,34 @@ export function courtFronts(k, windowBay) {
   k.shapes.yiElbow = new T.CylinderGeometry(.5,.5,1,32,1,false,-half,half);
   const run=elbow.bend-elbow.back;
   const span=elbow.x-link.right;
-  local(link.right,LOW,elbow.back,0,()=>{
-    // The west face of the covered passage is open. The grey bottom
-    // arch supports the return, with a red railing between the piers.
+  local(link.right,minBase,elbow.back,0,()=>{
+    // A solid grey parapet caps the broad arcade on the court side.
     local(0,0,run/2,-half,()=>put('arch',0,2.488,-.189,run-.22,1.241,1.19,0x939d9d,mat.gray));
     for(const z of [.071,run-.041]){
-      box(.126,1.854,z,.407,3.717,.417,0x9da5a2,mat.gray);
-      wall(.126,z,.431,.471,0,3.82);
-      box(.126,.266,z,.508,.533,.476,0x777a78,mat.granite);
+      box(.126,1.854-MIN_RISE/2,z,.407,3.717+MIN_RISE,.417,0x9da5a2,mat.gray);
+      wall(.126,z,.431,.471,-MIN_RISE,3.82);
+      box(.126,.266-MIN_RISE,z,.508,.533,.476,0x777a78,mat.granite);
     }
+    // A broad arcade below the solid gable next to the bridge.
+    const opening=elbow.back-link.front;
+    local(0,0,-opening/2,-half,()=>put('arch',0,2.474,-.191,opening-.3,1.258,1.23,0x9ca6a5,mat.gray));
+    box(.01,3.745,-opening/2,.481,.313,opening+.36,0xa6afac,mat.gray);
+    box(-.04,3.926,-opening/2,.528,.145,opening+.42,white);
+    box(.048,1.837-MIN_RISE/2,-opening,.389,3.733+MIN_RISE,.439,0xa6afac,mat.gray);
+    wall(.048,-opening,.413,.463,-MIN_RISE,3.82).pad=.123;
+    // The small blue notice is fastened over the cream strip on the pier.
+    local(0,-MIN_RISE,0,0,()=>{
+      box(.128,1.694,run+.171,.065,1.642,.028,white,mat.base,false);
+      box(.128,1.849,run+.186,.292,.389,.024,0x245c9d,mat.base,false);
+      box(.128,2.001,run+.201,.238,.019,.008,0xe2ebdf,mat.base,false);
+      for(let j=0;j<4;j++)box(.046+j*.055,1.83,run+.201,.011,.208,.008,0x9cc2dc,mat.base,false);
+    });
     for(let i=1;i<=6;i++){
       const y=i*4;
-      const tone=i===1?0x929b9a:i===6?white:0xb56351;
+      const tone=i===1?0xb0bfc6:i===6?white:0xb56351;
       box(span/2,y-.129,run/2,span+.079,.254,run+.067,0xe5dbcb,mat.facade);
       box(.014,y-.23,run/2,.206,.433,run+.131,tone,i===1?mat.gray:mat.brick);
-      box(-.044,y-.424,run/2,.246,.095,run+.205,white);
+      box(-.044,y-.078,run/2,.301,.159,run+.205,white);
       k.deck(span/2,run/2,span+.045,run+.047,y+.015);
       if(i===6){
         box(.002,y+.22,run/2,.31,.64,run+.155,white);
@@ -55,24 +68,33 @@ export function courtFronts(k, windowBay) {
         box(.121,y+1.933,z,.327,3.874,.299,i===5?white:tone,i===1?mat.gray:mat.brick);
         wall(.129,z,.324,.293,y,y+4).pad=.143;
       }
-      k.railing(.051,run/2-.292,.106,run+.72,y-.144,y+1.161).pad=.231;
-      box(.054,y+.164,run/2,.223,.328,run,tone,i===1?mat.gray:mat.brick);
-      for(const h of [.336,.88,1.082])box(.062,y+h,run/2,.061,.056,run,0x804138);
-      for(let j=0;j<24;j++)box(.071,y+.692,run*(j+.5)/24,.024,.76,.029,0x804138,mat.base,false);
+      // This is an enclosed bay, with no access onto the outer wall.
+      const finish=i===5?mat.facade:mat.brick;
+      const colour=i===5?white:tile;
+      wall(.054,run/2,.259,run+.05,y,y+4).pad=.144;
+      box(.048,y+.586,run/2,.27,1.191,run+.137,i===1?tone:colour,i===1?mat.facade:finish);
+      box(.059,y+3.526,run/2,.283,.939,run+.042,colour,finish);
+      box(.044,y+1.147,run/2,.403,.131,run+.212,white);
+      box(.065,y+3.076,run/2,.377,.103,run+.047,white);
+      box(.193,y+.594,run/2,.04,1.174,run,0xe2dfd8,mat.tile,false);
+      box(.196,y+3.541,run/2,.042,.894,run,0xf1eee6,mat.facade,false);
+      seededLayout(72+i,()=>local(.079,y,run/2,-half,()=>{
+        windowBay(0,2.12,0,run-.531,1.828,6,false);
+      }));
       box(span/2,y+3.482,run/2,.251,.071,1.194,0xefebdf,mat.base,false);
     }
   });
-  local(elbow.x,LOW,elbow.bend,0,()=>{
+  local(elbow.x,minBase,elbow.bend,0,()=>{
     const radius=elbow.radius;
     const sector=(y,h,r,color,m)=>put('yiElbow',0,y,0,2*r,h,2*r,color,m,0,false);
     // A grey arched ground floor, above it the panelled stone spandrel.
     local(-1.559,0,2.531,0,()=>{
       put('arch',0,2.446,-.129,3.016,1.336,1.18,0x9faaa9,mat.gray);
       for(const x of [-1.583,1.586]){
-        box(x,1.856,0,.437,3.712,.488,0x9ea5a4,mat.gray);
-        box(x,1.456,.246,.08,1.783,.03,0xeee9dd);
-        box(x,.226,0,.512,.451,.557,0x807c71,mat.granite);
-        wall(x,0,.496,.552,0,3.945);
+        box(x,1.856-MIN_RISE/2,0,.437,3.712+MIN_RISE,.488,0x9ea5a4,mat.gray);
+        box(x,1.456-MIN_RISE/2,.246,.08,1.783+MIN_RISE,.03,0xeee9dd);
+        box(x,.226-MIN_RISE,0,.512,.451,.557,0x807c71,mat.granite);
+        wall(x,0,.496,.552,-MIN_RISE,3.945);
       }
     });
     for(let i=1;i<=6;i++){

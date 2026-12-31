@@ -9,6 +9,7 @@ const wingNames = {
   cc: 'Cheng · Centre',
   cn: 'Cheng · North',
   cs: 'Cheng · South',
+  cm: 'Cheng · Multimedia hall',
   mn: 'Min · North',
   mw: 'Min · West',
   yn: 'Yi · North',
@@ -113,7 +114,8 @@ export function finder({ kit, move, jump, lang, notify, initialClass, walkFloor,
     });
   }
   function visitGate(f, fromYi=false) {
-    jump({zh:'敏苑与毅苑 · '+f+'F 短廊（锁闭）',en:'Covered link · Locked',pose:linkPose(f,fromYi)});
+    jump({zh:f===1?'敏苑与毅苑 · 一楼铁门':(fromYi?'毅苑通往敏苑':'敏苑通往毅苑')+' · '+f+'F 短廊',
+      en:f===1?'Ground floor gate':fromYi?'Link to Min':'Link to Yi',pose:linkPose(f,fromYi)});
   }
   function visitCorner(f){
     jump({zh:'敏苑 '+f+'F · 西楼转角',en:'Min · West turn',pose:galleryPose(f-1)});
@@ -254,18 +256,18 @@ export function finder({ kit, move, jump, lang, notify, initialClass, walkFloor,
         part(lift,3+car,2);
       }
       for(let i=4;i<=6;i++)room('mn',i,i+2,1);
-      stair(2,10,1);
+      stair(2,9,1);
       marker(tr('常开','Door'),2,3,1);
       const foyer=button(el,tr('电梯厅','Lobby'),()=>visitHall(f));
       foyer.dataset.foyer=String(f);
       part(foyer,3,3,3,1);
       marker(tr('北楼外廊','North'),6,2,3);
-      const lock=button(el,tr('锁闭','Locked'),()=>visitGate(f));
-      lock.className='floorGate';
-      part(lock,9,2,2);
+      const passage=button(el,tr('通毅苑','To Yi'),()=>visitGate(f));
+      passage.className='floorGate';
+      part(passage,9,2,2);
       for(let i=1;i<=3;i++)room('mw',i,1,7-i);
       stair(3,1,7);
-      for(const [id,col,row,span] of [['mn',9,1,1],['mw',1,8,2]]) {
+      for(const [id,col,row,span] of [['mn',10,1,1],['mw',1,8,2]]) {
         if(!facilityAt(ordered.find(u=>u.key===id),f))continue;
         const wc=button(el,tr(id==='mw'?'卫生间':'卫','WC'),()=>visitFacility(id,f));
         wc.className='floorWC';
@@ -424,9 +426,9 @@ export function finder({ kit, move, jump, lang, notify, initialClass, walkFloor,
     }
     if(b.name==='毅苑'&&level>2) {
       button(landings,'蓝玻璃转角',()=>jump({zh:'毅苑 '+level+'F · 蓝玻璃转角',en:'Yi · Glazed corner',
-        pose:[4.368,-70.428,-1.989,-.215,(level-1)*4+.029]}));
+        pose:[4.368,-70.428,-1.989,-.215,b.y+b.step*(level-1)-terrainHeight(4.368,-70.428)+.029]}));
     }
-    if(b.key==='mn'||b.key==='yn')button($('landingList'),'短廊 · 锁闭',()=>visitGate(level,b.key==='yn'));
+    if(b.key==='mn'||b.key==='yn')button($('landingList'),level===1?'一楼铁门':b.key==='yn'?'短廊 · 通敏苑':'短廊 · 通毅苑',()=>visitGate(level,b.key==='yn'));
     // The four Cheng stairs serve one U-shaped building. Show each one
     // from its own floor landing, including both wings at ground level.
     const choices = b.name === '诚苑' || b.name==='敏苑'
@@ -456,6 +458,9 @@ export function finder({ kit, move, jump, lang, notify, initialClass, walkFloor,
         step.setAttribute('aria-label',step.title);
         step.textContent = groundPlan ? tr(a.number+' 号楼梯', 'Stair '+a.number) : prefix+tr(a.number+' 号楼梯','Stair '+a.number);
       }
+    }
+    if (b.key==='cm') {
+      button(landings,tr('球场看外墙','Court view'),()=>jump(findSpot('mediahall')));
     }
     const targets = b.name==='敏苑'?['mw','mn']:b.facilities ? [b.key] : { cc: ['cn', 'cs'], ys: ['yn'], mw: ['mn'] }[b.key] || [];
     if (groundPlan) {

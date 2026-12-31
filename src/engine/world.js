@@ -1,3 +1,4 @@
+import { constrained, recovering, firstScale } from './viewport.mjs';
 import { mirrorFrame, lobbyMirror } from '../min/lobby-mirror.js';
 import { sideDoors } from '../min/side-room.js';
 import { recess } from '../people/recess.js';
@@ -157,7 +158,7 @@ export async function world(canvas, checkpoint) {
     canvas,
     antialias: false,
     alpha: false,
-    powerPreference: 'high-performance',
+    powerPreference: constrained ? 'default' : 'high-performance',
     preserveDrawingBuffer: false,
   });
   await loadFinishes();
@@ -197,15 +198,15 @@ export async function world(canvas, checkpoint) {
   let normalFov,
     zoom = 1;
   let defaultDpr, viewportW, viewportH, pixels,
-    quality = 1;
+    quality = firstScale;
   function resize(scale = quality) {
     quality = scale;
     const w = Math.max(1, innerWidth),
       h = Math.max(1, innerHeight);
     defaultDpr = Math.min(
       devicePixelRatio,
-      coarse ? 1.6 : 1.75,
-      Math.sqrt((coarse ? 1440000 : 3456000) / (w * h)),
+      recovering ? 1.16 : constrained ? 1.42 : coarse ? 1.6 : 1.75,
+      Math.sqrt((recovering ? 440000 : constrained ? 725000 : coarse ? 1440000 : 3456000) / (w * h)),
     );
     const next = Math.max(0.55, defaultDpr * scale);
     if (viewportW===w && viewportH===h && next===pixels) return;
@@ -259,10 +260,10 @@ export async function world(canvas, checkpoint) {
     kit.fenceTime?.(sec);
     animate(sec, dt);
     traffic.draw(roadTime, p);
-    classmates.update(p, actorTime, dusk, camera, timeOfDay >= 1.5);
     const viewChanged = kit.visibility.update(camera, renderer.shadowMap.needsUpdate, viewportH);
+    classmates.update(p, actorTime, dusk, kit.visibility.frustum, timeOfDay >= 1.5);
     moveDoors(p, dt, kit.visibility.frustum, viewChanged);
-    mirror.update(p,kit.visibility.frustum,timeOfDay);
+    mirror.update(p,kit.visibility.frustum,timeOfDay,dt);
     paper(scene, camera, poster, timeOfDay < 1.38 ? weather.sunVector : null, dusk);
   }
   function bank(on) {

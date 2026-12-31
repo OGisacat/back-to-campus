@@ -1,20 +1,27 @@
 import * as T from 'three';
+import { uploadInstances } from '../engine/static-visibility.js';
 import { clamp, half } from '../engine/kit.js';
 // The campus shadow map is static. Project the articulated figures onto their
 // respective floors at a lower frequency in one atlas. Drawing the same opaque
 // colour into a mask avoids dark overlap where arm, jacket and leg meet.
 export function castShadows(group, count) {
-  const cols = 8,
-    rows = Math.ceil(count / cols),
-    tile = 80;
-  const canvas = document.createElement('canvas');
-  canvas.width = cols * tile;
-  canvas.height = rows * tile;
-  const g = canvas.getContext('2d');
-  const tex = new T.CanvasTexture(canvas);
-  tex.minFilter = T.LinearFilter;
-  tex.magFilter = T.LinearFilter;
-  tex.generateMipmaps = false;
+  // WebGL uploads a CanvasTexture in full. Use small, reusable atlases
+  // for indoor views while keeping 80 pixels per silhouette at every size.
+  const cols = 8, tile = 80, maxRows = Math.ceil(count / cols);
+  const atlases = new Map();
+  function atlas(rows) {
+    if (atlases.has(rows)) return atlases.get(rows);
+    const canvas = document.createElement('canvas');
+    canvas.width = cols * tile;
+    canvas.height = rows * tile;
+    const tex = new T.CanvasTexture(canvas);
+    tex.minFilter = tex.magFilter = T.LinearFilter;
+    tex.generateMipmaps = false;
+    const page = { rows, tex, g: canvas.getContext('2d') };
+    atlases.set(rows, page);
+    return page;
+  }
+  let { rows, tex, g } = atlas(1);
   const mat = new T.MeshBasicMaterial({
     map: tex,
     transparent: true,
@@ -66,7 +73,12 @@ export function castShadows(group, count) {
     span;
   const p = new T.Vector3(),
     rot = new T.Matrix4();
-  function begin(sec, dusk, eye, changed = false) {
+  function begin(sec, dusk, eye, changed, visibleCount) {
+    if (!visibleCount) {
+      mesh.count = 0;
+      mesh.visible = dirty = false;
+      return;
+    }
     const at = Math.floor(eye.x / 5) * 1048576 + Math.floor(eye.z / 5) * 1024 + Math.floor(eye.y / 5);
     const index = Math.floor(sec * 24 + 0.0001);
     dirty = changed || index !== stamp || oldLight !== dusk || cameraKey !== at;
@@ -83,7 +95,12 @@ export function castShadows(group, count) {
     slot = pieces = 0;
     sunX = u;
     sunZ = v;
-    g.clearRect(0, 0, canvas.width, canvas.height);
+    const needed = visibleCount <= cols ? 1 : visibleCount <= cols * 3 ? Math.min(3, maxRows) : maxRows;
+    if (needed !== rows) {
+      ({ rows, tex, g } = atlas(needed));
+      mat.map = tex;
+    }
+    g.clearRect(0, 0, g.canvas.width, g.canvas.height);
     g.lineCap = 'round';
     g.lineJoin = 'round';
     g.strokeStyle = g.fillStyle = '#241d27';
@@ -175,9 +192,11 @@ export function castShadows(group, count) {
     finish() {
       if (dirty) {
         mesh.count = pieces;
-        rect.needsUpdate = true;
+        mesh.visible = pieces > 0;
+        if (!mesh.visible) return;
+        uploadInstances(rect, 0, pieces);
         tex.needsUpdate = true;
-        mesh.instanceMatrix.needsUpdate = true;
+        uploadInstances(mesh.instanceMatrix, 0, pieces);
       }
     },
   };

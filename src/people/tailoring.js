@@ -1,7 +1,8 @@
+import { constrained, recovering } from '../engine/viewport.mjs';
 // Parametric sewing pattern for the 121 campus. Units are metres. One cloth
 // atlas is shared across the school and the interactive uniform viewer.
 import * as T from 'three';
-import { surface, clamp, PI, TAU } from '../engine/kit.js';
+import { liveSurface, clamp, PI, TAU } from '../engine/kit.js';
 import { cloud, badge } from './uniform-pattern.js';
 import { trimColors } from '../shared/return-data.mjs';
 
@@ -17,7 +18,9 @@ const stripe = (c, color, x, y, w, h) => {
 let atlas;
 export function clothMap() {
   if (atlas) return atlas;
-  atlas = surface(2048, 2048, (c) => {
+  const size = recovering ? 896 : constrained ? 1152 : 2048;
+  atlas = liveSurface(size, size, (c) => {
+    c.scale(size/2048,size/2048);
     c.fillStyle = '#fff';
     c.fillRect(0, 0, 2048, 2048);
     variants.forEach((trim, i) => {
@@ -564,11 +567,15 @@ export function cutUniforms() {
 }
 // Bend fabric continuously around a hinge. One quaternion per instance drives
 // the entire lower limb; both the piping and the cuff use the same coordinates.
-export function cutMaterial(joint) {
+export function cutMaterial(joint, bend = null) {
   const m = new T.MeshLambertMaterial({ map: clothMap(), vertexColors: true, side: T.DoubleSide });
   if (joint) {
+    // A single reflected person uses private joint uniforms. Do not
+    // change the shared per-instance buffers of the pupils in the yard.
+    m.customProgramCacheKey = () => (bend ? 'portrait-' : 'pupils-') + joint;
     m.onBeforeCompile = (s) => {
-      s.vertexShader = 'attribute vec4 jointTurn;\n' + s.vertexShader;
+      if (bend) s.uniforms.jointTurn = { value: bend };
+      s.vertexShader = (bend ? 'uniform' : 'attribute') + ' vec4 jointTurn;\n' + s.vertexShader;
       const head =
         'float pivot=' +
         joint.toFixed(6) +

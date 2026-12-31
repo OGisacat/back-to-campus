@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { half, PI, TAU, pick, rand, surface } from '../engine/kit.js';
+import { half, PI, TAU, pick, rand, liveSurface, surface } from '../engine/kit.js';
 
 // The seat faces +X toward the flagpole. All dimensions are local metres.
 // Each successive row shifts from lake blue to ink blue. UVs for the
@@ -474,7 +474,7 @@ export function addJubileeStools(k) {
         '#include <uv_vertex>\nif (uv.y > 0.16 && uv.x < 0.3) vMapUv += seatTile;',
       );
   };
-  const shadow = surface(256, 256, () => {});
+  const shadow = liveSurface(256, 256);
   const mask = document.createElement('canvas');
   mask.width = mask.height = shadow.image.width;
   const shade = new T.MeshBasicMaterial({

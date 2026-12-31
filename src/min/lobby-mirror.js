@@ -1,8 +1,10 @@
+import { constrained } from '../engine/viewport.mjs';
 import * as T from 'three';
 import { half, PI, surface } from '../engine/kit.js';
 import { LOW, MIN_HALL as hall } from '../grounds/terrain.js';
 import { portraitParts, dressPortrait } from '../people/uniform.js';
 import { cutMaterial } from '../people/tailoring.js';
+import { mirrorMotion } from '../people/mirror-motion.js';
 
 // In front of the east window, clear of the open glass doors and the
 // right-hand lift. Local X of the frame runs along the world Z axis.
@@ -92,13 +94,16 @@ function reflection(k,clothing,mobile) {
   const model=new T.Group(),light=new T.HemisphereLight(0xfffaf4,0xdbc4a2,1.85);
   const sun=new T.DirectionalLight(0xfff8ef,1.63);
   sun.position.set(4,3,3);
+  model.name='Mirror student';
   scene.add(model,light,sun);
   const material=new T.MeshLambertMaterial({vertexColors:true}),fabric=cutMaterial(null);
-  const target=new T.WebGLRenderTarget(mobile?512:704,mobile?376:516,{depthBuffer:true});
+  const motion=mirrorMotion(model,base+.031);
+  const target=new T.WebGLRenderTarget(constrained?400:mobile?512:704,constrained?294:mobile?376:516,{depthBuffer:true});
   target.texture.repeat.x=-1;target.texture.offset.x=1;
   const person={},mesh=(name,px,py,pz,rx=0,ry=0,rz=0)=>{
     const geometry=person[name]||clothing[name];
     const obj=new T.Mesh(geometry,geometry.userData.tailored?fabric:material);
+    obj.name=name;
     obj.position.set(px,py,pz);obj.rotation.set(rx,ry,rz,'YXZ');
     model.add(obj);
     return obj;
@@ -113,12 +118,12 @@ function reflection(k,clothing,mobile) {
   shade.rotation.x=-half;shade.scale.set(.63,1.06,1);
   scene.add(shade);
   return {
-    target,
+    target, motion,
     dress({outfit,gender,face}){
       model.clear();
       for(const geo of Object.values(person))geo.dispose();
       if(face)Object.assign(person,portraitParts(face));
-      dressPortrait(mesh,outfit,gender==='girl',face);
+      motion.bind(dressPortrait(mesh,outfit,gender==='girl',face));
     },
     draw(renderer,p,day){
       const depth=faceX-p.x,u=p.z-z,top=base+sill+h-p.y;
@@ -127,9 +132,8 @@ function reflection(k,clothing,mobile) {
       camera.position.set(faceX+depth,p.y,p.z);
       camera.projectionMatrix.makePerspective(u-w/2,u+w/2,top,top-h,depth,depth+18);
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-      model.position.set(p.x,p.y-1.69+.014,p.z);
-      model.scale.setScalar(1.092);
-      model.rotation.y=p.yaw;
+      motion.pose(p);
+      shade.material.opacity=1/(1+2.6*Math.max(0,model.position.y-base-.04));
       shade.position.set(p.x,base+.022,p.z);
       light.intensity=1.77-.34*day;
       sun.intensity=1.23-.33*day;
@@ -161,6 +165,10 @@ export function lobbyMirror(k,renderer,clothing,mobile){
       p.z>hall.back+.19 && p.z<hall.entrance-.09;
   }
   return {
+    // The reflection lives in an off-screen target. After context loss
+    // its pixels are gone even if the visitor has not moved at all.
+    invalidate() { last.x = Infinity; },
+    get moving() { return plate.visible && !!buffer?.motion.moving; },
     choose(outfit,gender,face){
       if(look.outfit===outfit && look.gender===gender && look.face===face)return;
       look={outfit,gender,face};dirty=true;
@@ -172,8 +180,12 @@ export function lobbyMirror(k,renderer,clothing,mobile){
       const t=(faceX-o.x)/d.x;
       return t>0 && t<8.1 && Math.abs(o.z+t*d.z-z)<w/2+.12 && Math.abs(o.y+t*d.y-center)<h/2+.105;
     },
-    update(p,frustum,day){
+    update(p,frustum,day,dt=0){
       const visible=inside(p) && frustum.intersectsBox(bounds);
+      if (!visible && plate.visible && buffer) {
+        buffer.motion.reset();
+        last.x=Infinity;
+      }
       plate.visible=glass.visible=visible;
       if(!visible)return;
       if(!buffer){
@@ -181,8 +193,9 @@ export function lobbyMirror(k,renderer,clothing,mobile){
         plate.material.map=buffer.target.texture;plate.material.color.setHex(0xebece5);
         plate.material.needsUpdate=true;
       }
+      const stepping=buffer.motion.advance(p,dt);
       if(dirty){buffer.dress(look);dirty=false;}
-      else if(Math.abs(p.x-last.x)+Math.abs(p.y-last.y)+Math.abs(p.z-last.z)<.009 &&
+      else if(!stepping && Math.abs(p.x-last.x)+Math.abs(p.y-last.y)+Math.abs(p.z-last.z)<.009 &&
         Math.abs(p.yaw-last.yaw)<.01 && Math.abs(last.day-day)<.033)return;
       buffer.draw(renderer,p,day);
       last.x=p.x;last.y=p.y;last.z=p.z;last.yaw=p.yaw;last.day=day;

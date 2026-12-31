@@ -109,6 +109,10 @@ async function run() {
       assert.equal(await p.locator('#roomSketch .floorStair').count(), 3);
       assert.equal(await p.locator('#roomSketch .floorGate').count(), 1);
       assert.equal(await p.locator('#roomSketch .floorWC').count(), 2);
+      assert.equal(await p.locator('#roomSketch .floorGate').textContent(), '通毅苑');
+      const stair2 = await p.locator('#roomSketch .floorStair').filter({hasText:'2梯'}).boundingBox();
+      const wc = await p.locator('#roomSketch [data-facility="mn"]').boundingBox();
+      assert(stair2 && wc && stair2.x+stair2.width <= wc.x+.5 && Math.abs(stair2.y-wc.y)<1);
       await snap('min-map');
       await click('#grades button:first-child');
       assert.equal(await p.locator('#roomSketch [data-sketch]').count(), 14);
@@ -147,6 +151,21 @@ async function run() {
       await goto('?spot=counter');
       assert.match(await here(), /售货窗/);
       await snap('snack-window', 700);
+      await click('#mini');
+      await p.fill('#query','多媒体阶梯教室');
+      await click('#places [data-id="mediahall"]');
+      await p.waitForFunction(()=>document.getElementById('here').textContent.includes('多媒体'));
+      await snap('media-facade',320);
+      for(const f of [1,2]){
+        await click('#floors');
+        await p.selectOption('#wingList','cm');
+        assert.equal(await p.locator('#levels button').count(),2);
+        await click('#levels button:nth-child('+f+')');
+        assert.equal(await p.locator('#landingList [data-stair]').count(),1);
+        await click('#doorList [data-room="cm-'+(f*100+1)+'"]');
+        await p.waitForFunction(()=>document.getElementById('here').textContent.includes('多媒体'));
+        await snap('media-level-'+f,370);
+      }
       await click('#floors');
       for (const key of ['mw','mn','yn','ys','cs','cc','cn']) {
         await p.selectOption('#wingList',key);
@@ -380,6 +399,14 @@ async function run() {
         assert.deepEqual(await p.evaluate(()=>[...new Set(window.motionLog)]),['ground']);
         assert.equal(await p.locator('dialog[open]').count(),0);
         await snap('traffic-return');
+        // A repeat visit via the map must start in the same safe gap
+        // as a direct link, even while traffic is close to the old stop.
+        await click('#mini');
+        await click('#places [data-id="traffic"]');
+        await p.waitForFunction(()=>document.getElementById('here').textContent.includes('车流互动'));
+        await p.waitForTimeout(430);
+        assert.match(await here(),/车流互动/);
+        console.log('Map traffic revisit starts clear of passing vehicles');
         await goto('?room=cs-113');
         assert.match(await here(), /阶梯教室/);
         console.log('guided walk, manual takeover and lecture room link OK');

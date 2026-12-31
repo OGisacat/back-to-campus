@@ -1,3 +1,4 @@
+import { constrained, recovering } from '../engine/viewport.mjs';
 import { textures, entranceLights } from '../engine/finish.js';
 import * as T from 'three';
 import { surface, rand, pick, PI, half, TAU, paintMat, night } from '../engine/kit.js';
@@ -267,7 +268,7 @@ export function skyKit(scene, renderer) {
   const sun = new T.DirectionalLight(0xffebc4, 2.27);
   sun.castShadow = true;
   const mobile = matchMedia('(pointer:coarse)').matches;
-  const res = Math.min(renderer.capabilities.maxTextureSize, mobile ? 2048 : 4096);
+  const res = Math.min(renderer.capabilities.maxTextureSize, recovering ? 896 : constrained ? 1280 : mobile ? 2048 : 4096);
   sun.shadow.mapSize.set(res, res);
   Object.assign(sun.shadow.camera, { left: -224, right: 224, bottom: -184, top: 184, near: 10, far: 540 });
   sun.shadow.bias = -0.00012;

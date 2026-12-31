@@ -1,8 +1,14 @@
+import { startGuard } from './shared/startup-guard.mjs';
 // Runs as soon as the entry screen is parsed, before the full stylesheet,
 // high resolution textures or 3D engine. Progress follows real milestones.
 const web = __PACKED_CAMPUS__;
 const $ = (id) => document.getElementById(id);
 const here = new URL(location.href);
+const guard = web ? startGuard(window, here) : null;
+const directTour = here.searchParams.has('tour');
+const mode = !guard ? 'standard' : guard.strikes > 1 ? 'album' : guard.strikes ? 'safe' : 'ios';
+const light = !!guard && mode!=='album';
+if (guard) document.documentElement.dataset.start = mode;
 const shell = $('loading');
 const bar = shell.querySelector('.loadBar');
 const help = $('bootHelp');
@@ -40,6 +46,7 @@ function done() {
 function fail() {
   if (shell.hidden || shell.dataset.ready || last === stages.length - 1) return;
   clearTimeout(offer);
+  guard?.settle();
   trouble = true;
   bar.hidden = true;
   status.textContent = '校园没能加载完成，请重试';
@@ -78,26 +85,38 @@ async function fetchMaps(choice) {
     new Promise((resolve) => setTimeout(() => resolve(null), 640)),
   ]);
   const packet = (bytes) => ({ file: new Blob([bytes]), entries, prepared });
-  if (local?.url === url && local.bytes instanceof ArrayBuffer && local.bytes.byteLength === length) {
+  async function matchesVersion(bytes) {
     try {
-      const hash = await crypto.subtle.digest('SHA-256', local.bytes);
+      const hash = await crypto.subtle.digest('SHA-256', bytes);
       const version = Array.from(new Uint8Array(hash, 0, 8), (n) => n.toString(16).padStart(2, '0')).join('');
-      if (url.endsWith('-' + version + '.bin')) return packet(local.bytes);
+      return url.endsWith('-' + version + '.bin');
     } catch {
-      /* Fall through to the normal cache on restricted origins. */
+      // A restricted webview can still read the original same-origin pack.
+      return null;
     }
   }
-  const response = await fetch(url, {
-    mode: 'same-origin',
-    credentials: 'omit',
-    cache: 'force-cache',
-    referrerPolicy: 'origin',
-  });
-  if (!response.ok) throw Error('pack');
-  const bytes = await response.arrayBuffer();
-  if (bytes.byteLength !== length) throw Error('size');
-  void localPack(slot, { url, bytes });
-  return packet(bytes);
+  if (local?.url === url && local.bytes instanceof ArrayBuffer &&
+      local.bytes.byteLength === length && await matchesVersion(local.bytes)) {
+    return packet(local.bytes);
+  }
+  // A broken HTTP-cache entry used to survive a reload. Retry only
+  // invalid content, once, without reusing the same browser cache.
+  for (const cache of ['force-cache', 'reload']) {
+    const response = await fetch(url, {
+      mode: 'same-origin',
+      credentials: 'omit',
+      cache,
+      referrerPolicy: 'origin',
+    });
+    if (!response.ok) throw Error('pack');
+    const bytes = await response.arrayBuffer();
+    if (bytes.byteLength !== length) continue;
+    const verified = await matchesVersion(bytes);
+    if (verified === false) continue;
+    if (verified) void localPack(slot, { url, bytes });
+    return packet(bytes);
+  }
+  throw Error('invalid texture pack');
 }
 
 function install() {
@@ -106,18 +125,17 @@ function install() {
   here.searchParams.set('tour', '1');
   $('bootTour').href = here.href;
   phase(0);
-  if (web) {
+  if (web && !directTour && mode !== 'album') {
+    guard?.arm();
     // The deferred script and one WebP pack can download concurrently.
     // Read one pack on 3D visits, none for the lightweight photo tour.
     const manifest = __CAMPUS_MAPS__;
-    const choice = matchMedia('(pointer:coarse)').matches ? manifest.mobile : manifest.full;
-    if (!new URLSearchParams(location.search).has('tour')) {
-      window.campusBoot.maps = fetchMaps(choice).catch(() => null);
-    }
+    const choice = light || matchMedia('(pointer:coarse)').matches ? manifest.mobile : manifest.full;
+    window.campusBoot.maps = fetchMaps(choice).catch(() => null);
   }
 }
 const offer = setTimeout(() => {
   if (!shell.hidden && !shell.dataset.ready && last !== stages.length - 1) help.hidden = false;
 }, 10500);
-window.campusBoot = { phase, done, fail, maps: null };
+window.campusBoot = { phase, done, fail, maps: null, light, mode, guard };
 install();

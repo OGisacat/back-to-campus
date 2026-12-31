@@ -8,7 +8,7 @@ import { schoolWings } from './teaching.js';
 import { frontage } from '../streets/avenue-front.js';
 import { CHENG, LOW, minBase } from './terrain.js';
 import * as T from 'three';
-import { PI, half, TAU, rand, pick, labelTexture, surface, paintMat } from '../engine/kit.js';
+import { PI, half, TAU, rand, pick, labelTexture, liveSurface, paintMat } from '../engine/kit.js';
 
 const white = 0xf1e9d7,
   stone = 0xd8cfbc,
@@ -102,7 +102,7 @@ export function buildings(k) {
   }
   const wings = schoolWings(k, { cornice, arcades, windowBay });
   local(0, minBase, 0, 0, () => wings.northWest());
-  local(0, LOW, 0, 0, () => wings.northEast());
+  local(0, minBase, 0, 0, () => wings.northEast());
   courtFronts(k, windowBay);
   function lowBlock(x, z, w, d, f, tag) {
     wings.ancillary(x, z, w, d, f, tag);
@@ -271,7 +271,7 @@ export function buildings(k) {
   for (let s of [-1, 1]) {
     for (let j = 0; j < 9; j++) box(s * (4.33 + 0.377 * j), 4.08, 88.412, 0.034, 1.93, 0.035, iron);
   }
-  const led = surface(1536, 214, () => {});
+  const led = liveSurface(1536, 214);
   let previousDay = -1,
     previousYear = -1;
   k.refreshGate = (now = Date.now()) => {

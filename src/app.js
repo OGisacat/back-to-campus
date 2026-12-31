@@ -1,9 +1,10 @@
+import { constrained, recovering, firstScale } from './engine/viewport.mjs';
 import { photoSheet } from './sharing/photo-share.js';
 import { initShare } from './sharing/share-campus.js';
 import { wenhuaWalk } from './walks/wenhua-walk.js';
 import { westPose, westPhase, westSeconds, yardWalk } from './walks/west-walk.js';
 import { minPose, minPhase, minRoutes, linkWalks, minFloorWalk } from './walks/min-walk.js';
-import { parkingPart, WEST_MOUTH as westMouth, GARAGE } from './grounds/terrain.js';
+import { parkingPart, atWestMouth, GARAGE } from './grounds/terrain.js';
 import { arrivalPose, arrivalPhase, arrivalSeconds } from './walks/arrival-walk.js';
 import { intervalPose, intervalSeconds, intervalPhase } from './walks/interval-walk.js';
 import { northPose, northSeconds, northPhase } from './walks/north-walk.js';
@@ -215,8 +216,9 @@ async function start() {
     document.fonts.load('180px Brush').catch(()=>{}),
     new Promise(resolve => setTimeout(resolve, 450)),
   ]);
-  if (query.has('tour')) {
+  if (query.has('tour') || boot.mode==='album') {
     boot.done();
+    boot.guard?.settle();
     photoTour(english, query, true);
     return;
   }
@@ -236,6 +238,7 @@ async function start() {
     () => foley?.context,
   );
   function arriving() {
+    boot.guard?.arm();
     if (sound) {
       foley?.unlock();
       bells.bell('end', false, true);
@@ -244,7 +247,7 @@ async function start() {
   }
   function galleryOpening(canvas, begin) {
     $('frontHaze').style.backgroundImage = 'url("' + $('scenePhoto').src + '")';
-    ritual({ canvas, begin, lang: () => english, reduced, arriving });
+    ritual({ canvas, begin: () => {boot.guard?.settle(); begin();}, lang: () => english, reduced, arriving });
   }
   try {
     const checkpoint = (step) => {
@@ -256,10 +259,13 @@ async function start() {
       return new Promise(resolve => setTimeout(resolve, 0));
     };
     stage = await world(arena, checkpoint);
+    if (stage.renderer.getContext().isContextLost()) throw Error('Graphics interrupted during startup');
     boot.phase(8);
   } catch (err) {
-    if (!arena.getContext('webgl2')) {
+    const gl=arena.getContext('webgl2');
+    if (!gl || gl.isContextLost?.()) {
       boot.done();
+      boot.guard?.settle();
       photoTour(english, query, false, wake ? galleryOpening : null);
       return;
     }
@@ -662,13 +668,15 @@ async function start() {
   function showBank(on) {
     if (bank.visible !== on) stage.bank(on);
     if (on && ready) {
-      const bed = bank.walls[0], p = move.p;
-      const edge = bed.z + bed.d / 2;
-      // Keep the same bearing and move onto the apron only if the
-      // newly visible bank occupies the visitor's actual floor.
-      if (Math.abs(p.x - bed.x) < bed.w / 2 + 0.4 &&
-          Math.abs(p.z - bed.z) < bed.d / 2 + 0.4 && !move.limits(p.x, p.z, p.y)) {
-        clearObstacle(p.x, edge + 0.65);
+      const p = move.p;
+      // Either section of the flower bed can appear around a visitor.
+      // Leave a visitor on the floor above or in flight where they are.
+      const bed = bank.walls.find(w => {
+        const pad = w.pad ?? .31;
+        return Math.abs(p.x-w.x) <= w.w/2+pad && Math.abs(p.z-w.z) <= w.d/2+pad;
+      });
+      if (bed && !move.limits(p.x, p.z, p.y)) {
+        clearObstacle(p.x, bed.z + bed.d/2 + .65);
       }
     }
     document.body.dataset.flowerBed = bank.visible ? 'visible' : 'hidden';
@@ -741,8 +749,8 @@ async function start() {
     t0 = 0,
     lastFrame = 0,
     stopped = false,
-    renderScale = 1;
-  const chooseScale=renderQuality();
+    renderScale = firstScale;
+  const chooseScale=renderQuality(firstScale);
   const showPhoto = photoSheet();
   let focus = targetRoom || runWalk || replay ? null : original,
     base = { ...move.p };
@@ -793,8 +801,7 @@ async function start() {
     showDoor();
     const parking = parkingPart(p);
     const links = $('parkingNav');
-    const westMouthView=focus?.id==='westentry'||p.y<2.638 && Math.abs(p.z-westMouth.z)<westMouth.half+.54 &&
-      p.x>=westMouth.door-.05 && p.x< -38.38;
+    const westMouthView = focus?.id === 'westentry' || atWestMouth(p.x, p.z, p.y);
     const byEntrance = westMouthView || focus?.id !== 'access' && p.x > -31.694 && p.x < -22.514 && p.z > GARAGE.door-.14 && p.z < GARAGE.door+6.746 && p.y < 2.75;
     const hideLinks = guide >= 0 || (!parking && !byEntrance);
     if (links.hidden !== hideLinks) links.hidden = hideLinks;
@@ -939,9 +946,9 @@ async function start() {
       () => {
         if (s.id === 'livingwall') showBank(true);
         else if (!celebration) showBank(false);
-        // A deliberate return to the opening view gets the same gap in
-        // the traffic. Automatic contact recovery never restarts the road.
-        if (s.id === 'gate') roadTime = 0;
+        // Use the same traffic gap as a direct visit to the street.
+        // A collision or normal movement never restarts the road.
+        if (s.id === 'gate' || s.id === 'traffic') roadTime = 0;
         move.place(destination(s));
         if (s.ride) stage.kit.minLift.arrive(s.ride.to, s.ride.car);
         focus = s.id || s.washrooms ? s : null;
@@ -1223,19 +1230,39 @@ async function start() {
     stage.resize();
     map.resize();
     alignCourtToggle();
-    scenic();
+    if (!stopped && !(constrained && !ready)) scenic();
   });
+  const graphicsHelp=$('graphicsHelp');
+  $('graphicsTour').href=$('bootTour').href;
+  $('waitForScene').onclick=()=>{graphicsHelp.hidden=true;};
+  let restoreWait=0, healthy=0;
+  function confirmFirstFrame() {
+    if (!boot.guard) return;
+    clearTimeout(healthy);
+    healthy=setTimeout(()=>{
+      if (ready && !stopped) boot.guard.settle();
+    }, 2800);
+  }
   arena.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
     stopped = true;
+    clearTimeout(healthy);
+    clearTimeout(restoreWait);
     syncFrames();
     notify(both('正在恢复画面…', 'Restoring the scene…'), 6000);
+    restoreWait=setTimeout(()=>{
+      if (stopped) graphicsHelp.hidden=false;
+    },4600);
   });
   arena.addEventListener('webglcontextrestored', () => {
+    clearTimeout(restoreWait);
+    graphicsHelp.hidden=true;
+    stage.mirror.invalidate();
     stage.renderer.shadowMap.needsUpdate = true;
     stopped = false;
-    scenic();
+    if (!document.hidden && (ready || !constrained)) scenic();
     syncFrames();
+    if (ready) confirmFirstFrame();
     notify(both('画面已恢复', 'Scene restored'));
   });
   // One scheduler owns the campus. The paper map, portrait editor and
@@ -1277,7 +1304,7 @@ async function start() {
       move.setSensitivity(zoom);
     }
     const doorsMoving = stage.cubicles.animating || stage.kit.minLift.moving || stage.utility.moving;
-    const input = guide >= 0 || move.tick(stepTime, roadTime) || zooming || redraw || doorsMoving;
+    const input = guide >= 0 || move.tick(stepTime, roadTime) || zooming || redraw || doorsMoving || stage.mirror.moving;
     redraw=false;
     roadTime += stepTime;
     if (guide >= 0) startSegment(Math.min(0.145, delta * 0.001));
@@ -1288,7 +1315,7 @@ async function start() {
       dayFactor +=
         Math.sign(target - dayFactor) *
         Math.min(Math.abs(target - dayFactor), reduced ? 2 : Math.min(0.27, 0.00155 * delta));
-    if (!input && !shifting && t - lastFrame < (reduced ? 120 : 48)) return;
+    if (!input && !shifting && t - lastFrame < (reduced ? 120 : constrained ? 70 : 48)) return;
     const nextScale=chooseScale({time:t,delta,elapsed:t-lastFrame,moving:input,shifting,reduced});
     if(nextScale!==renderScale){
       renderScale=nextScale;
@@ -1314,7 +1341,8 @@ async function start() {
     if (ready) return;
     roadTime = roadStart;
     ready = true;
-    scenic();
+    if(!stopped) scenic();
+    confirmFirstFrame();
     thumb();
     document.body.dataset.ready = '1';
     $('hud').hidden = false;
@@ -1349,11 +1377,19 @@ async function start() {
     // This frame is defocused behind the intro. Keep a bounded canvas
     // until entry, without JPEG encoding and decoding on the main thread.
     const cover = document.createElement('canvas');
-    const scale = Math.min(1, 960 / Math.max(arena.width, arena.height));
+    const limit = recovering ? 288 : constrained ? 448 : 960;
+    const scale = Math.min(1, limit / Math.max(arena.width, arena.height));
     cover.width = Math.max(1, Math.round(arena.width * scale));
     cover.height = Math.max(1, Math.round(arena.height * scale));
-    cover.getContext('2d').drawImage(arena, 0, 0, cover.width, cover.height);
-    $('frontHaze').replaceChildren(cover);
+    try {
+      const ctx=cover.getContext('2d',{alpha:false});
+      ctx.drawImage(arena, 0, 0, cover.width, cover.height);
+      $('frontHaze').replaceChildren(cover);
+    } catch {
+      cover.width=cover.height=1;
+      $('frontHaze').style.backgroundImage = 'url("' + $('openingPhoto').src + '")';
+    }
+    boot.guard?.settle();
     boot.phase(9);
     boot.done();
     ritual({

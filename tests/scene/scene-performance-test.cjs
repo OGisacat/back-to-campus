@@ -38,6 +38,73 @@ async function check() {
       import {staticVisibility} from '../../src/engine/static-visibility.js';
       import {seededLayout, rand, noisify} from '../../src/engine/kit.js';
       function expect(ok,why){ if (!ok) throw new Error(why); }
+      function checkMirror(stage){
+        const r=stage.renderer, plate=stage.kit.scene.getObjectByName('minMirror'), render=r.render;
+        const view={x:-41.6,y:1.536,z:-75.86,yaw:Math.PI/2,pitch:-.09,feetY:-.154,motion:'ground'};
+        let count=0, stats, student;
+        const frame=()=>stage.render(view,0,1/30,0);
+        r.render=function(scene,camera){
+          const result=render.call(this,scene,camera);
+          if(plate.material.map&&this.getRenderTarget()?.texture===plate.material.map){
+            count++;
+            student=scene.getObjectByName('Mirror student');
+            const shoes=student.children.filter(o=>o.name.startsWith('trainer'));
+            const arms=[];
+            student.traverse(o=>{if(o.name.startsWith('sleeve')) arms.push(o.rotation.x);});
+            expect(shoes.length===2&&arms.length===2,'incomplete reflection');
+            stats={feet:shoes.map(o=>o.getWorldPosition(new T.Vector3())),swing:arms[0]-arms[1]};
+          }
+          return result;
+        };
+        try{
+          frame();frame();
+          expect(count===1&&!stage.mirror.moving,'reflection rerendered at rest');
+          const stride=[],arm=[];
+          let planted=0;
+          for(let i=0;i<54;i++){
+            const previous=stats;
+            view.x+=.062;
+            frame();
+            const {feet,swing}=stats;
+            arm.push(swing);
+            stride.push(feet[0].x-feet[1].x);
+            for(let j=0;j<2;j++){
+              const last=previous.feet[j], foot=feet[j];
+              if(i>11&&foot.y<-.037&&last.y<-.037){
+                expect(Math.abs(foot.x-last.x)<.006,'shoe slides during stance '+[i,j,last.x,foot.x,last.y,foot.y]);
+                planted++;
+              }
+            }
+          }
+          expect(planted>16&&Math.min(...stride)<-.41&&Math.max(...stride)>.41,'feet did not alternate');
+          expect(Math.min(...arm)<-.55&&Math.max(...arm)>.55,'arms did not swing');
+          for(let i=0;i<10;i++){ view.z+=.067;frame(); }
+          expect(Math.abs(student.rotation.y-view.yaw)>.46,'no sideways step');
+          for(let i=0;i<13;i++){view.x-=.157;frame();}
+          expect(stage.mirror.moving&&student.getObjectByName('leg1').rotation.x!==.048,'running backwards');
+          for(let i=0;i<24;i++)frame();
+          const still=count;
+          frame();frame();
+          expect(!stage.mirror.moving && count===still,'feet keep walking against a wall');
+          stage.mirror.choose('orange','boy',null);frame();
+          expect(count===still+1&&!!student.getObjectByName('jacketorange'),'missing changed uniform');
+          view.y+=.46;view.feetY+=.46;view.motion='rising';frame();
+          expect(student.position.y>.26&&!stage.mirror.moving,'running in midair');
+          view.y-=.46;view.feetY-=.46;view.motion='ground';frame();
+          view.yaw=-Math.PI/2;
+          const before=count;
+          view.x+=.2;frame();view.x+=.2;frame();
+          expect(before===count&&!stage.mirror.moving,'offscreen reflection');
+          view.yaw=Math.PI/2;
+          frame();
+          expect(count===before+1&&!stage.mirror.moving,'phantom step on return');
+          stage.mirror.invalidate();frame();
+          expect(count===before+2,'empty mirror after invalidation');
+          return {planted, reflections:count};
+        }finally{
+          r.render=render;
+        }
+      }
       function checkCulling(){
         const camera=new T.PerspectiveCamera(68,.58,.08,900);
         const visibility=staticVisibility();
@@ -97,8 +164,64 @@ async function check() {
         expect(low < count/2,'no off-screen culling');
         batch.dispose();geo.dispose();batch.material.dispose();
       }
+      function checkSparseRanges() {
+        const visibility = staticVisibility(), count = 2048;
+        const camera = new T.PerspectiveCamera(65, 1, .08, 240);
+        const geo = new T.BoxGeometry(), material = new T.MeshBasicMaterial();
+        const mesh = new T.InstancedMesh(geo, material, count);
+        mesh.castShadow = true;
+        const m = new T.Matrix4();
+        for (let i=0; i<count; i++) {
+          // Two separated off-screen groups at either end of a facade.
+          const hidden = i<8 || (i>=1024 && i<1032);
+          mesh.setMatrixAt(i,m.makeTranslation(hidden?80:0, i/count, -13));
+          mesh.setColorAt(i,new T.Color(i/count,0,1));
+        }
+        visibility.register(mesh);
+        const attrs = [mesh.instanceMatrix, mesh.instanceColor];
+        const copies = attrs.map(a=>a.array.slice());
+        const check = () => {
+          for (const [i,a] of attrs.entries()) {
+            for (const r of a.updateRanges)
+              copies[i].set(a.array.subarray(r.start,r.start+r.count),r.start);
+            for (let j=0; j<mesh.count*a.itemSize; j++)
+              expect(copies[i][j]===a.array[j],'hole in a sparse instance upload');
+            a.clearUpdateRanges();
+          }
+        };
+        visibility.update(camera,false,776);
+        expect(mesh.count===count-16, 'unexpected sparse cull count');
+        for (const a of attrs) {
+          const total=a.updateRanges.reduce((n,r)=>n+r.count,0);
+          expect(total>0 && total<a.array.length/5,'sparse culling uploaded the untouched middle');
+          expect(a.updateRanges.length<=7,'too many driver writes');
+        }
+        check();
+        visibility.update(camera,true,776);
+        check();
+        // Leave two disjoint uploads pending, turn away, restore shadows.
+        visibility.update(camera,false,776);
+        camera.rotation.y=Math.PI;
+        visibility.update(camera,false,776);
+        expect(mesh.count===0,'hidden batch still active');
+        visibility.update(camera,true,776);
+        expect(mesh.count===count,'shadow refresh missed the tail');
+        check();
+        const plane=new T.PlaneGeometry(1,1);
+        const sign=new T.InstancedMesh(plane,material,1);
+        sign.setMatrixAt(0,m.makeTranslation(0,0,-5));
+        visibility.register(sign);
+        camera.position.z=-10;
+        visibility.update(camera,false,776);
+        expect(!sign.visible,'back of a one-sided sign still submitted');
+        camera.position.z=0;camera.rotation.y=0;
+        visibility.update(camera,false,776);
+        expect(sign.visible,'sign failed to return');
+        sign.dispose();plane.dispose();mesh.dispose();geo.dispose();material.dispose();
+      }
       window.inspectCampus=async()=>{
         checkCulling();
+        checkSparseRanges();
         const small=document.createElement('canvas');small.width=16;small.height=8;
         const next=seededLayout(315,()=>{noisify(small.getContext('2d'),256,256);return rand(0,1)});
         const ref=seededLayout(315,()=>{for(let i=0;i<65536;i++)rand(0,1);return rand(0,1)});
@@ -235,8 +358,9 @@ async function check() {
           }
         }
         expect(used.size>0&&used.size<=5,'slide cache grew beyond active rooms');
+        const mirror=checkMirror(stage);
         expect(!r.getContext().getError(),'WebGL error');
-        return {samples,slides:used.size,pages:pages.length};
+        return {samples,slides:used.size,pages:pages.length,mirror};
       };
     `;
     const bundle = buildSync({

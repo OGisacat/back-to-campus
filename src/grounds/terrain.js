@@ -135,6 +135,10 @@ export const NORTH = {
   hedgeEnd: -3.854,
   hedgeStart: 1.958,
   gateX: -60,
+  // One L-shaped net on the edge of the raised playing field. The
+  // roof sits fully on the lower side, clear of both runs of netting.
+  fenceX: -60.65, fenceZ: 78.12, meshTop: 3.5,
+  lodge: Object.freeze({ x: -55.948, z: -35.946, roofW: 5.457, roofD: 3.307 }),
   curbX: -3.128,
   curbZ: -32.242,
   radius: 3.45,
@@ -142,6 +146,12 @@ export const NORTH = {
   courtTrees: [-38.389, -34.451, -30.183, -26.45, -22.551, -18.813, -16.219, -11.123, -7.786, -4.632],
   beds: [[-39.826, -3.854]],
 };
+// Keep the court centres fixed as the outer lanes follow the west net.
+// The straight continues past the bend up to the gatehouse.
+export const TRACK = Object.freeze({
+  west: NORTH.fenceX + 2.053, east: -5, north: NORTH.track, length: 100,
+  inset: 1, lanes: 5, pitch: 1.135,
+});
 // On the west lane both sides of the road descend together. Its raised
 // field edge gets higher as the visible stone base of the court rail shrinks.
 export function laneHeight(x, z = NORTH.axis) {
@@ -255,10 +265,13 @@ const northLip = MIN_FIRST.back - 2.66;
 const northFront = northLip + 3.18;
 // From the offices walk east past three rooms, stair 2, then the two
 // washroom entrances. Keep the classroom length independent of the end bays.
-const northRooms = -37.93, northEnd = northRooms + 3 * MIN_ROOM.length;
+// The last washroom doorway has a short stretch of wall before the
+// arch. Take its width out of the blank noticeboard bay at the west.
+const northRooms = -40.05, northEnd = northRooms + 3 * MIN_ROOM.length;
 const stairWidth = 4.36, eastStair = northEnd + .21 + stairWidth/2;
 export const MIN_NORTH = Object.freeze({
-  rooms: northRooms, roomsEnd: northEnd, wc0: eastStair + stairWidth/2 + .2, wc1: -2.2,
+  rooms: northRooms, roomsEnd: northEnd, middle: northRooms + 1.5 * MIN_ROOM.length,
+  wc0: eastStair + stairWidth/2 + .2, wc1: eastStair + stairWidth/2 + 5.9,
   lip: northLip, front: northFront, rear: northLip - MIN_ROOM.depth,
   hall: northFront - northLip,
   shift: northLip - MIN_HALL.back,
@@ -287,9 +300,15 @@ const linkZ = MIN_PASSAGE.alongZ;
 export const MIN_LINK = Object.freeze({
   left: -2, right: 2.012, gateX: 0, front: linkZ+1.23, rear: linkZ-1.23, step: 4,
 });
-export const ARCADE_LINK = Object.freeze({ ...MIN_LINK, front:-77.802, rear:-80.262 });
-// The open-sided strip runs along the court, then turns at the dark glass.
-export const YI_RETURN = {x:5.25, back:-77.2, bend:-72.023, radius:3.238};
+// The upper link is a straight, level span. The connecting passage
+// inside Yi occupies the end of its own floor plate, behind the west wall.
+const yiFront = -77.2, yiHall = 3.18, yiEntry = 2.202;
+export const YI_NORTH = Object.freeze({
+  wall: MIN_LINK.right, east: 34, front: yiFront, back: -92.8,
+  hall: yiHall, entry: yiEntry, axis: MIN_LINK.right + yiEntry / 2,
+  lip: yiFront - yiHall, alongZ: yiFront - yiHall / 2,
+});
+export const YI_RETURN = {x:5.25, back:YI_NORTH.front, bend:-72.023, radius:3.238};
 export const MIN_WEST = {stair:-9.67, wc0:-17.96, wc1:-12.022, rooms:18-3*MIN_ROOM.length};
 // The two flights meet behind a single entrance. Keep a clear strip
 // between the end of the middle rail and the inside of its wall.
@@ -361,6 +380,12 @@ export function westMotorAisle(x, z) {
     (Math.abs(x - spine) <= 0.91 && z >= aisleRear && z <= -52.46) ||
     (z >= aisleRear && z <= aisleFront && x >= spine - 0.91 && x <= GARAGE.l + 0.41)
   );
+}
+// Keep the court-side approach aligned with the two physical lanes.
+// The viewpoint for the main entrance is just past the north jamb.
+export function atWestMouth(x, z, eyeY) {
+  const w = WEST_MOUTH;
+  return eyeY < 2.638 && x >= w.door - .05 && x < -38.38 && Math.abs(z - w.z) < w.half;
 }
 export function westRampPart(x, z) {
   const w = WEST_MOUTH;

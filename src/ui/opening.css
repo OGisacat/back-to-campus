@@ -551,3 +551,17 @@ body {
     transition: none;
   }
 }
+
+/* Avoid intermediate screen-sized filter/zoom buffers in iOS WeChat. */
+html[data-start] #loading,
+html[data-start] #openingPhoto,
+html[data-start] #loading #frontHaze,
+html[data-start] #grain {
+  animation: none;
+  transition: none;
+  filter: none;
+  transform: none;
+}
+html[data-start] #loading[data-ready='yes'] #openingPhoto,
+html[data-start] #grain { display:none }
+html[data-start] #loading[data-ready='yes'] #frontHaze { animation:none; opacity:.66 }

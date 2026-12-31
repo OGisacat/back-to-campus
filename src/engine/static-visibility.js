@@ -1,4 +1,4 @@
-import { Box3, Frustum, Matrix4, Vector3, DynamicDrawUsage } from 'three';
+import { Box3, Frustum, FrontSide, Matrix4, Vector3, DynamicDrawUsage } from 'three';
 
 // InstancedMesh tests its combined sphere. A single visible coping could
 // submit every window, handrail and tread in a wing. Keep one draw call
@@ -57,7 +57,8 @@ function groupInstances(mesh, shape) {
     colours = mesh.instanceColor;
   matrices.setUsage(DynamicDrawUsage);
   colours.setUsage(DynamicDrawUsage);
-  return { mesh, slot, at, cells: [...cells.values()], matrices, colours };
+  const dirty = mesh.count >= 512 ? new Uint8Array(Math.ceil(mesh.count / 32)) : null;
+  return { mesh, slot, at, cells: [...cells.values()], matrices, colours, dirty };
 }
 
 // Partition instances in place. Only crossing a cell boundary moves data.
@@ -86,11 +87,45 @@ export function uploadInstances(attribute, first, end) {
   attribute.needsUpdate = true;
 }
 
+// A single handrail entering the view can swap with a slot at the
+// other end of a long facade. Avoid re-uploading the untouched middle.
+// Each byte marks 32 slots. Limit the number of extra driver calls and
+// let the usual range merging handle pending off-screen edits.
+function uploadChanges({ matrices, colours, dirty }, first, end, previous) {
+  if (end <= first) return;
+  if (dirty && end - first >= 256 && !matrices.updateRanges.length && !colours.updateRanges.length) {
+    const stop = Math.min(previous, end) >>> 5;
+    let cuts = 0;
+    for (let i = (first >>> 5) + 1; i < stop && cuts < 4; i++) {
+      if (dirty[i]) continue;
+      const gap = i;
+      while (i < stop && !dirty[i]) i++;
+      if (i - gap < 7) continue;
+      const count = gap * 32 - first;
+      matrices.addUpdateRange(first * 16, count * 16);
+      colours.addUpdateRange(first * 3, count * 3);
+      first = i * 32;
+      cuts++;
+    }
+    if (cuts) {
+      if (end > first) {
+        matrices.addUpdateRange(first * 16, (end - first) * 16);
+        colours.addUpdateRange(first * 3, (end - first) * 3);
+      }
+      matrices.needsUpdate = colours.needsUpdate = true;
+      return;
+    }
+  }
+  uploadInstances(matrices, first, end);
+  uploadInstances(colours, first, end);
+}
+
 function select(batch, frustum, shadow, position, focalLength) {
-  const { mesh, cells, slot, at, matrices, colours } = batch;
+  const { mesh, cells, slot, at, matrices, colours, dirty } = batch;
   if (!mesh.visible) return;
   const restore = shadow && mesh.castShadow;
   const before = mesh.count;
+  dirty?.fill(0);
   let first = before, end = 0;
   for (const cell of cells) {
     let visible = restore || frustum.intersectsBox(cell.box);
@@ -105,6 +140,7 @@ function select(batch, frustum, shadow, position, focalLength) {
         b = visible ? mesh.count++ : --mesh.count;
       if (a === b) continue;
       const other = at[b];
+      if (dirty) dirty[a >>> 5] = dirty[b >>> 5] = 1;
       swap(matrices.array, a, b, 16);
       swap(colours.array, a, b, 3);
       slot[id] = b;
@@ -118,12 +154,36 @@ function select(batch, frustum, shadow, position, focalLength) {
   // Skip the discarded tail. On growth always send the newly exposed
   // interval, including instances that stayed in their own slots.
   end = mesh.count > before ? mesh.count : Math.min(mesh.count, end);
-  uploadInstances(matrices, first, end);
-  uploadInstances(colours, first, end);
+  uploadChanges(batch, first, end, before);
+}
+
+// A wall sign viewed from behind cannot contribute any pixels. Three's
+// usual bounding sphere still submits the entire batch in that case. For
+// small, one-sided, fixed signs, test their true faces and extents instead.
+function signFaces(mesh) {
+  const faces = [];
+  const matrix = new Matrix4(), tangent = new Vector3();
+  const geo = mesh.geometry;
+  if (!geo.boundingBox) geo.computeBoundingBox();
+  for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, matrix);
+    const normal = new Vector3().setFromMatrixColumn(matrix, 0)
+      .cross(tangent.setFromMatrixColumn(matrix, 1)).normalize();
+    const box = geo.boundingBox.clone().applyMatrix4(matrix).expandByScalar(.012);
+    const offset = normal.dot(tangent.setFromMatrixPosition(matrix));
+    faces.push({normal, box, offset});
+  }
+  return {mesh, faces};
+}
+function showSign(faces, camera, frustum) {
+  for (const face of faces) {
+    if (face.normal.dot(camera) >= face.offset - .016 && frustum.intersectsBox(face.box)) return true;
+  }
+  return false;
 }
 
 export function staticVisibility() {
-  const batches = [],
+  const batches = [], signs = [],
     last = new Matrix4(),
     view = new Matrix4(),
     frustum = new Frustum();
@@ -132,7 +192,12 @@ export function staticVisibility() {
   return {
     frustum,
     register(mesh) {
-      if (mesh.material.transparent || mesh.count < 24) return;
+      if (mesh.material.transparent) return;
+      if (mesh.count < 24) {
+        if (mesh.geometry.type === 'PlaneGeometry' && mesh.material.side === FrontSide &&
+            !mesh.castShadow && !mesh.material.userData.event) signs.push(signFaces(mesh));
+        return;
+      }
       const batch = groupInstances(mesh, mesh.geometry);
       if (batch) batches.push(batch);
     },
@@ -145,6 +210,7 @@ export function staticVisibility() {
       refreshed = shadow;
       last.copy(view);
       frustum.setFromProjectionMatrix(view);
+      for (const {mesh, faces} of signs) mesh.visible = showSign(faces, camera.position, frustum);
       for (const batch of batches) select(batch, frustum, shadow, camera.position, focalLength);
       return true;
     },

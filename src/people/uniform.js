@@ -438,15 +438,16 @@ export function makeUniformParts() {
   return parts;
 }
 
-// Shared, standing pose for the editor, return card and lobby mirror.
-// All three use the same garment meshes and profile measurements.
+// The card and editor keep the standing pose. The mirror animates
+// the returned joints on its own instance of the same figure.
 export function dressPortrait(put, code, girl, profile, editing = false) {
   const suit = code === 'black';
   const hip = 0.884,
     cut = suit && girl ? 'blackGirl' : code;
-  put(profile ? 'avatarBody' : 'under', 0, hip, 0);
-  put('jacket' + cut, 0, hip, 0);
-  put(
+  const body = put(profile ? 'avatarBody' : 'under', 0, hip, 0);
+  const jacket = put('jacket' + cut, 0, hip, 0);
+  const limbs = [];
+  const head = put(
     profile ? 'avatarHead' : girl ? 'tie' : 'head',
     0,
     hip + 0.538,
@@ -463,5 +464,7 @@ export function dressPortrait(put, code, girl, profile, editing = false) {
     const foot = put(suit ? 'trainer' : 'trainerWhite', 0, 0, 0);
     foot.position.set(0, -0.81, 0).applyEuler(leg.rotation).add(leg.position);
     foot.rotation.y = 0.107 * side;
+    limbs.push({ side, arm, hand, leg, foot });
   }
+  return { hip, body, jacket, head, limbs };
 }

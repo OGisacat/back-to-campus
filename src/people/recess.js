@@ -6,6 +6,7 @@ import * as T from 'three';
 import { makeUniformParts, portraitParts } from './uniform.js';
 import { teachers } from './teachers.js';
 import { castShadows } from './footlight.js';
+import { uploadInstances } from '../engine/static-visibility.js';
 import { level, onBridge, routes } from '../grounds/terrain.js';
 import { PI, TAU, half, clamp, surface } from '../engine/kit.js';
 const { abs, cos, sin, hypot, max, min, sqrt, acos, atan2 } = Math;
@@ -141,8 +142,8 @@ export function routesAtSchool(kit) {
   add(17.79, 42.025, -half, 'talk', -1, false, 0.939);
   pairPlayers(a, a.length - 2, a.length - 1, 'table', 0.8, 0.582, 0.227);
   pair(60.475, 20.701, 0.158, 1.093);
-  add(35.56, 7.09, -2.829, 'rest', -1, true, 0.947);
-  add(39.5, -6.364, -0.344, 'rest', -1, true, 1.014);
+  add(38.688, 7.09, -2.829, 'rest', -1, true, 0.947);
+  add(42.628, -6.364, -0.344, 'rest', -1, true, 1.014);
   pairPlayers(a, a.length - 2, a.length - 1, 'volley', 0.84, 1.694, 0.43);
   pair(34.69, 55.986, 1.16, 0.984);
   add(24.712, 63.924, 1.91, 'talk', -1, false, 1.031);
@@ -320,6 +321,7 @@ export function recess(scene, kit) {
     pools[key] = m;
     group.add(m);
   }
+  const parts = Object.values(pools);
   const updateTeachers = teachers(group, kit, material, pools.shade.material);
   const matrices = Array.from({ length: 8 }, () => new T.Matrix4());
   const [root, torso, temp, point, thigh, shin, arm, sleeve] = matrices;
@@ -347,22 +349,16 @@ export function recess(scene, kit) {
   let visible = true,
     costume = 'mix',
     portraitModel = null;
-  const frustum = new T.Frustum(),
-    viewProjection = new T.Matrix4(),
-    actorBounds = new T.Sphere();
-  const update = (visitor, t, dusk, camera, afterDark = false) => {
+  const actorBounds = new T.Sphere();
+  const update = (visitor, t, dusk, frustum, afterDark = false) => {
     // All uniforms, feet, shadows and balls share this parent. A render
     // for a night photo must not resurrect anyone, even without the HUD.
     group.visible = visible && !afterDark;
     if (!group.visible) return;
     // A schoolmate's sleeve, shadow and ball are all dynamic. Cull them as
     // a unit, keeping room for long sunset shadows and the entire rally.
-    camera.updateMatrixWorld();
-    frustum.setFromProjectionMatrix(
-      viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
-    );
     updateTeachers(visitor, t, frustum);
-    let changed = false;
+    let changed = false, inFrame = 0;
     for (const actor of cast) {
       const current = atTime(actor, t);
       actorBounds.center.set(current.x, current.y + 0.81, current.z);
@@ -372,10 +368,11 @@ export function recess(scene, kit) {
         visitor.y <= current.y + 59 &&
         frustum.intersectsSphere(actorBounds);
       if (!!actor.frame !== inView) changed = true;
+      if (inView) inFrame++;
       actor.frame = inView ? current : null;
     }
-    castLight.begin(t, dusk, visitor, changed);
-    for (const pool of Object.values(pools)) pool.count = 0;
+    castLight.begin(t, dusk, visitor, changed, inFrame);
+    for (const pool of parts) pool.count = 0;
     for (const a of cast) {
       if (!a.frame) continue;
       const outfit = costume === 'mix' ? a.kit : costume;
@@ -603,12 +600,12 @@ export function recess(scene, kit) {
       );
     }
     castLight.finish();
-    for (const m of Object.values(pools)) {
+    for (const m of parts) {
       m.visible = m.count > 0;
-      if (m.visible) {
-        m.instanceMatrix.needsUpdate = true;
-        if (m.geometry.attributes.jointTurn) m.geometry.attributes.jointTurn.needsUpdate = true;
-      }
+      if (!m.visible) continue;
+      uploadInstances(m.instanceMatrix, 0, m.count);
+      const turn = m.geometry.attributes.jointTurn;
+      if (turn) uploadInstances(turn, 0, m.count);
     }
   };
   return {

@@ -1,3 +1,4 @@
+import { constrained, recovering } from './viewport.mjs';
 // Diffuse surfaces: public-domain, measured photographs. Convert each map back to
 // a neutral luminance texture so the scene palette can be set in daylight.
 import * as T from 'three';
@@ -26,53 +27,61 @@ async function loadMaps() {
 }
 export async function loadFinishes() {
   const { entries, prepared } = await loadMaps();
-  await Promise.all(
-    entries.map(async ([name, url]) => {
-      const image = new Image();
-      image.src = url;
-      try {
-        await image.decode();
-      } finally {
-        if (!embedded) URL.revokeObjectURL(url);
+  const skyLimit = recovering ? 896 : constrained ? 1280 : 2048;
+  async function decode([name, url]) {
+    const image = new Image();
+    image.src = url;
+    try {
+      await image.decode();
+    } finally {
+      if (!embedded) URL.revokeObjectURL(url);
+    }
+    let data = image;
+    if (name === 'sky' && image.width > skyLimit && (constrained || matchMedia('(pointer:coarse)').matches)) {
+      data = document.createElement('canvas');
+      data.width = skyLimit;
+      data.height = Math.round(image.height * data.width / image.width);
+      const sky = data.getContext('2d');
+      sky.imageSmoothingQuality = 'high';
+      sky.drawImage(image, 0, 0, data.width, data.height);
+    } else if (!prepared && name !== 'sky') {
+      data = document.createElement('canvas');
+      data.width = image.width;
+      data.height = image.height;
+      const c = data.getContext('2d',{willReadFrequently:true});
+      c.drawImage(image, 0, 0);
+      const out = c.getImageData(0, 0, data.width, data.height),
+        px = out.data;
+      let sum = 0;
+      for (let i = 0; i < px.length; i += 4) sum += px[i] * 0.31 + px[i + 1] * 0.57 + px[i + 2] * 0.12;
+      const mean = (sum * 4) / px.length;
+      const amp =
+        { gray: 0.9, plaster: 1.04, pave: 1.42, bark: 1.55, sport: 2.25, street: 1.25, tile: 1.48, grit: 1.33 }[
+          name
+        ] || 1;
+      for (let j = 0; j < px.length; j += 4) {
+        const v = (px[j] * 0.31 + px[j + 1] * 0.57 + px[j + 2] * 0.12 - mean) * amp;
+        px[j] = px[j + 1] = px[j + 2] = (name === 'bark' ? 174 : 217) + v;
       }
-      let data = image;
-      if (name === 'sky' && image.width > 2048 && matchMedia('(pointer:coarse)').matches) {
-        data = document.createElement('canvas');
-        data.width = 2048;
-        data.height = Math.round(image.height * data.width / image.width);
-        const sky = data.getContext('2d');
-        sky.imageSmoothingQuality = 'high';
-        sky.drawImage(image, 0, 0, data.width, data.height);
-      } else if (!prepared && name !== 'sky') {
-        data = document.createElement('canvas');
-        data.width = image.width;
-        data.height = image.height;
-        const c = data.getContext('2d',{willReadFrequently:true});
-        c.drawImage(image, 0, 0);
-        const out = c.getImageData(0, 0, data.width, data.height),
-          px = out.data;
-        let sum = 0;
-        for (let i = 0; i < px.length; i += 4) sum += px[i] * 0.31 + px[i + 1] * 0.57 + px[i + 2] * 0.12;
-        const mean = (sum * 4) / px.length;
-        const amp =
-          { gray: 0.9, plaster: 1.04, pave: 1.42, bark: 1.55, sport: 2.25, street: 1.25, tile: 1.48, grit: 1.33 }[
-            name
-          ] || 1;
-        for (let j = 0; j < px.length; j += 4) {
-          const v = (px[j] * 0.31 + px[j + 1] * 0.57 + px[j + 2] * 0.12 - mean) * amp;
-          px[j] = px[j + 1] = px[j + 2] = (name === 'bark' ? 174 : 217) + v;
-        }
-        c.putImageData(out, 0, 0);
-      }
-      const tex = new T.Texture(data);
-      tex.wrapS = T.RepeatWrapping;
-      tex.wrapT = name === 'sky' ? T.ClampToEdgeWrapping : T.RepeatWrapping;
-      tex.colorSpace = T.SRGBColorSpace;
-      tex.anisotropy = name === 'sky' ? 1 : 6;
-      tex.needsUpdate = true;
-      textures[name] = tex;
-    }),
-  );
+      c.putImageData(out, 0, 0);
+    }
+    const tex = new T.Texture(data);
+    tex.wrapS = T.RepeatWrapping;
+    tex.wrapT = name === 'sky' ? T.ClampToEdgeWrapping : T.RepeatWrapping;
+    tex.colorSpace = T.SRGBColorSpace;
+    tex.anisotropy = name === 'sky' ? 1 : constrained ? 2 : 6;
+    tex.needsUpdate = true;
+    textures[name] = tex;
+  }
+  if (!constrained) return Promise.all(entries.map(decode));
+  // Submit only two decoded bitmaps at a time. Revoke even the URLs in
+  // batches that have not started if one of the decodes fails.
+  try {
+    for (let i=0; i<entries.length; i+=2) await Promise.all(entries.slice(i,i+2).map(decode));
+  } catch (error) {
+    if (!embedded) for (const [,url] of entries) URL.revokeObjectURL(url);
+    throw error;
+  }
 }
 export function masonry(name, scale, weight = 0.75) {
   const m = new T.MeshLambertMaterial({ map: textures[name] });

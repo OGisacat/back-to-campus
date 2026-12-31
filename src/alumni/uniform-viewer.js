@@ -1,3 +1,4 @@
+import { constrained } from '../engine/viewport.mjs';
 import * as T from 'three';
 import { cutMaterial } from '../people/tailoring.js';
 import { makeUniformParts, portraitParts, dressPortrait } from '../people/uniform.js';
@@ -5,10 +6,21 @@ import { flatJacket } from '../people/uniform-pattern.js';
 
 // Read-only, on-demand 3D turntable. No additional RAF runs while walking.
 // Reuse the exact school meshes, rather than approximating the four outfits.
-export function uniformViewer(canvas) {
+export function uniformViewer(canvas, repaint) {
   let renderer;
   const helper = document.createElement('canvas');
-  const context = helper.getContext('webgl2', { antialias: true, alpha: true, preserveDrawingBuffer: true });
+  let context;
+  try {
+    // Never restart WebGL from the recovery album. Elsewhere copy the
+    // preview synchronously into the card, avoiding a retained back buffer.
+    if (globalThis.campusBoot?.mode!=='album' && !(constrained && document.body.dataset.ready==='tour')) {
+      context = helper.getContext('webgl2', {
+        antialias: !constrained, alpha: true, preserveDrawingBuffer: !constrained,
+      });
+    }
+  } catch {
+    // Some embedded webviews reject a second context rather than returning null.
+  }
   const g = canvas.getContext('2d');
   const flat = {
     spin: false,
@@ -107,13 +119,14 @@ export function uniformViewer(canvas) {
       canvas: helper,
       context,
       alpha: true,
-      antialias: true,
-      preserveDrawingBuffer: true,
+      antialias: !constrained,
+      preserveDrawingBuffer: !constrained,
     });
   } catch {
     return flat;
   }
-  renderer.setSize(canvas.width, canvas.height, false);
+  const ratio=constrained ? .7 : 1;
+  renderer.setSize(canvas.width*ratio, canvas.height*ratio, false);
   renderer.setClearColor(0, 0);
   const scene = new T.Scene(),
     model = new T.Group(),
@@ -153,7 +166,7 @@ export function uniformViewer(canvas) {
       g.fillRect(-212, -212, 424, 424);
       g.restore();
     }
-    g.drawImage(helper, 0, 0);
+    g.drawImage(helper, 0, 0, canvas.width, canvas.height);
   };
   let editingFace = false, faceKey = '', poseKey = '';
   function put(part, x, y, z, rx = 0, ry = 0, rz = 0) {
@@ -167,6 +180,7 @@ export function uniformViewer(canvas) {
   model.rotation.y = 0.244;
   const show = (code, girl = false, profile = null, editing = false, photo = false) => {
     editingFace = editing;
+    if (context.isContextLost()) return flat.show(code, girl, profile || {}, editing, photo);
     // A zoom or a turn reuses the existing rig. Sliders only rebuild the
     // face when the profile actually changed.
     const key = JSON.stringify(profile);
@@ -188,7 +202,6 @@ export function uniformViewer(canvas) {
   const takePhoto = cachedPortrait((code, girl, face) => {
     // The print always faces slightly into the card even if the visitor
     // turned the preview around, enlarged a face or chose full length.
-    if (context.isContextLost()) return flat.show(code, girl, face, false, true);
     const angle = model.rotation.y;
     model.rotation.y = girl ? -0.32 : -0.18;
     try {
@@ -220,13 +233,19 @@ export function uniformViewer(canvas) {
   canvas.addEventListener('lostpointercapture', () => {
     dragging = null;
   });
-  helper.addEventListener('webglcontextrestored', () => {
+  // The visible canvas is 2D. It can keep showing the most recent
+  // selection even while the browser is rebuilding the 3D turntable.
+  function refreshContext() {
+    dragging = null;
     lastKey = '';
-    redraw();
-  });
+    if (repaint) repaint();
+    else redraw();
+  }
+  helper.addEventListener('webglcontextlost', refreshContext);
+  helper.addEventListener('webglcontextrestored', refreshContext);
   return {
     show,
-    spin: true,
+    get spin() { return !context.isContextLost(); },
     portrait: takePhoto,
     turn(direction) {
       model.rotation.y += (direction * Math.PI) / 4;

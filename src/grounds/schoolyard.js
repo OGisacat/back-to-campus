@@ -1,7 +1,7 @@
 // Photo references: YUSS 2012 archive 2,5 and the 2014/2016 track views.
 // The flag platform, grass-block tree strip and arcade form a stepped edge.
 import * as T from 'three';
-import { CHENG as C } from './terrain.js';
+import { CHENG as C, NORTH } from './terrain.js';
 import { half, PI, TAU, rand, pick, surface, labelTexture, paintMat, noisify } from '../engine/kit.js';
 function pavers() {
   const t = surface(
@@ -340,7 +340,7 @@ export function flagPlatform(k) {
 }
 
 export function westBoundary(k, plants) {
-  const { box, put, mat, board, ground, wall, pole, local } = k;
+  const { box, put, mat, board, pole } = k;
   const ivy = surface(
     384,
     384,
@@ -366,15 +366,16 @@ export function westBoundary(k, plants) {
     },
     true,
   );
-  ivy.repeat.set(28, 1);
-  board(-55.847, 1.616, 16, 87.997, 2.746, paintMat(ivy), half);
-  wall(-55.745, 16, 0.414, 87.997, 0.003, 2.872);
-  ground(-55.567, 16, 0.52, 88, 0x908877, 0.128, mat.granite);
+  const x = NORTH.fenceX;
+  // Ivy and blue plaques hang from the net itself. The open diamonds
+  // between them show the lower lane, including from the field side.
+  ivy.repeat.set(54, 1);
+  board(x+.036,3.011,16,87.997,.217,paintMat(ivy),half);
   for (let j = 0; j < 199; j++) {
     put(
       'plane',
-      -55.698,
-      rand(2.704, 3.156),
+      x+.063,
+      rand(2.862, 3.163),
       -27.47 + j * 0.438,
       1.697,
       rand(0.868, 1.179),
@@ -388,9 +389,9 @@ export function westBoundary(k, plants) {
   const message = '每天锻炼一小时健康工作五十年幸福生活一辈子';
   for (let [i, word] of Array.from(message).entries()) {
     const z = -24.2 + (i * 80.42) / (message.length - 1);
-    box(-55.605, 1.445, z, 0.107, 1.238, 1.414, 0x274985);
+    box(x+.091, 1.445, z, 0.107, 1.238, 1.414, 0x274985);
     board(
-      -55.546,
+      x+.15,
       1.445,
       z,
       1.399,
@@ -399,10 +400,10 @@ export function westBoundary(k, plants) {
       half,
     );
     if (i % 2 === 1) {
-      pole(-55.68, 3.318, z, 0.016, 2.16, 0xc1bfaf);
+      pole(x+.039, 3.318, z, 0.016, 2.16, 0xc1bfaf);
       put(
         'plane',
-        -55.65,
+        x+.057,
         3.911,
         z - 0.178,
         0.406,
@@ -416,6 +417,6 @@ export function westBoundary(k, plants) {
     }
   }
   for (let z of [-22.7, -8.91, 6.561, 21.62, 36.96, 52.67]) {
-    plants.tree(-58.2, z, 0.664, 'green', 0, 0);
+    plants.tree(x+1.199, z, 0.664, 'green', 0, 0);
   }
 }

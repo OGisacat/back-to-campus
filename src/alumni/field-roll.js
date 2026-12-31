@@ -1,6 +1,6 @@
 import { Raycaster, Box3, Vector3 } from 'three';
 import { wallMessage } from '../shared/centennial.cjs';
-import { surface, paintMat } from '../engine/kit.js';
+import { liveSurface, paintMat } from '../engine/kit.js';
 
 // Only the existing browser-deduplicated arrival count belongs on the wall.
 // A cached aggregate alone does not prove the current visitor was counted.
@@ -103,7 +103,7 @@ function paint(c, data) {
 // The display is instanced with the rest of the scenery. A bounded ray
 // against its actual face avoids raycasting every mesh on a phone.
 export function fieldRoll(k, center, width, height, hostWall) {
-  const texture = surface(W, H, (c) => paint(c, null));
+  const texture = liveSurface(W, H, (c) => paint(c, null));
   const material = paintMat(texture, { emissiveMap: texture, emissive: 0xfff2dd, emissiveIntensity: 0.34 });
   // A single sweep across the actual board, with a softer, longer
   // highlight at the arrow. Leave the count texture cached between edits.

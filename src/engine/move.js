@@ -708,6 +708,9 @@ export function movement(
     setFlight,
     getView: () => ({
       ...p,
+      // Feet follow the physical floor, never the camera's walking bob.
+      feetY: p.y - EYE,
+      motion: mode(),
       y: p.y + bob,
     }),
   };

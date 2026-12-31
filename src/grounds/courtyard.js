@@ -1,26 +1,28 @@
 import { PI, half, TAU, courtSurface } from '../engine/kit.js';
 import { raisedGarden } from './flower-terrace.js';
 
-// The long edges run alongside the inner arcade. Both quick views and
-// map geometry use these values. Width and length follow the double lines
-// in the 01:10 view; exact dimensions and installation year are unknown.
-export const PRACTICE = { x: 34.38, z: 21.25, w: 6.1, d: 13.4 };
-export const APRON = { left: 29.02, right: 63.32, start: 9.75, end: 38.38, drain: 30.055 };
+// The two narrow practice courts are end to end between the flower
+// terrace and the arcade. Their sockets sit flush with the playing surface.
+export const PRACTICE = Object.freeze({ x:34.38, centres:[17.01,30.98], w:6.1, d:12.64 });
+export const APRON = { left:29.02, right:63.32, start:-11.472, end:38.38, drain:24.018 };
+export function onBadminton(x,z,pad=0) {
+  return Math.abs(x-PRACTICE.x)<PRACTICE.w/2+pad &&
+    PRACTICE.centres.some(c=>Math.abs(z-c)<PRACTICE.d/2+pad);
+}
 function hardCourt(k) {
-  const { x, z, w, d } = PRACTICE,
-    { left, right, start, end, drain } = APRON;
+  const {x,centres,w,d}=PRACTICE, {left,right,start,end,drain}=APRON;
   const { box, mat, pole, board } = k;
   const W = right - left,
     D = end - start;
-  // One sheet of red modular paving from the back of the volleyball courts
-  // to the clear apron by the south arcade. Preserve the inset service lines.
-  const paint = courtSurface(2048, 1712, (g, s, t) => {
+  // Use one continuous sheet all the way to the arcade. The net and
+  // the marked rectangle of the volleyball court sit a little above it.
+  const paint = courtSurface(1568, 2112, (g, s, t) => {
     g.scale(s / W, t / D);
     g.translate(-left, -start);
     g.fillStyle = '#b4464c';
     g.fillRect(left, start, W, D);
     g.fillStyle = '#398873';
-    g.fillRect(x - w / 2, z - d / 2, w, d);
+    for (const z of centres) g.fillRect(x - w / 2, z - d / 2, w, d);
     g.lineWidth = 0.012;
     g.strokeStyle = 'rgba(237,220,186,.14)';
     const pitch = 0.27;
@@ -36,23 +38,25 @@ function hardCourt(k) {
     g.stroke();
     g.lineWidth = 0.045;
     g.strokeStyle = '#fcf6e3';
-    g.strokeRect(x - w / 2, z - d / 2, w, d);
-    g.beginPath();
-    for (const sign of [-1, 1]) {
-      const a = x + sign * (w / 2 - 0.46);
-      g.moveTo(a, z - d / 2);
-      g.lineTo(a, z + d / 2);
-      for (const dz of [1.98, d / 2 - 0.76]) {
-        g.moveTo(x - w / 2, z + sign * dz);
-        g.lineTo(x + w / 2, z + sign * dz);
+    for (const z of centres) {
+      g.strokeRect(x-w/2,z-d/2,w,d);
+      g.beginPath();
+      for (const sign of [-1,1]) {
+        const a=x+sign*(w/2-.46);
+        g.moveTo(a,z-d/2);
+        g.lineTo(a,z+d/2);
+        for (const dz of [1.98,d/2-.76]) {
+          g.moveTo(x-w/2,z+sign*dz);
+          g.lineTo(x+w/2,z+sign*dz);
+        }
+        g.moveTo(x,z+sign*1.98);
+        g.lineTo(x,z+sign*d/2);
       }
-      g.moveTo(x, z + sign * 1.98);
-      g.lineTo(x, z + (sign * d) / 2);
+      g.stroke();
     }
-    g.stroke();
   });
   board((left + right) / 2, 0.016, (start + end) / 2, W, D, paint, [-half, 0, 0]);
-  for (const sign of [-1, 1]) {
+  for (const z of centres) for (const sign of [-1, 1]) {
     pole(x + sign * (w / 2 + 0.112), 0.021, z, 0.071, 0.016, 0x8b8e83, 14);
     pole(x + sign * (w / 2 + 0.112), 0.028, z, 0.036, 0.012, 0x515550, 14);
   }

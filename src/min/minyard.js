@@ -2,7 +2,7 @@ import { splitParking } from './parking.js';
 import { northernEntry } from './min-entry.js';
 import { northTerraces } from './north-grounds.js';
 import * as T from 'three';
-import { LOW } from '../grounds/terrain.js';
+import { LOW, NORTH } from '../grounds/terrain.js';
 import { PI, half, rand, pick, TAU, labelTexture, surface, paintMat, layoutSeed } from '../engine/kit.js';
 const dark = 0x242e30,
   aluminum = 0xa8b1ad,
@@ -146,8 +146,8 @@ export function northGround(k, plants) {
     ink = 0x334958,
     blue = 0x2c4b75,
     paint = 0x8f4033;
-  const gate = -38.073;
-  local(-55.748, LOW, -34.835, 0, () => {
+  const gate = NORTH.axis, lodge = NORTH.lodge;
+  local(lodge.x, LOW, lodge.z, 0, () => {
     const periwinkle = 0x627889;
     box(0, 1.483, 0, 4.916, 2.989, 2.702, 0xefeede, mat.facade);
     wall(0, 0, 4.96, 2.724, -0.05, 3.204);
@@ -157,7 +157,7 @@ export function northGround(k, plants) {
     for (let [h, w, d, c] of [
       [2.814, 5.381, 3.254, cream],
       [2.987, 5.357, 3.241, 0xa4a59f],
-      [3.128, 5.457, 3.307, cream],
+      [3.128, lodge.roofW, lodge.roofD, cream],
     ]) {
       box(0, h, 0, w, 0.179, d, c, mat.facade);
     }

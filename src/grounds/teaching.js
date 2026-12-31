@@ -1,3 +1,4 @@
+import { mediaHall } from './media-hall.js';
 import { classroomMarker, signSize } from '../rooms/class-sign.js';
 import { innerPassage, doorTransom, schoolDisplay, wallTile } from '../rooms/inner-passage.js';
 import { galleryBoard, minPassage, pierNotice } from '../min/min-gallery.js';
@@ -9,7 +10,7 @@ import { deskLayout, registerDesks } from '../rooms/desk-layout.js';
 // section of Cheng Yuan has two banks of rooms and a through corridor.
 import * as T from 'three';
 import { PI, half, labelTexture, paintLabel, seededLayout } from '../engine/kit.js';
-import { level, LOW, isMin, MIN_RISE, MIN_STAFF, MIN_ROOM, WEST_PIERS, withoutParking, WEST_STORE, GARAGE, MIN_SECOND, MIN_FIRST, MIN_PIERS, MIN_ATRIUM, MIN_NORTH, MIN_HALL, MIN_TURN, MIN_WEST, MIN_LINK, MIN_PASSAGE } from './terrain.js';
+import { level, LOW, isMin, MIN_RISE, MIN_STAFF, MIN_ROOM, WEST_PIERS, withoutParking, WEST_STORE, GARAGE, MIN_SECOND, MIN_FIRST, MIN_PIERS, MIN_ATRIUM, MIN_NORTH, MIN_HALL, MIN_TURN, MIN_WEST, MIN_LINK, YI_NORTH, MIN_PASSAGE } from './terrain.js';
 import { signSheets } from '../engine/sign-sheets.js';
 import { makeDirectory } from '../engine/directory.js';
 
@@ -81,7 +82,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
       offset = width / 4;
     const west = b.key==='mw' && n===3;
     const enclosed=west || (b.key==='mn' && n===2);
-    const bottom=enclosed ? GARAGE.upper-b.y : 0;
+    const bottom=enclosed ? GARAGE.upper-b.y : -b.rise;
     const hasLower=b.key==='mn' && n===2;
     const foot=hasLower ? GARAGE.lower-b.y : bottom;
     const title = (n ? n + ' 号' : '') + '楼梯';
@@ -96,15 +97,16 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
         box(v, (b.height+start)/2, -length/2, .135, b.height-start, length+.04, 0xebe7d7);
         wall(v, -length/2, .135, length, start, b.height);
         for (let i = 0; i < b.floors; i++) {
-          box(v - side * 0.084, i * b.step + 0.57, -length / 2, 0.044, 1.14, length, 0xacc3b2, mat.tile, false);
-          box(v - side * 0.084, i * b.step + 1.16, -length / 2, 0.07, 0.057, length, 0x66827d, mat.base, false);
+          const startY = !i && !enclosed ? bottom : i * b.step;
+          box(v - side * 0.084, startY + 0.57, -length / 2, 0.044, 1.14, length, 0xacc3b2, mat.tile, false);
+          box(v - side * 0.084, startY + 1.16, -length / 2, 0.07, 0.057, length, 0x66827d, mat.base, false);
         }
       }
       // Ground-floor folding grille and blue vertical number plates are
       // visible both in the 2014 stair photograph and the 2017 corridor view.
       const enamel = 0xe9e7d7;
       // Continuous foot plates and recessed wheels at the folded grille.
-      if (b.step >= 4 && !enclosed) {
+      if (b.step >= 4 && !enclosed) local(0,bottom,0,0,()=>{
         for (let a of [-1, 1]) {
           box(0, 0.048, 0.113 + 0.047 * a, width, 0.024, 0.038, 0x898a75, mat.base, false);
           for (let q = 0; q < 6; q++) {
@@ -121,8 +123,6 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
         // Broader edge treads have paired black anti-slip strips.
         for (let j = 0; j < 9; j++)
           box(-halfW - 0.285, 0.228 + j * 0.14, 0.15, 0.557, 0.006, 0.014, 0x9e9680, mat.base, false);
-      }
-      if (b.step >= 4 && !enclosed) {
         box(0, 3.017, 0.061, width + 0.053, 0.088, 0.152, enamel, mat.base, false);
         box(0, 3.674, 0.061, width + 0.053, 0.064, 0.144, enamel, mat.base, false);
         for (let j = 0; j <= 21; j++) {
@@ -188,7 +188,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
             vertical: true,
           }),
         );
-      }
+      });
       if (b.key === 'cc' && n === 2) {
         // Closed side bay with a cream door, left of the concertina grille.
         // Both this wall and its collision end before the north cross-gallery.
@@ -526,8 +526,14 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
       const pos = k.footprint(0, 0, w, d),
         yaw = -k.bearing(),
         edge = d / 2;
-      const dw = kind === 'class' ? 1.316 : 1.38,
-        a = w / 2 - (kind==='class' && isMin(b.key) ? 1.001 : w < 7.5 && (kind === 'class' || kind === 'lecture' || kind === 'lab') ? 0.962 : 1.13);
+      const dw = kind === 'class' ? 1.316 : 1.38;
+      // Line up the doors of Yi's narrower meeting room with the clear
+      // strips around its two long tables.
+      const inset = b.key==='cm' ? 1.52
+        : kind==='class' && isMin(b.key) ? 1.001
+        : kind==='meeting' && b.key==='yn' ? .911
+        : w < 7.5 && (kind === 'class' || kind === 'lecture' || kind === 'lab') ? .962 : 1.13;
+      const a = w / 2 - inset;
       // The hall adjoins the right hand of a pupil facing the board.
       const facing = kind === 'class' ? -1 : 1;
       const staff = kind==='office' && b.key==='mn';
@@ -674,6 +680,10 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
       if (kind === 'class' || kind === 'lab' || kind === 'lecture' || kind === 'auditorium') {
         if(kind==='class') {
           registerDesks(k,room,wall,facing);
+        }else if(kind==='lab'){
+          // The benches run from -2.003 to 2.003 in the furniture model.
+          // Include the backs of the chairs at 2.306, not the door aisle.
+          for(const s of [-1,1])wall(.155*sx,1.534*s*sz,4.38*sx,1.878*sz,.02,.995);
         }else {
           for(const s of [-1,1]) wall(facing*.16*sx,1.586*s*sz,5.07*sx,2.179*sz,.02,.995);
         }
@@ -765,7 +775,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
     const height = floors * step,
       halfDepth = d / 2,
       halfWidth = w / 2;
-    const hall = central ? 3.28 : compact ? 2.52 : key==='mn' ? MIN_NORTH.hall : 3.18;
+    const hall = central ? 3.28 : compact ? 2.52 : key==='mn' ? MIN_NORTH.hall : key==='yn' ? YI_NORTH.hall : 3.18;
     const corridor = central ? 0 : halfDepth - hall/2;
     const lip = corridor - hall / 2,
       reach = halfDepth + lip;
@@ -776,7 +786,9 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
       lip,
       back: lip - Math.min(6.14, reach - 0.19),
     }));
-    const min = isMin(key), rise = min ? MIN_RISE : 0;
+    // Both teaching blocks have the same raised upper floors. Keep the
+    // courtyard, entrances, landings and the first step on the ground.
+    const min = isMin(key), rise = (min || key==='yn' || key==='ys') ? MIN_RISE : 0;
     const baseOffset = (compact ? 0.035 : 0.026)-rise;
     // Leave the deep bike shed below the classrooms. Its outside edge
     // becomes a ledge behind the windows, not extra classroom depth.
@@ -904,13 +916,13 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
           if (j % 2 === 1 && j < n) continue;
           if (key === 'mn' && cx + x > WEST_STORE.left && cx + x < GARAGE.r) continue;
           if (key === 'mw' && z - cx < WEST_STORE.end) continue;
-          box(cx, 1.87, 0.17, 0.493, 3.74, 0.51, 0x9da4a2, mat.gray);
-          box(cx, 0.338, 0.17, 0.576, 0.676, 0.596, 0x817e79, mat.granite);
-          wall(cx, 0.17, 0.56, 0.56, 0, 3.77);
+          box(cx, 1.87-rise/2, 0.17, 0.493, 3.74+rise, 0.51, 0x9da4a2, mat.gray);
+          box(cx, .338-rise, 0.17, 0.576, 0.676, 0.596, 0x817e79, mat.granite);
+          wall(cx, 0.17, 0.56, 0.56, -rise, 3.77);
           k.contact(cx, 0.17, 2.21, 2.16, baseOffset + 0.019);
         }
         for (const s of [-1, 1]) {
-          if (key !== 'mn' && key !== 'mw') gallery(w, 0, 0, s * d * 0.243, 2.93, 4, n, true);
+          if (key !== 'mn' && key !== 'mw') gallery(w, 0, -rise, s * d * 0.243, 2.93, 4+rise, n, true);
         }
       }
       const facilities = cfg.facilities || serviceRuns[key];
@@ -964,6 +976,9 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
             } else elevation(w, 0, y, step, n, col, finish);
           });
           for (const s of [-1, 1]) {
+            // Yi's west gable has a single opening, opposite Min's
+            // gallery. Its return to the labs is entirely indoors.
+            if (key==='yn' && s===-1) continue;
             const endOpen = cfg.joint === s;
             const recess=key==='mn'&&s===-1?0:setback;
             local(s * halfWidth, 0, (recess - (endOpen ? hall : 0))/2, s * half, () => {
@@ -1172,6 +1187,13 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
             for(let u=0;u<=8;u++)box(center+(u-4)*span/8,y+2.732,lip,.054,.826,.148,0xe6dfce,mat.base,false);
             for(const h of [2.332,3.134])box(center,y+h,lip,span,.064,.162,0xe6dfce,mat.base,false);
             wall(center,lip,span,.149,y,y+step);
+            const returnWidth = MIN_LINK.left - MIN_NORTH.wc1;
+            const returnX = halfWidth - returnWidth/2;
+            box(returnX, y+step/2, lip, returnWidth, step, .177, 0xf1eee5, mat.facade);
+            box(returnX, y+.66, lip+.071, returnWidth, 1.32, .071, 0xe7e4dc, mat.tile, false);
+            box(returnX, y+1.32, lip+.08, returnWidth, .043, .092, 0xb8b2a5, mat.base, false);
+            box(returnX, y+.073, lip+.08, returnWidth, .146, .102, 0x80786d, mat.granite, false);
+            wall(returnX,lip,returnWidth,.183,y,y+step);
           }
           const [start, end, count] = cfg.row;
           const width = (end - start) / count;
@@ -1374,15 +1396,15 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
         key: 'yn',
         name: '毅苑',
         wing: '北楼',
-        x: (34+MIN_LINK.right)/2,
-        z: -85,
-        w: 34-MIN_LINK.right,
-        d: 15.6,
+        x: (YI_NORTH.east+YI_NORTH.wall)/2,
+        z: (YI_NORTH.front+YI_NORTH.back)/2,
+        w: YI_NORTH.east-YI_NORTH.wall,
+        d: YI_NORTH.front-YI_NORTH.back,
         n: 6,
         joint:-1,
         cross: [-12.756, -9.576],
         stairs: [[12.754, 1]],
-        row: [-(34-MIN_LINK.right)/2, serviceRuns.yn.a, 3],
+        row: [YI_NORTH.entry-(YI_NORTH.east-YI_NORTH.wall)/2, serviceRuns.yn.a, 3],
         assign: science,
       });
       wing({
@@ -1449,6 +1471,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
         row: [serviceRuns.cs.b, 17, 3],
         assign: (f, i) => [13 - i, chengClass(f, 13 - i)],
       });
+      seededLayout(1212004,()=>mediaHall(k,{classroom,floorPad,light}));
     },
     ancillary(x, z, w, d, floors, name) {
       wing({

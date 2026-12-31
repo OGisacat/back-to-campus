@@ -1,3 +1,4 @@
+import { constrained, recovering } from '../engine/viewport.mjs';
 import { classroomBell } from '../audio/campus-chime.js';
 import { setIcon } from './icons.js';
 const $ = (id) => document.getElementById(id),
@@ -288,12 +289,15 @@ export function ritual({ canvas, arriving, lang, sceneView, begin, stage, second
   $('introSounds').hidden = false;
   loading.dataset.ready = 'yes';
   document.body.dataset.intro = 'waiting';
-  const txt = lang() ? 'Open your eyes' : '睁开眼睛';
+  const txt = recovering ? (lang() ? 'Enter in lighter mode' : '轻量进入') :
+    (lang() ? 'Open your eyes' : '睁开眼睛');
   $('enterWord').textContent = txt;
   function finish() {
     if (finished) return;
     finished = true;
     cancelAnimationFrame(raf);
+    document.removeEventListener('visibilitychange', resume);
+    window.removeEventListener('pageshow', resume);
     loading.hidden = true;
     const haze = $('frontHaze');
     const cover = haze.querySelector('canvas');
@@ -302,6 +306,7 @@ export function ritual({ canvas, arriving, lang, sceneView, begin, stage, second
       cover.remove();
     }
     haze.style.backgroundImage = '';
+    if (constrained) haze.remove();
     loading.inert = false;
     lids.hidden = true;
     document.body.dataset.intro = 'done';
@@ -310,7 +315,10 @@ export function ritual({ canvas, arriving, lang, sceneView, begin, stage, second
     document.removeEventListener('keydown', handle, true);
     enter.onclick = loading.onclick = lids.onclick = null;
     begin(roadTime);
-    if (!reduced && stage) hud.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 360, easing: 'ease-out' });
+    if (!reduced && !constrained && stage) hud.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 360, easing: 'ease-out' });
+  }
+  function resume() {
+    if (triggered && !finished && !document.hidden) finish();
   }
   function handle(e) {
     if ($('bellPanel').open || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -338,14 +346,21 @@ export function ritual({ canvas, arriving, lang, sceneView, begin, stage, second
     // Fire while the click/keydown is still being dispatched. Waiting for
     // a frame, a counter response or the end of the blink loses activation.
     arriving?.();
-    if (reduced || skipAnimation === true) {
+    if (reduced || recovering || skipAnimation === true) {
       finish();
       return;
     }
     lids.hidden = false;
     // No accidental Tab/Space activation of the now invisible sound controls.
     loading.inert = true;
-    loading.classList.add('hide');
+    if (constrained) {
+      // Reveal the bounded still, not a new WebGL frame under a
+      // full-screen animated blur. Retire the loading layers at once.
+      lids.prepend($('frontHaze'));
+      loading.hidden = true;
+      document.addEventListener('visibilitychange', resume);
+      window.addEventListener('pageshow', resume);
+    } else loading.classList.add('hide');
     const start = performance.now();
     let last = 0;
     // Keep the wink recognisable, without holding a black frame or
@@ -359,7 +374,8 @@ export function ritual({ canvas, arriving, lang, sceneView, begin, stage, second
       [1.22, 1],
     ];
     function run(time) {
-      const t = (time - start) / 1000;
+      if (finished) return;
+      const t = Math.max(0,time - start) / (constrained ? 705 : 1000);
       if (t >= 1.22) {
         finish();
         return;
@@ -382,6 +398,10 @@ export function ritual({ canvas, arriving, lang, sceneView, begin, stage, second
         'd',
         'M -60 1180 H 1060 V ' + L + ' Q 508 ' + (mid + 1.94 * stretch - edge - 1) + ' -60 ' + L + ' Z',
       );
+      if (constrained) {
+        raf = requestAnimationFrame(run);
+        return;
+      }
       $('glare').style.opacity = String((1 - ease((t - .31) / .85)) * 0.68);
       const defocus = 1 - ease((t - .38) / .77);
       canvas.style.filter =

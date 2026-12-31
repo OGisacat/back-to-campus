@@ -114,10 +114,14 @@ async function test() {
     }
     async function place(id) {
       await page.locator('#mini').click();
-      await page.locator('[data-id="' + id + '"]').click();
+      const place = page.locator('#places [data-id="' + id + '"]');
+      const label = await place.locator('b').textContent();
+      await place.click();
       await page.waitForSelector('#atlas', { state: 'hidden' });
       await snap(id, 680);
-      console.log('place', id, await page.locator('#here').textContent());
+      const name = await page.locator('#here').textContent();
+      assert.equal(name, label.replace(/ · (\d) 楼 · /, ' $1F · '), 'map label for ' + id);
+      console.log('place', id, name);
     }
     for (const route of [
       '/map?school=ui&opening=',
@@ -307,6 +311,7 @@ async function test() {
       'classroom',
       'volley',
       'innergame',
+      'mediahall',
       'badminton',
       'galleryend',
       'rostrum',
@@ -477,7 +482,7 @@ async function test() {
     });
     await page.goto(origin + '/map?spot=aerial');
     await page.waitForFunction(() => document.querySelector('#scenePhoto')?.naturalWidth === 1280);
-    assert.equal(await page.locator('#tour nav button').count(), 96);
+    assert.equal(await page.locator('#tour nav button').count(), 97);
     await snap('fallback-no-webgl', 300);
     await page.locator('#tour nav button',{hasText:'一楼大厅与电梯'}).click();
     await page.waitForFunction(()=>document.querySelector('#scenePhoto')?.getAttribute('src')==='/tour/minhall.webp'
@@ -494,7 +499,7 @@ async function test() {
       await page.goto(origin + '/?event=1&spot=' + id);
       await page.waitForFunction(() => document.querySelector('#scenePhoto')?.naturalWidth === 1280);
       assert.equal(await page.getAttribute('#scenePhoto','src'), '/tour/' + image + '.webp');
-      assert.equal(await page.locator('#tour nav button').count(), 96);
+      assert.equal(await page.locator('#tour nav button').count(), 97);
     }
     console.log('No WebGL 2, offline and anniversary photo tours passed');
     for (const [name, word] of [
@@ -521,7 +526,7 @@ async function test() {
     }
     await page.goto(origin + '/notes.html');
     await page.waitForFunction(() => [...document.images].every((i) => i.naturalWidth > 0));
-    assert.equal(await page.locator('article').count(), 59);
+    assert.equal(await page.locator('article').count(), 60);
     await snap('references', 280);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('file://' + path.resolve(root, 'offline/云大附中-复原依据.html'));
@@ -531,7 +536,7 @@ async function test() {
     await page.locator('#slope figcaption a').click();
     await page.waitForSelector('body[data-ready="tour"]');
     assert.equal(await page.locator('#scenePhoto').getAttribute('alt'), '初三院子 · 上操场围网');
-    console.log('Reference guide, 59 illustrations, local links, mobile overflow. OK');
+    console.log('Reference guide, 60 illustrations, local links, mobile overflow. OK');
   } finally {
     await browser.close();
   }

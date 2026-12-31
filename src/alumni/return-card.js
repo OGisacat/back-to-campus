@@ -2,7 +2,7 @@ import { trimColors } from '../shared/return-data.mjs';
 
 export function cardPainter(canvas, refresh) {
   let lastView = '';
-  const g = canvas.getContext('2d');
+  let g;
   // The short, off-axis render is built into the page. Even if a visitor
   // saves immediately, the card never has to fetch a photo from the gallery.
   const photo = document.getElementById('ticketGate');
@@ -13,6 +13,9 @@ export function cardPainter(canvas, refresh) {
     const last = student ? (student.length < 4 ? '••••' : '••••  ' + student.slice(-2)) : '';
     const view = JSON.stringify([visitor, name, last, year, classNo, trim, english, uniform, photo.naturalWidth, portrait.dataset.revision]);
     if (lastView === view) return;
+    // A visit to the campus shouldn't allocate the full card canvas.
+    g ??= canvas.getContext('2d');
+    if (!g) return;
     lastView = view;
     const tr = (cn, en) => (english ? en : cn);
     const dark = '#153e3c',

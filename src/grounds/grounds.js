@@ -5,11 +5,11 @@ import { courtyard } from './courtyard.js';
 import { eastWalk, flagPlatform, westBoundary } from './schoolyard.js';
 import { volleyball } from './volleyball.js';
 import { avenue } from '../streets/street.js';
-import { LOW, CHENG, withoutParking } from './terrain.js';
+import { LOW, CHENG, NORTH, TRACK, withoutParking } from './terrain.js';
 import { northGround } from '../min/minyard.js';
 import { textures } from '../engine/finish.js';
 import * as T from 'three';
-import { layoutSeed, seededLayout, rand, pick, PI, TAU, half, surface, courtSurface, paintMat, noisify, labelTexture, night } from '../engine/kit.js';
+import { layoutSeed, seededLayout, rand, pick, PI, TAU, half, liveSurface, surface, courtSurface, paintMat, noisify, labelTexture, night } from '../engine/kit.js';
 import { plantKit } from './nature.js';
 import { northYard } from '../min/north-yard.js';
 function sportsMap() {
@@ -18,28 +18,42 @@ function sportsMap() {
   return courtSurface(w, h, (c) => {
     c.fillStyle = '#547e65';
     c.fillRect(0, 0, w, h);
-    c.scale(w / 50, h / 100);
-    {
-      c.lineWidth = 0.086;
-      c.strokeStyle = '#ffe8c9';
-      for (let i = 0; i <= 5; i++) {
-        let x = 1 + i * 1.135;
-        c.beginPath();
-        c.roundRect(x, x, 50 - x * 2, 100 - x * 2, 25 - x);
-        c.fillStyle = i === 5 ? '#668b75' : '#ac453b';
-        c.fill();
-        c.stroke();
-      }
-      for (let i = 0; i <= 5; i++) {
-        c.beginPath();
-        c.moveTo(1, 62 - i * 1.55);
-        c.lineTo(6.675, 62 - i * 1.55);
-        c.stroke();
-      }
-      c.font = 'bold .68px Arial';
-      c.fillStyle = '#ffefd3';
-      for (let n = 0; n < 5; n++) c.fillText(5 - n, 1.36 + 1.135 * n, 63.14);
+    const {west,east,length,lanes,inset,pitch} = TRACK;
+    const across = east - west;
+    c.scale(w / across, h / length);
+    c.lineWidth=.086;
+    c.strokeStyle='#ffe8c9';
+    for (let i=0;i<=lanes;i++) {
+      const x=inset+i*pitch;
+      c.beginPath();
+      c.roundRect(x,x,across-x*2,length-x*2,across/2-x);
+      c.fillStyle=i===lanes ? '#668b75' : '#ac453b';
+      c.fill();
+      c.stroke();
     }
+    // Fill only outside the bend so the oval's lane markings continue
+    // through the junction. The start of the sprint straight is square.
+    const turn=across/2, radius=turn-inset, laneW=lanes*pitch;
+    c.fillStyle='#ac453b';
+    c.beginPath();
+    c.moveTo(inset,inset);
+    c.lineTo(inset+laneW,inset);
+    const end=Math.acos(1-laneW/radius);
+    c.arc(turn,turn,radius,PI+end,PI,true);
+    c.closePath();
+    c.fill();
+    c.beginPath();
+    for(let i=0;i<=lanes;i++){
+      const x=inset+i*pitch;
+      c.moveTo(x,inset);c.lineTo(x,turn);
+      c.moveTo(inset,62-i*1.55);c.lineTo(inset+laneW,62-i*1.55);
+    }
+    c.moveTo(inset,inset);c.lineTo(inset+laneW,inset);
+    c.stroke();
+    c.font='bold .68px Arial';
+    c.fillStyle='#ffefd3';
+    for(let n=0;n<lanes;n++)c.fillText(lanes-n,inset+.36+pitch*n,63.14);
+    c.translate(-55-west,0);
     function arc(x, y, r, a, b) {
       c.beginPath();
       c.arc(x, y, r, a, b);
@@ -140,42 +154,11 @@ function playground(k) {
       put('ring', 0, 2.669, 0.23, 0.145, 0.145, 0.145, 0xf9ecd8, mat.base, [half, 0, 0], false);
     });
   }
-  board(-30, 0.045, 16, 50, 100, paintMat(sportsMap(), { alphaTest: 0.44 }), [-half, 0, 0]);
+  board((TRACK.west+TRACK.east)/2, .045, TRACK.north+TRACK.length/2,
+    TRACK.east-TRACK.west, TRACK.length, paintMat(sportsMap(), { alphaTest: .44 }), [-half,0,0]);
 
   for (let z of [0.5, 31.5])
     for (let s of [-1, 1]) for (let p of [-8.25, 8.25]) hoop(-30 + p, z + s * 12.46, s === 1 ? PI : 0);
-  const net = surface(
-    64,
-    64,
-    (c, w, h) => {
-      c.strokeStyle = '#28594a';
-      c.lineWidth = 2.5;
-      c.beginPath();
-      c.moveTo(0, 0);
-      c.lineTo(64, 64);
-      c.moveTo(0, 64);
-      c.lineTo(64, 0);
-      c.stroke();
-    },
-    true,
-  );
-  net.repeat.set(24, 20);
-  net.anisotropy = 2;
-  const fence = paintMat(net, { side: T.DoubleSide, transparent: true, depthWrite: false, opacity: 0.87 });
-  for (let [x, z, n, a] of [[-56.1, 16, 22, half]]) {
-    local(x, z < 0 ? LOW : 0, z, a, () => {
-      for (let j = 0; j <= n; j++) {
-        const b = 4 * (j - n / 2);
-        pole(b, 1.78, 0, 0.066, 3.54, 0x276759);
-        if (j < n) {
-          board(b + 2, 1.82, 0, 4, 3.35, fence);
-          box(b + 2, 3.51, 0, 4, 0.077, 0.087, 0x336654);
-          box(b + 2, 0.19, 0, 4, 0.08, 0.08, 0x336654);
-          k.railing(b + 2, 0, 4, 0.17, 0, 3.5);
-        }
-      }
-    });
-  }
   // Flag platform at the edge of the track.
   flagPlatform(k);
   pole(-0.42, 8.58, 13, 0.086, 13.38, 0xd9d9da, 18);
@@ -214,7 +197,7 @@ function playground(k) {
     }
     noisify(c, w, h, 5);
   };
-  const cotton=surface(2048,176,paintBanner);
+  const cotton=liveSurface(2048,176,paintBanner);
   k.refreshBanner = time => {
     const c=cotton.image;
     seededLayout(1927,()=>paintBanner(c.getContext('2d'),c.width,c.height,time));
@@ -293,12 +276,13 @@ export async function grounds(k, checkpoint) {
     ground((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, 0x7c8465, -1.63),
   );
   ground(8.5, 84.26, 117, 11.51, 0xd5c8ac, 0, mat.paving);
-  // Retain the edge of the raised school site where the pavement meets the lane.
-  box(-60.65, -0.656, 24.318, 0.76, 1.29, 107.3, 0xa18068, mat.gray);
-  // The brick boundary and its foundation meet in one continuous plinth.
-  wall(-60.65, 24.318, 0.76, 107.3, -1.32, 0.389).pad = 0.087;
-  box(-60.65, 0.162, 24.318, 0.76, 0.348, 107.3, 0xb4785c, mat.brick);
-  box(-60.65, 0.355, 24.318, 0.81, 0.072, 107.3, 0xd7c7ac, mat.granite);
+  // Preserve the 1.26 m drop to the lane. Only the low retaining
+  // wall remains under the mesh, with no second enclosure or plinth.
+  const midZ = (NORTH.track + NORTH.fenceZ) / 2;
+  const span = NORTH.fenceZ - NORTH.track;
+  box(NORTH.fenceX, LOW/2-.019, midZ, .761, -LOW+.03, span, 0xa4a095, mat.gray);
+  box(NORTH.fenceX+.051, .012, midZ, .866, .071, span, 0xd3cebc, mat.granite);
+  wall(NORTH.fenceX, midZ, .775, span, LOW-.055, .049).pad=.084;
   box(-55.46, -0.756, 76.233, 11.14, 1.46, 5.39, 0xa68c79, mat.gray);
   wall(-55.46, 76.233, 11.14, 5.39, -1.49, -0.026);
   box(-55.16, 0.371, 76.831, 10.39, 1.04, 3.106, 0xae7661, mat.brick);
@@ -360,7 +344,6 @@ export async function grounds(k, checkpoint) {
   // Fences define the edges of the miniature environment.
   for (let [x, z, n, a] of [
     [-60, -69.62, 14, half],
-    [-60, 19.0, 26, half],
     // Leave the opening beside the staff canteen between two fence bays.
     [66,-88.8,4,half],
     [66,1.5,37,half],

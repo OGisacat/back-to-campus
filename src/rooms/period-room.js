@@ -2,7 +2,7 @@
 // with painted tubular frames and a green sliding board beside a recessed
 // display. All writing, slides and surface patterns here are original.
 import * as T from 'three';
-import { half, PI, TAU, pick, rand, surface, noisify, paintMat } from '../engine/kit.js';
+import { half, PI, TAU, pick, rand, liveSurface, surface, noisify, paintMat } from '../engine/kit.js';
 function motto(style = 0) {
   if (style === 1)
     return surface(1200, 146, (c, w, h) => {
@@ -69,7 +69,7 @@ function pennant() {
   });
 }
 export function lessonSlide(label, previous) {
-  const slide = previous || surface(688, 432, () => {});
+  const slide = previous || liveSurface(688, 432);
   if (slide.name === label) return slide;
   const {width:w, height:h} = slide.image;
   const c = slide.image.getContext('2d');

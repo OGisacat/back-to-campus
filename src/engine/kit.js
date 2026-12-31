@@ -1,3 +1,4 @@
+import { constrained, textureScale } from './viewport.mjs';
 import { textures, glazing, masonry } from './finish.js';
 import * as T from 'three';
 import { staticVisibility } from './static-visibility.js';
@@ -27,16 +28,43 @@ export function seededLayout(value, build) {
   }
 }
 export const pick = (arr) => arr[Math.floor(rand(0, arr.length))];
+function canvasMap(c, repeat) {
+  const t = new T.CanvasTexture(c);
+  t.colorSpace = T.SRGBColorSpace;
+  t.anisotropy = constrained ? 2 : 4;
+  if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping;
+  return t;
+}
+export function liveSurface(w,h,paint) {
+  const c=document.createElement('canvas');
+  c.width=w;
+  c.height=h;
+  if (paint) paint(c.getContext('2d'), w, h);
+  return canvasMap(c,false);
+}
 export function surface(w, h, paint, repeat = false) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  paint(c.getContext('2d'), w, h);
-  const t = new T.CanvasTexture(c);
-  t.colorSpace = T.SRGBColorSpace;
-  t.anisotropy = 4;
-  if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping;
-  return t;
+  const ratio = textureScale(w,h);
+  if (ratio===1) {
+    paint(c.getContext('2d'), w, h);
+    return canvasMap(c,repeat);
+  }
+  // Several painters read individual pixels or reset their transforms.
+  // Preserve that exact layout and discard the scratch buffer immediately.
+  try {
+    paint(c.getContext('2d',{willReadFrequently:true}),w,h);
+    const small=document.createElement('canvas');
+    small.width=Math.max(1,Math.round(w*ratio));
+    small.height=Math.max(1,Math.round(h*ratio));
+    const ctx=small.getContext('2d');
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(c,0,0,small.width,small.height);
+    return canvasMap(small,repeat);
+  } finally {
+    c.width=c.height=1;
+  }
 }
 // Paint the markings in real court coordinates even on smaller devices.
 // Keep the texture resolution independent from the collision surface.
@@ -226,6 +254,12 @@ export function makeKit(scene, shared) {
     obj = new T.Object3D(),
     tmp = new T.Matrix4(),
     up = new T.Vector3(0, 1, 0);
+  // Build the instance lists in pages, without retaining a Matrix4 and
+  // a separate pair object for every brick, window and tree until bake().
+  // Preserve the two cell coordinates at their original precision: even
+  // a small rounding error there could move an instance to another draw.
+  const transforms = [], tint = [];
+  const pageSize=512;
   const walls = [],
     decks = [],
     rooms = [],
@@ -288,7 +322,18 @@ export function makeKit(scene, shared) {
     else obj.rotation.set(0, rot, 0);
     obj.updateMatrix();
     tmp.multiplyMatrices(origin, obj.matrix);
-    b.items.push([tmp.clone(), col]);
+    const i=tint.length;
+    const slot=i%pageSize;
+    if (!slot) transforms.push({
+      matrix:new Float32Array(16*pageSize),
+      coords:new Float64Array(2*pageSize),
+    });
+    const page=transforms[transforms.length-1];
+    tmp.toArray(page.matrix,slot*16);
+    page.coords[slot*2]=tmp.elements[12];
+    page.coords[slot*2+1]=tmp.elements[14];
+    tint.push(col);
+    b.items.push(i);
   }
   function at(x, y, z) {
     return new T.Vector3(x, y, z).applyMatrix4(origin);
@@ -366,8 +411,15 @@ export function makeKit(scene, shared) {
       cast,
     );
   }
-  function board(x, y, z, w, h, map, ang = 0, extra = {}) {
-    const m = map.isMaterial ? map : paintMat(map, { alphaTest: 0.36, ...extra });
+  // A repeated sign texture can share a material and a draw within a
+  // kit. Keep authored materials and individual options independent.
+  const boards = new WeakMap();
+  function board(x, y, z, w, h, map, ang = 0, extra) {
+    let m = map.isMaterial ? map : extra ? null : boards.get(map);
+    if (!m) {
+      m = paintMat(map, { alphaTest: 0.36, ...extra });
+      if (!extra) boards.set(map, m);
+    }
     put('plane', x, y, z, w, h, 1, 0xffffff, m, ang, false);
   }
   const visibility=scene.isScene ? staticVisibility() : null;
@@ -383,20 +435,23 @@ export function makeKit(scene, shared) {
       const vertices = shape.index?.count ?? shape.attributes.position.count;
       const cellWidth = visibility && !m.transparent ? 96 : vertices * items.length > 240000 ? 35 : 68;
       for (const it of items) {
-        const E = it[0].elements;
-        const id =
-          items.length > 680
-            ? Math.floor((E[12] + 30) / cellWidth) + '/' + Math.floor((E[14] + 6) / cellWidth)
-            : 0;
+        const {coords}=transforms[Math.floor(it/pageSize)];
+        const j=it%pageSize*2;
+        const id = items.length > 680
+          ? Math.floor((coords[j]+30)/cellWidth)+'/'+Math.floor((coords[j+1]+6)/cellWidth)
+          : 0;
         if (!cells.has(id)) cells.set(id, []);
         cells.get(id).push(it);
       }
       for (const group of cells.values()) {
         const mesh = new T.InstancedMesh(shapes[key], m, group.length);
-        group.forEach(([matrix, c], i) => {
-          mesh.setMatrixAt(i, matrix);
-          mesh.setColorAt(i, color.set(c));
-        });
+        const dst=mesh.instanceMatrix.array;
+        for(let i=0; i<group.length; i++){
+          const item=group[i], from=item%pageSize*16;
+          const {matrix}=transforms[Math.floor(item/pageSize)];
+          for(let j=0;j<16;j++) dst[i*16+j]=matrix[from+j];
+          mesh.setColorAt(i,color.set(tint[item]));
+        }
         mesh.castShadow = cast;
         mesh.receiveShadow = receive;
         if (layer) {
@@ -413,6 +468,7 @@ export function makeKit(scene, shared) {
       }
     }
     batches.clear();
+    transforms.length=tint.length=0;
   }
   const ao = shared?.ao ?? paintMat(
     surface(64, 64, (c, w) => {

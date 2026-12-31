@@ -148,9 +148,8 @@ window.scan = async (step = 0.167, celebration = false, modern = false) => {
     vLocal = new T.Vector3();
   let approaches = 0,
     netChecks = 0;
-  // The western turn remains open in both directions. Only the
-  // inter-building link has a locked, full-height screen. Sweep walkers
-  // and jumpers on both sides of each floor, including the ground arcade.
+  // Sweep both sides of the open upper passages and the closed ground
+  // gate. The folded grille still blocks the narrow strip at its jamb.
   let grilleApproaches=0;
   const turn=MIN_TURN;
   for(let f=1;f<=5;f++)for(const side of [-1,1])for(const dx of [-.92,0,.92]){
@@ -159,14 +158,17 @@ window.scan = async (step = 0.167, celebration = false, modern = false) => {
       doorErrors.push({key:'blocked-west-turn',f,dx,side,d});break;
     }
   }
-  for(const [index,d] of k.joinFloors.entries())for(const side of [-1,1])
-    for(const lift of [0,.48,1.07])
-      for(const offset of [-.91,-.53,0,.53,.91]){
-        grilleApproaches++;
-        const h=d.y+1.69+lift, z=d.z+offset;
-        if(move.limits(d.x,z,h))doorErrors.push({key:'walk-through-locked-link',index,lift,offset});
-        if(lift===0 && !move.limits(d.x+side*.89,z,h))doorErrors.push({key:'link-approach',index,side,z});
-      }
+  for(const [index,d] of k.joinFloors.entries()){
+    for(const side of [-1,1])
+      for(const lift of (index?[0,.24,.48]:[0,.48,1.07]))
+        for(const offset of (index?[-.55,-.29,0,.23,.41]:[-.91,-.53,0,.53,.91])){
+          grilleApproaches++;
+          const h=d.y+1.69+lift, z=d.z+offset;
+          if(!!move.limits(d.x,z,h)!==!!index)doorErrors.push({key:'grille-state',index,lift,offset});
+          if(lift===0 && !move.limits(d.x+side*.89,z,h))doorErrors.push({key:'link-approach',index,side,z});
+        }
+    if(index && move.limits(d.x,d.z+.866,d.y+1.69))doorErrors.push({key:'folded-grille',index});
+  }
   const leaves = phantom.children[0],
     parts = leaves.count / simulated.doors.length;
   // Every west-lobby door must start open, even when the first frame
