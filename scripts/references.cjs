@@ -697,8 +697,8 @@ const scenes = [
     [
       ['初一 24 个班 · 2015 年底', campus + 'contents/36/590.html'],
       ['导览 · 年级楼与教室 00:50', guide(50)],
-      ['诚苑二楼 · 2025', campus + 'upload/images/2025/8/769e138da5cc6185.png'],
-      ['诚苑二楼 · 2026', campus + 'upload/images/2026/8/34e672ed8ab017b6.png'],
+      ['诚苑二楼 · 2025', campus + 'upload/images/2025/8/c2dd284fc391319f.png'],
+      ['诚苑二楼 · 2026', campus + 'upload/images/2026/8/1df0ff863219299.png'],
       ['2012 年一二一校区招生计划', 'https://chuzhong.eol.cn/yunnan/yncz/201204/t20120423_768650.shtml'],
       ['学校资料汇编 · 供旁证', 'https://www.51wendang.com/doc/c00b50f1c397e40896d6c6e6'],
       ['校方后期测试教室图', campus + 'contents/33/1334.html'],

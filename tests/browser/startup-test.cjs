@@ -66,7 +66,14 @@ async function exercise(b, mode) {
   });
   p.setDefaultTimeout(25000);
   p.on('pageerror', (e) => errors.push(e.message));
-  let release;
+  let release, documents = 0, engineRetries = 0;
+  function oneRetry() {
+    // WebKit can redownload a failed preload on encountering the deferred
+    // tag. The app itself should issue exactly one replacement request.
+    const count = seen.filter(x => x === 'campus').length;
+    assert(count === 2 || count === 3, 'bounded script downloads');
+    assert.equal(engineRetries, 1);
+  }
   const hold = new Promise((resolve) => {
     release = resolve;
   });
@@ -77,8 +84,10 @@ async function exercise(b, mode) {
       errors.push('unexpected request ' + u.pathname);
       return r.abort();
     }
-    if (q.resourceType() === 'document')
+    if (q.resourceType() === 'document') {
+      documents++;
       return r.fulfill({ contentType: 'text/html;charset=utf-8', body: html });
+    }
     if (u.pathname === '/api/homecoming')
       return r.fulfill({
         status: 200,
@@ -86,7 +95,17 @@ async function exercise(b, mode) {
       });
     if (u.pathname.startsWith(prefix)) {
       seen.push(u.pathname.slice(prefix.length).split('-')[0]);
+      if (u.pathname.endsWith('.js') && u.search === '?retry=1') engineRetries++;
       if (mode === 'missing-script' && u.pathname.endsWith('.js')) return r.abort();
+      if (mode === 'disconnected') {
+        if (u.pathname.endsWith('.js') && !u.search) return r.abort();
+        if (u.pathname.endsWith('.bin') && seen.filter(x => x === 'mobile').length === 1)
+          return r.abort();
+      }
+      if (mode === 'busy' && u.pathname.endsWith('.bin') && seen.filter(x => x === 'mobile').length === 1)
+        return r.fulfill({ status: 503, body: 'unavailable' });
+      if (mode === 'not-found' && u.pathname.endsWith('.bin'))
+        return r.fulfill({ status: 404, body: 'missing' });
       if (mode === 'recover-pack' && u.pathname.endsWith('.bin') && seen.filter(x=>x==='mobile').length === 1) {
         const corrupt = fs.readFileSync('dist' + u.pathname);
         corrupt.fill(0, 0, 6);
@@ -131,11 +150,14 @@ async function exercise(b, mode) {
       }
       release();
     }
-    if (mode === 'missing-script' || mode === 'bad-pack') {
+    if (['missing-script', 'bad-pack', 'not-found'].includes(mode)) {
       await p.waitForSelector('#bootHelp:not([hidden])');
       assert(await p.isVisible('#retryBoot'));
       assert.equal(await p.getAttribute('#bootTour', 'href'), schoolBase() + '?tour=1');
       assert(await p.isHidden('#enter'));
+      if (mode === 'missing-script') oneRetry();
+      if (mode === 'not-found') assert.equal(seen.filter(x => x === 'mobile').length, 1);
+      assert.equal(documents, 1);
       if (mode === 'bad-pack') {
         await p.click('#bootTour');
         await p.waitForSelector('body[data-ready=tour]');
@@ -147,7 +169,14 @@ async function exercise(b, mode) {
     } else {
       await p.waitForSelector('body[data-intro=waiting] #enter');
       assert(await p.isHidden('#bootProgress'));
-      if (mode === 'recover-pack') {
+      if (mode === 'disconnected' || mode === 'busy') {
+        assert.equal(documents, 1, 'retry only the missing resources');
+        assert.equal(p.url(), target);
+        assert.equal(seen.filter(x => x === 'mobile').length, 2);
+        if (mode === 'disconnected') oneRetry();
+        else assert.equal(seen.filter(x => x === 'campus').length, 1);
+        assert.equal(await p.locator('#campusEngine').count(), 1);
+      } else if (mode === 'recover-pack') {
         assert.deepEqual(seen.sort(), ['campus','mobile','mobile']);
         await p.reload();
         await p.waitForSelector('body[data-intro=waiting] #enter');
@@ -221,7 +250,7 @@ async function exercise(b, mode) {
         args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--mute-audio'],
       });
   try {
-    for (const kind of ['slow', 'desktop', 'tour', 'bad-pack', 'recover-pack', 'missing-script', 'no-storage'])
+    for (const kind of ['slow', 'desktop', 'tour', 'disconnected', 'busy', 'not-found', 'bad-pack', 'recover-pack', 'missing-script', 'no-storage'])
       await exercise(b, kind);
   } finally {
     await b.close();

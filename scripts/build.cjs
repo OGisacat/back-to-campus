@@ -172,7 +172,7 @@ function entryMarkup(web) {
     .replace('/*BOOT*/', () => escapeScript(browserBundle('src/boot.js', web)))
     .replace('<!--APP-->', () =>
       web
-        ? '<script id="campusEngine" defer src="' + url + '" onerror="window.campusBoot.fail()"></script>'
+        ? '<script id="campusEngine" defer src="' + url + '" onerror="window.campusBoot.retryEngine(this)"></script>'
         : '<script>' + escapeScript(browserBundle('src/app.js', false)) + '</script>',
     );
 }

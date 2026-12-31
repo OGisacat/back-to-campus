@@ -99,17 +99,24 @@ async function fetchMaps(choice) {
       local.bytes.byteLength === length && await matchesVersion(local.bytes)) {
     return packet(local.bytes);
   }
-  // A broken HTTP-cache entry used to survive a reload. Retry only
-  // invalid content, once, without reusing the same browser cache.
+  // A dropped connection can reject either fetch or the body read. One
+  // retry also covers a corrupt cache hit, without multiplying the budget.
   for (const cache of ['force-cache', 'reload']) {
-    const response = await fetch(url, {
-      mode: 'same-origin',
-      credentials: 'omit',
-      cache,
-      referrerPolicy: 'origin',
-    });
-    if (!response.ok) throw Error('pack');
-    const bytes = await response.arrayBuffer();
+    if (cache === 'reload') await reconnect();
+    let bytes;
+    try {
+      const response = await fetch(url, {
+        mode: 'same-origin',
+        credentials: 'omit',
+        cache,
+        referrerPolicy: 'origin',
+      });
+      if (response.status === 408 || response.status >= 500) continue;
+      if (!response.ok) break;
+      bytes = await response.arrayBuffer();
+    } catch {
+      continue;
+    }
     if (bytes.byteLength !== length) continue;
     const verified = await matchesVersion(bytes);
     if (verified === false) continue;
@@ -117,6 +124,22 @@ async function fetchMaps(choice) {
     return packet(bytes);
   }
   throw Error('invalid texture pack');
+}
+
+const reconnect = () => new Promise((resolve) => setTimeout(resolve, 400));
+
+// Only the original deferred script can start a retry. Never replay a
+// running engine or reload the page, its invitation or the WeChat SDK.
+async function retryEngine(script) {
+  script.onerror = null;
+  await reconnect();
+  if (trouble || last !== 0 || !script.isConnected) return;
+  const replacement = document.createElement('script');
+  replacement.id = script.id;
+  // A distinct URL avoids the failed preload entry for this document.
+  replacement.src = script.src + '?retry=1';
+  replacement.onerror = fail;
+  script.replaceWith(replacement);
 }
 
 function install() {
@@ -138,4 +161,5 @@ const offer = setTimeout(() => {
   if (!shell.hidden && !shell.dataset.ready && last !== stages.length - 1) help.hidden = false;
 }, 10500);
 window.campusBoot = { phase, done, fail, maps: null, light, mode, guard };
+if (web) window.campusBoot.retryEngine = retryEngine;
 install();
