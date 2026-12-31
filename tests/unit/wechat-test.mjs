@@ -66,6 +66,8 @@ test('WeChat returns only the configuration, signs the exact page and reuses the
     '/yuss121/?from=singlemessage',
     '/yuss121/track/',
     '/yuss121/classroom',
+    '/yuss121/wx-moments.html',
+    '/yuss121/wx-moments.html?from=timeline&b=%2F&a=one+two&b=',
     '/map.html?q=%E4%BA%91%20%2F',
     '/map/index.html?answer=2&item=1',
   ];
@@ -114,6 +116,15 @@ test('Wrong origin, unrelated pages and invalid requests do not contact the prov
     campus + '/../map/',
     campus + '.example.com/',
     campus + '/notes.html',
+    campus + '/wx-moments.html',
+    campus + '/yuss121/wx-moments',
+    campus + '/yuss121/wx-moments.html/',
+    campus + '/yuss121/Wx-moments.html',
+    campus + '/yuss121/wx-moments.html.bak',
+    campus + '/yuss121/track/wx-moments.html',
+    campus + '/yuss121/track/../wx-moments.html',
+    campus + '/yuss121/wx-moments.html#preview',
+    campus + '/another-school/wx-moments.html',
   ]) {
     assert.equal((await sign(request(path))).status, 400);
   }

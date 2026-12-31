@@ -20,6 +20,8 @@ const paths = new Set([
 ]);
 for (const path of [...paths]) paths.add(schoolPath + path);
 paths.add(schoolPath);
+// The isolated Moments comparison has no root or directory alias.
+paths.add(schoolPath + '/wx-moments.html');
 const reply = (data, status = 200) =>
   new Response(JSON.stringify(data), {
     status,

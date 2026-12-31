@@ -276,3 +276,12 @@ for (const card of invites) {
 fs.copyFileSync(path.join('assets/public', wechatProof), path.join(schoolDir, wechatProof));
 fs.writeFileSync(path.join(schoolDir, 'notes.html'), makeNotes(false, schoolPath));
 fs.writeFileSync('offline/云大附中-复原依据.html', makeNotes(true));
+// This standalone page must not inherit the campus menu or enter its bundles.
+fs.writeFileSync(
+  path.join(schoolDir, 'wx-moments.html'),
+  text('src/sharing/wx-moments.html')
+    .replace('/*MOMENTS*/', () => escapeScript(text('src/sharing/wx-moments.js')))
+    .replaceAll('{{campus}}', schoolBase())
+    .replaceAll('{{gate}}', thumbnailName('campus'))
+    .replaceAll('{{track}}', thumbnailName('track')),
+);
