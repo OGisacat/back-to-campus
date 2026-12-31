@@ -341,7 +341,8 @@ test('A cold signing burst opens one fixed egress transport; a warm ticket opens
   let created=0, closed=0;
   const calls=[];
   const handler=createSigner({
-    transport(secret) {
+    transport(secret, bindings) {
+      assert.equal(bindings, env);
       assert.equal(secret,env.WECHAT_APP_SECRET);
       created++;
       return {
@@ -366,6 +367,23 @@ test('A cold signing burst opens one fixed egress transport; a warm ticket opens
   ]);
 });
 
+test('Production bindings accept a single-line trust anchor and preserve the exact certificate', async () => {
+  const { rootCertificates } = await import('node:tls');
+  const { X509Certificate } = await import('node:crypto');
+  const { serverOrigin } = await import('../../src/server/wechat-egress.mjs');
+  const cert = new X509Certificate(rootCertificates[0]);
+  const pem = cert.toString().trim(), singleLine = cert.raw.toString('base64');
+  const origin = (value, address = '192.0.2.1') =>
+    serverOrigin({ YUSS_ORIGIN_ADDRESS: address, YUSS_ORIGIN_CERT: value });
+  for (const value of [pem, pem.replaceAll('\n', '\\n'), singleLine]) {
+    assert.deepEqual(origin(value), { hostname: '192.0.2.1', ca: pem });
+  }
+  for (const invalid of ['', 'not-a-certificate', singleLine + '!', singleLine.slice(0, -8)]) {
+    assert.throws(() => origin(invalid), /Origin not configured|Invalid origin certificate/);
+  }
+  assert.throws(() => origin(singleLine, 'https://example.org'), /Origin not configured/);
+});
+
 test('The origin cannot be used for arbitrary destinations or exposed in the client build',async()=>{
   const {wechatTransport}=await import('../../src/server/wechat-egress.mjs');
   const bridge=wechatTransport('local-only-transport-test');
@@ -376,7 +394,7 @@ test('The origin cannot be used for arbitrary destinations or exposed in the cli
   }finally{bridge.close()}
   for(const page of ['dist/index.html','dist/track/index.html','dist/classroom/index.html','offline/云大附中-2012.html']){
     const html=readFileSync(page,'utf8');
-    for(const internal of ['yuss-wx.internal','X-Yuss-Proof','BEGIN CERTIFICATE','origin-public-key-v1','WECHAT_APP_SECRET']) assert(!html.includes(internal));
+    for(const internal of ['yuss-wx.internal','X-Yuss-Proof','BEGIN CERTIFICATE','YUSS_ORIGIN_','origin-public-key-v1','WECHAT_APP_SECRET']) assert(!html.includes(internal));
   }
 });
 test('An egress failure closes the connection and does not fall back to a different IP',async()=>{

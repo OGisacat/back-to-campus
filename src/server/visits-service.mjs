@@ -10,7 +10,7 @@ function send(action, env) {
     const proof = callerIdentity(key).visitProof(action);
     const req = request(
       {
-        ...serverOrigin(),
+        ...serverOrigin(env),
         port: 443,
         path: '/v1/arrivals',
         method: 'POST',

@@ -84,10 +84,10 @@ export function createSigner({ send, transport = wechatTransport, now = Date.now
       clearTimeout(timer);
     }
   }
-  async function fetchTicket(appId, secret) {
+  async function fetchTicket(appId, secret, env) {
     // Never change source addresses on error. The two WeChat calls share
     // the same verified connection and are skipped while a ticket is warm.
-    const client = send ? { send, close() {} } : transport(secret);
+    const client = send ? { send, close() {} } : transport(secret, env);
     try {
       return await requestTicket(client.send, appId, secret);
     } finally {
@@ -110,11 +110,11 @@ export function createSigner({ send, transport = wechatTransport, now = Date.now
     const ttl = Math.min(7200, Number(data.expires_in)) * 1000;
     return { appId, ticket: data.ticket, until: now() + ttl, renew: now() + ttl - Math.min(300000, ttl / 10) };
   }
-  async function ticket(appId, secret) {
+  async function ticket(appId, secret, env) {
     if (cache?.appId === appId && cache.renew > now()) return cache.ticket;
     if (failedUntil <= now()) {
       // Reuse one refresh across concurrent requests in a warm worker.
-      flight ??= fetchTicket(appId, secret)
+      flight ??= fetchTicket(appId, secret, env)
         .then(
           (v) => {
             cache = v;
@@ -189,7 +189,7 @@ export function createSigner({ send, transport = wechatTransport, now = Date.now
     const secret = (env?.WECHAT_APP_SECRET || process.env.WECHAT_APP_SECRET || '').trim();
     if (!appId || !secret) return reply({ error: 'unconfigured' }, 503);
     try {
-      const jsapi = await ticket(appId, secret);
+      const jsapi = await ticket(appId, secret, env);
       const timestamp = Math.floor(now() / 1000),
         nonceStr = randomBytes(16).toString('hex');
       const message =

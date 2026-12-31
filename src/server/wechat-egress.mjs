@@ -1,7 +1,7 @@
 // Node-only caller identity for the private, single-destination transport.
 // The fixed host receives only the Ed25519 public key. HKDF separates this
 // key from the WeChat credential and binds it to this deployment.
-import { createPrivateKey, createPublicKey, hkdfSync, randomBytes, sign } from 'node:crypto';
+import { createPrivateKey, createPublicKey, hkdfSync, randomBytes, sign, X509Certificate } from 'node:crypto';
 
 const version = 'yuss121/wechat/egress/v1';
 const seedPrefix = Buffer.from('302e020100300506032b657004220420', 'hex'); // RFC 8410 PKCS#8
@@ -38,15 +38,26 @@ export const originHost = 'yuss-wx.internal';
 
 // A deployment supplies its own origin address and trust anchor.
 // Only server configuration is accepted. Neither value comes from the visitor.
-export function serverOrigin() {
-  const hostname = (process.env.YUSS_ORIGIN_ADDRESS || '').trim();
-  const ca = (process.env.YUSS_ORIGIN_CERT || '').replaceAll('\\n', '\n').trim();
-  if (!isIP(hostname) || !ca.startsWith('-----BEGIN CERTIFICATE-----') ||
-      !ca.endsWith('-----END CERTIFICATE-----')) throw new Error('Origin not configured');
-  return { hostname, ca };
+export function serverOrigin(env) {
+  const hostname = (env?.YUSS_ORIGIN_ADDRESS ?? process.env.YUSS_ORIGIN_ADDRESS ?? '').trim();
+  const cert = (env?.YUSS_ORIGIN_CERT ?? process.env.YUSS_ORIGIN_CERT ?? '').trim();
+  if (!isIP(hostname) || !cert) throw new Error('Origin not configured');
+  // The console rejects whitespace. Accept a single base64 DER certificate
+  // there, and continue to support multiline or escaped PEM in local settings.
+  try {
+    const pem = cert.replaceAll('\\n', '\n');
+    if (pem.startsWith('-----BEGIN CERTIFICATE-----') && pem.endsWith('-----END CERTIFICATE-----')) {
+      return { hostname, ca: new X509Certificate(pem).toString().trim() };
+    }
+    const anchor = new X509Certificate(Buffer.from(cert, 'base64'));
+    if (anchor.raw.toString('base64') === cert) return { hostname, ca: anchor.toString().trim() };
+  } catch {
+    // Do not include certificate details in errors.
+  }
+  throw new Error('Invalid origin certificate');
 }
 
-function openConnection(caller, signal, done) {
+function openConnection(caller, origin, signal, done) {
   let settled = false;
   const fail = (code) => {
     if (settled) return;
@@ -56,7 +67,7 @@ function openConnection(caller, signal, done) {
     done(error);
   };
   const req = request({
-    ...serverOrigin(),
+    ...origin,
     port: 443,
     servername: originHost,
     rejectUnauthorized: true,
@@ -98,11 +109,11 @@ function openConnection(caller, signal, done) {
 
 // One short-lived, reusable agent per ticket refresh. All public requests
 // continue to use the ordinary campus origin. Never follow a provider redirect.
-export function wechatTransport(secret) {
+export function wechatTransport(secret, env) {
   const caller = callerIdentity(secret);
   const agent = new Agent({ keepAlive: true, maxSockets: 1, maxFreeSockets: 1 });
-  let pending;
-  agent.createConnection = (_options, done) => openConnection(caller, pending, done);
+  let pending, origin;
+  agent.createConnection = (_options, done) => openConnection(caller, origin, pending, done);
   async function send(endpoint, params) {
     const url = new URL(endpoint);
     const token = url.pathname === '/cgi-bin/stable_token' && params.method === 'POST' && !url.search;
@@ -110,7 +121,7 @@ export function wechatTransport(secret) {
       url.searchParams.get('type') === 'jsapi' && url.searchParams.has('access_token');
     if (url.origin !== 'https://' + upstream || url.username || url.password || url.hash || !(token || ticket))
       throw new Error('Invalid WeChat destination');
-    serverOrigin();
+    origin ??= serverOrigin(env);
     pending = params.signal;
     return new Promise((resolve, reject) => {
       const body = token ? Buffer.from(params.body, 'utf8') : null;
