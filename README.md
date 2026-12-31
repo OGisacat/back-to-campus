@@ -6,6 +6,7 @@
 
 [走进校园](https://back-to-campus.acegamers.top/yuss121)　·　[回教室坐坐](https://back-to-campus.acegamers.top/yuss121?spot=desk)　·　[看看返校榜](https://back-to-campus.acegamers.top/yuss121?book=board)
 
+
 ## 写在前面
 
 大家好，我是[橙汁儿](https://github.com/OGisacat)，云大附中 2012 届校友
@@ -24,9 +25,6 @@
 
 希望无论你现在在哪里，毕业了多少年，都能花上几分钟，回学校走走
 
-如果有地方和你记忆里的不对，可以[直接反馈](https://back-to-campus.acegamers.top/yuss121?feedback=1)。有需要也可以联系我 [yuchen@gamewithace.com](mailto:yuchen@gamewithace.com)
-
-也欢迎来 [GitHub](https://github.com/OGisacat/back-to-campus) 提 PR，一起当贡献者
 
 ## 你记得的云附
 
