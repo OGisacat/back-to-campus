@@ -382,6 +382,8 @@ export function glazedStair(k) {
     z: (c.back + c.front) / 2,
     w: c.right - c.left,
     d: c.front - c.back,
+    // The ground flight and the upper flights meet different landings.
+    upper: { number: 1, x: c.splitX, z: (c.back+c.upperFront)/2, w: c.right-c.left, d: c.upperFront-c.back },
     run: c.front - c.endZ,
     landingOffset: c.landingZ - c.front,
     y: LOW,
@@ -752,7 +754,9 @@ export function glazedStair(k) {
     const inset = 1.16;
     // Keep the padded collision volume below the inclined walking plane
     // across the full thickness of the wall and its contact margin.
-    const underside = firstTop - inset * (firstTop - hall.floor) / (2 * item.run) - 0.214;
+    const returnRun = c.upperFront - c.endZ;
+    const underside = firstTop - (inset + c.upperFront - c.front) *
+      (firstTop - hall.floor) / (2 * returnRun) - 0.214;
     partition(c.left, c.splitX, c.front - inset - 0.13, c.front - inset,
       hall.floor, underside, ivory);
     trim(c.downX, c.front - inset + 0.023, lane, 0, hall.floor);
@@ -764,7 +768,13 @@ export function glazedStair(k) {
       mat.granite, [angle, 0, 0], false);
     wall(c.splitX, (c.front + c.endZ) / 2, 0.071, c.front - c.endZ - 0.008,
       hall.floor, top + 1.06).pad = 0.125;
+    // Extend the centre guard and right cheek to the new nosing only
+    // above the entrance. Keep the first floor clear underneath.
+    const extra = c.upperFront - c.front;
+    wall(c.splitX, c.front+extra/2, .071, extra, firstTop-.64, top+1.06).pad=.125;
+    partition(c.right,c.right+.135,c.front,c.upperFront,firstTop-.24,roof,ivory);
     for (let i = 0; i < b.floors; i++) {
+      const front = i ? c.upperFront : c.front;
       const base = i ? i * step + rise : 0;
       const from = i === 0 ? c.landing : base;
       const cap = (i + 1) * step + rise, last = i === b.floors - 1;
@@ -786,11 +796,11 @@ export function glazedStair(k) {
           hall.back-hall.liftDepth-.012,base,cap-.12,ivory,mat.facade);
         upperLanding(k,i,base,cap);
         trim(c.left-.146,(c.back+c.front)/2,c.front-c.back,-half,base);
-        item.levelPoses.push([c.splitX, c.front + 2.726, last ? -0.31 : 0.306, last ? 0.209 : 0.302, base + 0.025]);
+        item.levelPoses.push([c.splitX, front + 2.726, last ? -0.31 : 0.306, last ? 0.209 : 0.302, base + 0.025]);
         // Centre the active flight under its lintel on narrow screens.
         item.portraitPoses.push(last
-          ? [c.splitX, c.front + 2.726, -0.31, 0.337, base + 0.025]
-          : [c.upX, c.front + 2.45, 0, 0.421, base + 0.025]);
+          ? [c.splitX, front + 2.726, -0.31, 0.337, base + 0.025]
+          : [c.upX, front + 2.45, 0, 0.421, base + 0.025]);
       }
       for (const x of hall.liftXs)
         box(x, from + (i ? .023 : .014), hall.back+.16, 1.41,.012,.32,0x828577,mat.granite,false);
@@ -801,23 +811,23 @@ export function glazedStair(k) {
       // Extend the lintel down and keep the lettering below both.
       const signY = cap - (i ? 0.824 : 0.466);
       const beamTop = cap - 0.23, beamBottom = signY - 0.234;
-      box(c.splitX, (beamTop + beamBottom) / 2, c.front - 0.072, span + 0.013, beamTop - beamBottom,
+      box(c.splitX, (beamTop + beamBottom) / 2, front - 0.072, span + 0.013, beamTop - beamBottom,
         0.19, 0xe9e6d8, mat.facade);
-      board(signX, signY, c.front + 0.032, 1.132, 0.304, sign(i ? '1 号楼梯' : '1F  1 号楼梯', 435, 100, 64));
+      board(signX, signY, front + 0.032, 1.132, 0.304, sign(i ? '1 号楼梯' : '1F  1 号楼梯', 435, 100, 64));
       if (last) {
         // Close the unused uphill opening at the roof while keeping the
         // left flight and the full corridor clear for the descent.
-        banister(c.splitX, base, c.front, c.right, base, c.front, 12);
-        wall(c.upX, c.front, lane, 0.086, base - 0.09, base + 1.134).pad = 0.119;
-        banister(c.splitX, base, c.front, c.splitX, base, c.endZ, 13);
-        fixture(c.splitX, cap - 0.535, (c.front + c.endZ) / 2, 1.413);
+        banister(c.splitX, base, front, c.right, base, front, 12);
+        wall(c.upX, front, lane, 0.086, base - 0.09, base + 1.134).pad = 0.119;
+        banister(c.splitX, base, front, c.splitX, base, c.endZ, 13);
+        fixture(c.splitX, cap - 0.535, (front + c.endZ) / 2, 1.413);
         break;
       }
 
       const midY = (from + cap) / 2;
-      run(c.upX, c.front, c.endZ, from, midY);
+      run(c.upX, front, c.endZ, from, midY);
       floor(c.left, c.right, c.back, c.endZ, midY);
-      run(c.downX, c.endZ, c.front, midY, cap);
+      run(c.downX, c.endZ, c.upperFront, midY, cap);
       for (const x of [c.downX,c.upX])
         box(x,midY+.004,(c.turnZ+c.endZ)/2,.071,.007,c.endZ-c.turnZ,0xca9229,mat.base,false);
       box(c.splitX,midY+.004,c.turnZ,lane+.071,.007,.071,0xca9229,mat.base,false);
@@ -831,10 +841,10 @@ export function glazedStair(k) {
       const nextSoffit = i === b.floors - 2 ? roof - 0.505 : cap + step / 2 - 0.257;
       fixture(c.splitX, nextSoffit - 0.038, c.turnZ, 1.412);
       item.paths.push([
-        at(c.upX, from, c.landingZ),
+        at(c.upX, from, i ? c.upperLandingZ : c.landingZ),
         at(c.upX, midY, c.turnZ),
         at(c.downX, midY, c.turnZ),
-        at(c.downX, cap, c.landingZ),
+        at(c.downX, cap, c.upperLandingZ),
       ]);
     }
   });

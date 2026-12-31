@@ -97,8 +97,8 @@ const keys = [
   [81.132, c.splitX, c.turnZ, -2.071, -.142],
   [81.926, c.downX, c.turnZ, -2.73, .025],
   [82.597, c.downX, c.endZ, -3.011, .157],
-  [84.622, c.downX, c.front, -3.129, .043],
-  [85.206, c.downX, c.landingZ, -3.174, .013],
+  [84.622, c.downX, c.upperFront, -3.129, .043],
+  [85.206, c.downX, c.upperLandingZ, -3.174, .013],
   [86.114, c.downX+.308, hall.sideDoor+.12, -2.266, .103],
   [87.286, hall.left+.281, hall.sideDoor, -1.56, .149],
   [88.227, westX+.194, hall.sideDoor, -.884, .041],
@@ -117,7 +117,8 @@ export function minPose(t) {
   } else if (t > 70 && z <= c.toe) {
     const porch = clamp((c.toe - z) / (c.toe - c.porch), 0, 1);
     // After the return, the next doorway goes north again at floor height.
-    const q = t >= 84.622 ? 0 : clamp((c.front - z) / (c.front - c.endZ), 0, 1);
+    const front = t < 81.132 ? c.front : c.upperFront;
+    const q = t >= 84.622 ? 0 : clamp((front - z) / (front - c.endZ), 0, 1);
     const flight = t < 81.132 ? q / 2 : 1 - q / 2;
     y = LOW + 0.025 + porch * (c.porchY - 0.025) + flight * (4 + MIN_RISE - c.landing);
   }
@@ -404,10 +405,10 @@ function westGrades(down) {
 // Pause on the blue 3F sign, then look along the windows to both lifts.
 const landingKeys = [
   [0,c.downX,c.turnZ,Math.PI,.161],
-  [1.758,c.downX,c.front,3.166,.014],
-  [2.704,c.downX+.083,-79.323,3.391,-.036],
-  [4.211,-43.112,-79.463,4.202,.087],
-  [5.104,-42.924,-78.927,4.394,.068],
+  [1.758,c.downX,c.upperFront,3.166,.014],
+  [2.704,c.downX+.083,c.upperLandingZ,3.391,-.036],
+  [4.211,-43.112,-78.976,4.202,.087],
+  [5.104,-42.924,-78.689,4.394,.068],
   [6.53,-42.863,-76.611,3.135,.038],
   [7.965,-40.005,-75.317,1.57,-.011],
   [9.51,-38.854,-75.331,.164,.013],
@@ -423,7 +424,7 @@ const landingWalk = {
   end:landingKeys.at(-1)[0],
   pose(t) {
     const [x,z,yaw,pitch]=smoothRoute(landingKeys,t);
-    const flight=t<1.758?clamp((c.front-z)/(c.front-c.endZ),0,1):0;
+    const flight=t<1.758?clamp((c.upperFront-z)/(c.upperFront-c.endZ),0,1):0;
     return [x,z,yaw,pitch,minDeck(3)+.026-2*flight-level(x,z)];
   },
   phase(t) {

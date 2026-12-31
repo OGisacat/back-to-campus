@@ -5,8 +5,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { chromium, webkit } = require('playwright');
 const { hub, schoolPath, schoolBase, inviteURL } = require('../../src/shared/school-address.cjs');
+const { timelineTitle } = require('../../src/shared/centennial.cjs');
 const title = '云大附中 · 百年校庆';
-const poem = '校门依旧在，风过一二一，又是少年时。';
+const poem = '还记得一二一大街226号吗？风吹过校门，又是少年时。';
 const invites = require('../../src/shared/invites.json');
 const images = process.env.SHOTS;
 const html = fs.readFileSync('dist/yuss121/index.html');
@@ -178,7 +179,7 @@ async function verify(browser, mode) {
       assert.equal(await p.evaluate(() => menu.link), schoolBase());
       assert.equal(await p.evaluate(() => moments.link), schoolBase());
       assert.equal(await p.evaluate(() => moments.imgUrl), schoolBase() + '/campus-thumb.jpg');
-      assert.equal(await p.evaluate(() => moments.title), title);
+      assert.equal(await p.evaluate(() => moments.title), timelineTitle());
       assert.equal(await p.title(), title);
       assert.equal(await p.evaluate(() => menu.desc), poem);
       assert((await p.innerText('#shareHint')).includes(poem));
@@ -219,7 +220,7 @@ async function verify(browser, mode) {
       await p.click('#shareNative');
       if (wx) {
         await p.waitForSelector('#wechatGuide[open]');
-        assert.equal(await p.innerText('#guideName'), title);
+        assert.equal(await p.innerText('#guideName'), timelineTitle());
         assert.equal(await p.title(), title);
         assert.equal(await p.evaluate(() => menu.desc), poem);
         assert.equal(await p.evaluate(() => newCalls), 0);
@@ -228,8 +229,10 @@ async function verify(browser, mode) {
         assert.equal(await p.textContent('#momentNote'), '');
         assert.equal(await p.getAttribute('#momentToggle', 'aria-expanded'), 'true');
         const guide = await p.innerText('#guideText');
+        assert.doesNotMatch(guide, /朋友圈配文/);
+        assert.equal(await p.innerText('#momentCopy'), '复制');
         assert.ok(guide.indexOf('分享到朋友圈') < guide.indexOf('发送给朋友'));
-        assert.deepEqual(await p.evaluate(() => [menu.title, moments.title]), [title, title]);
+        assert.deepEqual(await p.evaluate(() => [menu.title, moments.title]), [title, timelineTitle()]);
         assert.match(await p.innerText('#guideText'), /发送给朋友/);
         assert.match(await p.innerText('#guideText'), /分享到朋友圈/);
         const prompts = { gate: 'Bro，陪我回趟云附？', classroom: '咱俩还坐老位子？', track: '下课了，操场见！' };
@@ -281,11 +284,11 @@ async function verify(browser, mode) {
         for (const [i, caption] of captions.entries()) {
           assert.equal(await p.textContent('#momentText'), caption);
           assert.equal(await p.evaluate(() => menu.desc), i ? caption : poem);
-          assert.equal(await p.evaluate(() => moments.title), title);
+          assert.equal(await p.evaluate(() => moments.title), timelineTitle());
           assert.equal(await p.textContent('#momentNote'), '');
           await p.click('#momentCopy');
           assert.deepEqual(await p.evaluate(() => copies), captions.slice(0, i + 1));
-          assert.match(await p.innerText('#momentNote'), /已复制.*粘贴/);
+          assert.equal(await p.innerText('#momentNote'), '已复制');
           if (i === 0) await snap('verse-copied');
           if (i === 3) await checkSize('wechatGuide', 'verse-alt-');
           await p.click('#momentNext');
@@ -312,7 +315,7 @@ async function verify(browser, mode) {
           else Object.defineProperty(navigator, 'clipboard', { value: undefined });
         }, mode);
         await p.click('#momentCopy');
-        assert.match(await p.innerText('#momentNote'), /长按配文复制/);
+        assert.equal(await p.innerText('#momentNote'), '文字已选中');
         assert.equal(await p.evaluate(() => document.getSelection().toString().trim()), verse);
         assert.equal(await p.evaluate(() => copies.length), 0);
         await snap('verse-select');

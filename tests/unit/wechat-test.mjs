@@ -210,7 +210,7 @@ test('All three invitations have matching social metadata and offline posters', 
   const embedded = JSON.parse(doc.match(/id="shareMedia">(.+?)<\/script>/s)[1]);
   assert.equal(cards.length, 3);
   const title = '云大附中 · 百年校庆';
-  const poem = '校门依旧在，风过一二一，又是少年时。';
+  const poem = '还记得一二一大街226号吗？风吹过校门，又是少年时。';
   assert.equal(new Set(cards.map((c) => c.base)).size, 3);
   for (const c of cards) {
     const html = readFileSync('dist' + c.path + 'index.html', 'utf8');
@@ -225,7 +225,7 @@ test('All three invitations have matching social metadata and offline posters', 
       'itemprop="description"', 'name="twitter:description"'])
       assert.ok(head.includes('<meta ' + tag + ' content="' + poem + '">'));
     for (const file of [html, scoped, doc]) {
-      assert(!file.includes('还记得一二一大街226号吗'));
+      assert(!file.includes('校门开了，回来走走吧。'));
       assert(!file.includes('updateAppMessageShareData'));
       assert(!file.includes('updateTimelineShareData'));
     }

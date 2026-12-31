@@ -222,18 +222,17 @@
   <h2 id="guideTitle"><span data-zh="点右上角的" data-en="Tap the top-right"></span><i aria-label="更多">···</i></h2>
   <div id="guideText">
    <div class="momentOption"><i data-icon="moments"></i><strong>分享到朋友圈</strong><span id="guideTimeline"></span></div>
-   <section class="momentArea" aria-label="朋友圈配文">
-    <div class="momentTools">
-     <b>朋友圈配文</b>
-     <button type="button" id="momentToggle" aria-expanded="true" aria-controls="momentBody">跳过</button>
-     <button type="button" id="momentNext" aria-controls="momentText">换一句</button>
-     <button type="button" id="momentCopy"><i data-icon="copy"></i>复制配文</button>
-    </div>
+   <section class="momentArea" aria-label="校庆短句">
     <div id="momentBody">
      <div id="momentText" aria-live="polite" lang="zh-CN"></div>
      <i aria-hidden="true">1927<br>│<br>2027</i>
     </div>
-    <div id="momentNote" role="status"></div>
+    <div class="momentTools">
+     <button type="button" id="momentNext" aria-controls="momentText">换一句</button>
+     <button type="button" id="momentCopy"><i data-icon="copy"></i>复制</button>
+     <span id="momentNote" role="status"></span>
+     <button type="button" id="momentToggle" aria-expanded="true" aria-controls="momentBody">跳过</button>
+    </div>
    </section>
    <div class="guideSample"><img id="guideThumb" width="60" height="60" alt=""><div><b id="guideName"></b><span id="guideSource"></span></div></div>
    <div class="friendOption"><i data-icon="send"></i><strong>发送给朋友</strong><span id="guideFriend"></span></div>
@@ -409,6 +408,8 @@
  <details id="authorNote">
   <summary>写在前面</summary>
   <!--AUTHOR_NOTE-->
+  <p>如果有地方和你记忆里的不对，可以<a href="?feedback=1" id="authorFeedback" aria-haspopup="dialog">直接反馈</a>。有需要也可以联系我 <a href="mailto:yuchen@gamewithace.com">yuchen@gamewithace.com</a></p>
+  <p>也欢迎来 <a href="https://github.com/OGisacat/back-to-campus" target="_blank" rel="noopener noreferrer">GitHub</a> 提 PR，一起当贡献者</p>
  </details>
  <div class="actionRow"><button id="home"><i data-icon="gate"></i><span data-zh="回到校门" data-en="Front gate"></span></button><button id="over"><i data-icon="fly"></i><span data-zh="俯瞰校园" data-en="Aerial view"></span></button></div>
  </div>

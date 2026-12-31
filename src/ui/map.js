@@ -578,7 +578,8 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
             c.fillRect(X((x + room.entry[0]) / 2) - 1.75, Y((z + room.entry[1]) / 2) - 1.75, 3.5, 3.5);
           }
         }
-        for (const a of b.stairs) {
+        for (const stair of b.stairs) {
+          const a = inside.floor>1 && stair.upper ? stair.upper : stair;
           rect(a, '#b76142', '#facf97');
           c.strokeStyle = '#ffebcc';
           c.lineWidth = 1;
@@ -601,11 +602,13 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
           if(inside.floor===1) rect({x:(hall.left+hall.right)/2,z:(hall.entrance+hall.back)/2,
             w:hall.right-hall.left,d:hall.entrance-hall.back},'#e5d9b6','#8a755f');
           if(inside.floor>1){
-            rect({x:(atrium.left+atrium.right)/2,z:(hall.back+atrium.front)/2,
-              w:atrium.right-atrium.left,d:atrium.front-hall.back},'#f4e8cb','#977c63');
+            rect({x:(atrium.left+atrium.right)/2,z:(first.upperFront+atrium.front)/2,
+              w:atrium.right-atrium.left,d:atrium.front-first.upperFront},'#f4e8cb','#977c63');
+            rect({x:(first.right+hall.right)/2,z:(hall.back+first.upperFront)/2,
+              w:hall.right-first.right,d:first.upperFront-hall.back},'#f4e8cb');
             rect({x:hall.left,z:hall.sideDoor,w:.4,d:hall.openingWest},'#fff8df','#c58d51');
             c.fillStyle='#775639';c.font='600 10px system-ui';
-            miniText(lang()?'Hall':'大厅',(X(atrium.left)+X(atrium.right))/2,Y((hall.back+atrium.front)/2));
+            miniText(lang()?'Hall':'大厅',(X(atrium.left)+X(atrium.right))/2,Y((first.upperFront+atrium.front)/2));
           }
           const z=hall.back-hall.liftDepth/2;
           for (const x of hall.liftXs) {

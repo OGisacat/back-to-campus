@@ -7,10 +7,11 @@ import { hub, schoolPath, schoolBase, inviteURL } from '../../src/shared/school-
 const cards = JSON.parse(readFileSync('src/shared/invites.json','utf8'));
 const tick = () => new Promise(resolve=>setImmediate(resolve));
 const title = '云大附中 · 百年校庆';
-const poem = '校门依旧在，风过一二一，又是少年时。';
+const poem = '还记得一二一大街226号吗？风吹过校门，又是少年时。';
+const ordinary = '那年在云大附中，你坐第几排？';
 const methods = ['onMenuShareAppMessage','onMenuShareTimeline'];
 
-async function session({now=1000,site=hub,scope=schoolPath,entry=cards[0],configError,legacy=true,mixed=false,signature=true,probe='',beforeReady}={}) {
+async function session({now=1000,site=hub,scope=schoolPath,entry=cards[0],configError,legacy=true,mixed=false,signature=true,probe='',beforeReady,timeout=setTimeout}={}) {
   const html=readFileSync('dist'+scope+entry.path+'index.html','utf8');
   const early=html.match(/<head>[\s\S]*?<script>([\s\S]*?)<\/script>/)[1];
   const location=new URL(site+scope+(scope && entry.path==='/' ? '' : entry.path)+'?from=timeline&key=one%2Ftwo&entry=%E4%BA%91'+(probe?'&wxcheck='+probe:'')+'#fragment');
@@ -44,7 +45,7 @@ async function session({now=1000,site=hub,scope=schoolPath,entry=cards[0],config
   };
   vm.runInNewContext(early,{
     location, window, document, fetch, navigator:{userAgent:'iPhone MicroMessenger/8.0'},
-    URLSearchParams,URL,AbortController,setTimeout,clearTimeout,Date:{now:()=>clock,parse:Date.parse},
+    URLSearchParams,URL,AbortController,setTimeout:timeout,clearTimeout,Date:{now:()=>clock,parse:Date.parse},
   });
   if (site!==hub) {
     assert(!window.__yussMenu);
@@ -78,7 +79,7 @@ test('Every cover uses just the two menu handlers, with the fixed title and frie
       assert.equal(headers.get('meta[property="og:url"]:content'), inviteURL(card));
       for (const o of Object.values(registered)) {
         o.trigger();
-        assert.equal(o.title, title);
+        assert.equal(o.title, o === registered.friend ? title : ordinary);
         assert.equal(o.link, inviteURL(card));
         assert.equal(o.imgUrl, schoolBase() + '/' + card.base + '-thumb.jpg');
         o.success();
@@ -107,7 +108,7 @@ test('The original URL is signed. Diagnostics never leak into a recipient link o
         c.trigger();
         assert.equal(c.link,base===hub?hub+item.path:inviteURL(item));
         assert.equal(c.imgUrl,base+'/'+item.base+'-thumb.jpg');
-        assert.equal(c.title,title);
+        assert.equal(c.title,c === s.registered.friend ? title : ordinary);
         assert(!c.link.includes('wxcheck'));
       }
       assert.equal(s.registered.friend.desc,poem);
@@ -128,7 +129,7 @@ test('Changing a caption updates only the friend summary, with a built-in safe d
   assert.equal(s.headers.get('meta[property="og:description"]:content'),s.registered.friend.desc);
   s.advance(11000); s.callbacks.visibilitychange();s.callbacks.pageshow({persisted:true});
   assert.equal(s.registered.friend.desc,'铃声一响，我们又是同学。');
-  assert.equal(s.registered.timeline.title,title);
+  assert.equal(s.registered.timeline.title,ordinary);
   assert.equal(s.registered.friend.link,schoolBase());
   menu.chooseCaption(0);
   assert.equal(s.registered.friend.desc,poem);
@@ -248,11 +249,20 @@ test('Class sharing does not accept a custom link or leak state on permission re
   assert.deepEqual(c.unexpected, []);
 });
 
-test('Crossing a new year or school anniversary keeps the same title and summary',async()=>{
+test('Only Moments changes at Beijing midnight, leaving private invitations and friend summaries alone',async()=>{
   let now=Date.parse('2026-12-31T23:59:59+08:00');
   const s=await session({now});
-  for(const date of ['2027-01-01','2027-04-19','2027-04-20','2027-04-21','2028-01-01']){
-    const next=Date.parse(date+'T00:00:00+08:00');
+  for (const [date, expected] of [
+    ['2026-12-31T23:59:59','明年，云大附中就满100岁了，走，回去看看！'],
+    ['2027-01-01T00:00:00','今年，云大附中就满100岁了，走，回去看看！'],
+    ['2027-04-19T23:59:59','今年，云大附中就满100岁了，走，回去看看！'],
+    ['2027-04-20T00:00:00','今天，云大附中100岁了，走，回去看看！'],
+    ['2027-04-20T23:59:59','今天，云大附中100岁了，走，回去看看！'],
+    ['2027-04-21T00:00:00','我们的云大附中100岁了，走，回去看看！'],
+    ['2027-12-31T23:59:59','我们的云大附中100岁了，走，回去看看！'],
+    ['2028-01-01T00:00:00',ordinary],
+  ]) {
+    const next=Date.parse(date+'+08:00');
     s.advance(next-now);now=next;
     s.callbacks.visibilitychange();
     assert.equal(s.document.title,title);
@@ -260,7 +270,8 @@ test('Crossing a new year or school anniversary keeps the same title and summary
       assert.equal(s.headers.get(selector+':content'),title);
     assert.equal(s.registered.friend.title,title);
     assert.equal(s.registered.friend.desc,poem);
-    assert.equal(s.registered.timeline.title,title);
+    assert.equal(s.registered.timeline.title,expected);
+    assert.equal(s.read().timelineTitle,expected);
   }
   const end=s.window.__yussMenu.inviteClass(2013,12);
   s.advance(86400000);s.callbacks.visibilitychange();
@@ -293,7 +304,7 @@ test('Dismissing a class while waiting for WeChat must not send stale data',asyn
   }});
   assert.equal(s.registered.friend.link,schoolBase()+'/track/');
   assert.equal(s.registered.friend.desc,poem);
-  assert.equal(s.registered.timeline.title,title);
+  assert.equal(s.registered.timeline.title,ordinary);
   assert.equal(s.headers.get('meta[property="og:url"]:content'),schoolBase()+'/track/');
 });
 
@@ -306,7 +317,35 @@ test('The static preview is complete even without scripts, across campus, covers
       assert.ok(head.includes('property="og:title" content="'+title+'"'));
       assert.ok(head.includes('name="description" content="'+poem+'"'));
       assert.ok(head.includes('property="og:description" content="'+poem+'"'));
-      assert.doesNotMatch(full,/旧版分享测试|updateAppMessageShareData|updateTimelineShareData|明年，云大附中就满/);
+      assert.doesNotMatch(full,/旧版分享测试|updateAppMessageShareData|updateTimelineShareData/);
     }
+  }
+});
+
+test('An open Moments panel advances at midnight without changing the friend card', async () => {
+  for (const [edge, expected] of [
+    ['2027-01-01', '今年，云大附中就满100岁了，走，回去看看！'],
+    ['2027-04-20', '今天，云大附中100岁了，走，回去看看！'],
+    ['2027-04-21', '我们的云大附中100岁了，走，回去看看！'],
+    ['2028-01-01', ordinary],
+  ]) {
+    let refresh;
+    const s = await session({
+      now: Date.parse(edge + 'T00:00:00+08:00') - 700,
+      timeout(fn,ms) {
+        if (ms === 700) { refresh=fn;return; }
+        return setTimeout(fn,ms);
+      }
+    });
+    assert.notEqual(s.registered.timeline.title,expected);
+    assert.equal(typeof refresh,'function');
+    s.advance(700);
+    refresh();
+    assert.equal(s.registered.timeline.title,expected);
+    assert.equal(s.registered.friend.title,title);
+    assert.equal(s.registered.friend.desc,poem);
+    assert.equal(s.document.title,title);
+    assert.equal(s.calls.length,1);
+    assert.deepEqual(s.unexpected,[]);
   }
 });

@@ -847,7 +847,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
           // The 24 cm joint between the old west slab and the tower
           // continues beside the wall all the way to the first window.
           pad(MIN_TURN.x+MIN_TURN.width/2,c.left,a.back,a.front);
-          pad(c.left,c.right,c.front,a.back);
+          pad(c.left,c.right,c.upperFront,a.back);
           pad(c.right,a.right,front,a.back);
           pad(MIN_NORTH.linkStart,x+halfWidth,front,a.back);
         }

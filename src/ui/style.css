@@ -3482,13 +3482,12 @@ dialog.readingPanel[open] {
 .momentOption strong {font-size:17px}
 #guideTimeline {font-size:12px;color:#335b50}
 .momentTools,.friendOption {display:flex;align-items:center;font-size:13px;gap:6px}
-.momentTools {justify-content:space-between;margin:-5px -4px 2px;gap:0}
-.momentTools b {margin-left:4px;color:#a04122}
+.momentTools {margin:4px -5px -6px;gap:8px;flex-wrap:wrap}
 .momentTools button {
   padding:0 5px;min-height:37px;font-weight:640;border-radius:8px;gap:4px;color:var(--postInk);
 }
 .momentTools button:hover {background:#2159390d}
-#momentToggle {color:#6a695e;font-weight:500}
+#momentToggle {margin-left:auto;color:#6a695e;font-weight:500}
 #momentCopy svg,.friendOption svg {width:16px;height:16px}
 #momentBody {
   display:flex;align-items:center;justify-content:space-between;
@@ -3502,7 +3501,7 @@ dialog.readingPanel[open] {
 }
 #momentText.verse {font-size:20px;white-space:pre}
 #momentText.verse::first-line {font-size:14px;color:#a04122;line-height:1.9}
-#momentNote:not(:empty) {font-size:12px;margin-top:5px;color:#216858}
+#momentNote {font-size:12px;color:#216858}
 .friendOption {border-top:1px dashed #c5bda9;padding-top:12px;line-height:1.45}
 .friendOption strong {white-space:nowrap}
 #guideFriend {font-size:12px;color:#52635b;text-wrap:pretty}

@@ -182,7 +182,7 @@ async function test() {
             check(north.length===3 && north.every(r=>Math.abs(r.z+r.d/2-northWing.lip)<.001 &&
               r.z+r.d/2<pass.alongZ-1.45 && r.z-r.d/2>=northWing.rear-.001),'continuous-north-classrooms',i,north.length);
             const y=minFloor(i+1);
-            for(const x of [-43.51,-40.11,-36.32])for(const z of [lobby.back+1.25,-76.79,bay.front-1.16]){
+            for(const x of [-43.51,-40.11,-36.32])for(const z of [g.upperLandingZ,-76.79,-74.25,bay.front-1.16]){
               const loc=where(k,{x,z,y:y+1.69});
               check(!loc?.room && loc?.name.includes('电梯厅') && Math.abs(m.limits(x,z,y+1.69)?.min-y-1.69)<.04,
                 'open-window-hall',i,[x,z,y]);
@@ -356,7 +356,7 @@ async function test() {
           // Constant x on both runs, cross left at the rear, return to the hall.
           check(foot.x===backRight.x && foot.z>lobby.back && backRight.z<lobby.back-3 &&
             backRight.x>backLeft.x && backRight.z===backLeft.z &&
-            exit.x===backLeft.x && exit.z===foot.z && backRight.y===backLeft.y,
+            exit.x===backLeft.x && exit.z===g.upperLandingZ && foot.z===(i?g.upperLandingZ:g.landingZ) && backRight.y===backLeft.y,
             'min-stair-normal-to-door',i,[foot,backRight,backLeft,exit]);
           for(const [n,a] of tower.paths[i].entries())leg(a.x,a.z,a.y+1.26,'up '+i+' '+n);
           const y=(i+1)*4+MIN_RISE;
@@ -364,7 +364,7 @@ async function test() {
           leg(g.upX,-78.92,y,'across landing '+i);
         }
         for(let i=tower.paths.length-1;i>=0;i--){
-          leg(g.downX,g.landingZ,(i+1)*4+MIN_RISE,'approach descent '+i);
+          leg(g.downX,g.upperLandingZ,(i+1)*4+MIN_RISE,'approach descent '+i);
           for(const [n,a] of [...tower.paths[i]].reverse().entries())leg(a.x,a.z,a.y+1.26,'down '+i+' '+n);
           if(i>0)leg(g.upX,-78.92,i*4+MIN_RISE,'return to gallery '+i);
         }
@@ -514,7 +514,10 @@ async function test() {
         }
         k.setCourt(false);
         const carZ=lobby.back-1.18, carX=lobby.liftXs[1], doorZ=lobby.sideDoor;
-        check(Math.abs(bay.front-lobby.entrance)<.001,'upper-glass-line','same depth as ground foyer',bay.front);
+        check(Math.abs(bay.front+71.04)<.001 && Math.abs(bay.front-bay.back-6.16)<.01,
+          'upper-glass-line','preserve both complete window inlays',bay.front);
+        check(Math.abs(g.upperFront-g.front-.9)<.01 && g.upperFront<lobby.sideDoor-lobby.openingWest/2,
+          'upper-stair-edge','shorten only the bare side at the stairs',g.upperFront);
         check(Math.abs(northWing.hall-3.18)<.01 && Math.abs(northWing.front-northWing.lip-3.18)<.01,
           'north-gallery-width','one corridor',northWing.hall);
         check(Math.abs(garage.door+82.42)<.01 && Math.abs(garage.door-garage.lip-8.14)<.01,

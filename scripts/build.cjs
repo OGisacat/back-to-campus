@@ -132,10 +132,7 @@ function authorNote() {
   return intro.trim().split(/\n\n+/).map(paragraph => {
     const plain = paragraph.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
     const linked = plain
-      .replace('[橙汁儿](https://github.com/OGisacat)', '<a href="https://github.com/OGisacat" target="_blank" rel="noopener noreferrer">橙汁儿</a>')
-      .replace('[直接反馈](https://back-to-campus.acegamers.top/yuss121?feedback=1)', '<a href="?feedback=1" id="authorFeedback" aria-haspopup="dialog">直接反馈</a>')
-      .replace('[GitHub](https://github.com/OGisacat/back-to-campus)', '<a href="https://github.com/OGisacat/back-to-campus" target="_blank" rel="noopener noreferrer">GitHub</a>')
-      .replace('[yuchen@gamewithace.com](mailto:yuchen@gamewithace.com)', '<a href="mailto:yuchen@gamewithace.com">yuchen@gamewithace.com</a>');
+      .replace('[橙汁儿](https://github.com/OGisacat)', '<a href="https://github.com/OGisacat" target="_blank" rel="noopener noreferrer">橙汁儿</a>');
     return '<p>' + linked + '</p>';
   }).join('\n');
 }

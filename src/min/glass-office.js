@@ -91,15 +91,19 @@ export function hallWindows(k) {
         // Extend the tiled landing right up to the guard inside the
         // windows. Leave the centre and the route from the lift empty.
         seat(mid,.006,(back + front)/2,w-.19,.014,dz-.15,0xe1ccaa,mat.granite);
-        // A single row at the windows, leaving the landing clear at the stairs.
-        const centreZ = (back + front) / 2;
-        for(const centre of [left+2.813,right-2.592]) {
-          for(const t of [-1,0,1])
-            seat(centre+t*1.853,.018,centreZ,.265,.007,2.085,0xb97762,mat.granite);
-          for(const side of [-1,1])for(const cell of [-1,1])
-            seat(centre+cell*.9265,.018,centreZ+side*.91,1.593,.007,.265,0xb97762,mat.granite);
-          seat(centre,3.682,centreZ,1.156,.068,.268,0xc3bfb6);
-          seat(centre,3.64,centreZ,1.049,.022,.206,0xfffcf1,stoneLight);
+        // Two closed 2-by-2 terrazzo motifs in the original window bay.
+        // Each cross shares its edges so no coplanar strips overlap.
+        const centreZ = front - 3.132;
+        for (const cx of [left+2.813,right-2.592]) {
+          for (const i of [-1,0,1]) {
+            seat(cx+i*1.853,.018,centreZ,.265,.007,3.801,0xb97762,mat.granite);
+            for (const side of [-1,1])
+              seat(cx+side*.9265,.018,centreZ+i*1.768,1.588,.007,.265,0xb97762,mat.granite);
+          }
+        }
+        for (const xx of [left+2.52,right-2.52]) for (const zz of [front-1.77,back+1.51]) {
+          seat(xx,3.682,zz,1.156,.068,.268,0xc3bfb6);
+          seat(xx,3.64,zz,1.049,.022,.206,0xfffcf1,stoneLight);
         }
         // At the end of the restored lift bank the landing looks east
         // over the court. The glass and red guard run beside the outer car.
@@ -118,25 +122,26 @@ export function hallWindows(k) {
         // The side face is visible from both the ramp and the north gallery.
         wall(left,(back+front)/2,.177,dz,0,4).pad=.129;
         wall(right,(back+front)/2,.177,dz,0,4).pad=.129;
-        // One side window between corner piers. Its reveals follow the
-        // shorter floor plate instead of extending past its back wall.
-        local(right,0,centreZ,half,()=>{
-          box(0,.231,0,dz,.462,.171,brick,mat.brick);
-          box(0,3.748,0,dz,.503,.171,white,mat.facade);
-          for (const side of [-1,1]) {
-            const end=side*(dz/2-.145);
-            box(end,2,0,.29,3.842,.169,brick,mat.brick);
-            seat(end,1.962,-.105,.296,3.831,.052,white);
-          }
-          seat(0,.221,-.107,dz,.441,.07,0xe6e5dc,mat.tile);
-          seat(0,3.664,-.107,dz,.399,.07,white);
-          panes(dz-.58,3);
+        local(right, 0, front - 1.975, half, () => {
+          box(0, 0.231, 0, 3.956, 0.462, 0.171, brick, mat.brick);
+          box(0, 3.748, 0, 3.956, 0.503, 0.171, brick, mat.brick);
+          for (const s of [-1, 1]) box(s * 1.82, 2, 0, 0.286, 3.842, 0.169, brick, mat.brick);
+          panes(3.354, 3);
         });
-        const innerWest=left+.089;
-        seat(innerWest,1.979,centreZ,.05,3.82,dz,0xf4f2e9,mat.facade);
-        seat(innerWest+.03,.58,centreZ,.052,1.16,dz,0xe2e1d8,mat.tile);
-        seat(innerWest+.049,1.174,centreZ,.051,.033,dz,0x9e9d8c);
-        seat(innerWest+.043,.096,centreZ,.064,.155,dz,0x827b70);
+        box(right + 0.016, 2, (back + front - 3.943) / 2, 0.14, 4, dz - 3.943, brick, mat.brick);
+        const length=dz-3.943;
+        for(const sign of [-1,1]){
+          const x=sign<0?left+.089:right-.112;
+          const lengthOnWall=sign<0?dz:length;
+          const z=back+lengthOnWall/2;
+          seat(x,1.979,z,.05,3.82,lengthOnWall,0xf4f2e9,mat.facade);
+          seat(x-sign*.03,.58,z,.052,1.16,lengthOnWall,0xe2e1d8,mat.tile);
+          seat(x-sign*.049,1.174,z,.051,.033,lengthOnWall,0x9e9d8c);
+          seat(x-sign*.043,.096,z,.064,.155,lengthOnWall,0x827b70);
+        }
+        for(const s of [-1,1])seat(right-.105,1.962,front-1.975+s*1.82,.052,3.831,.296,white);
+        seat(right-.107,.221,front-.996,.07,.441,1.987,0xe6e5dc,mat.tile);
+        seat(right-.107,3.664,front-.996,.07,.399,1.987,white);
         // Interior face of the west gallery. The brick pier returns at
         // the opening, while the wall beside the classrooms is tiled.
         box(left - 0.029, 2, (back + front) / 2, 0.142, 4, dz, 0xece9db, mat.facade);
@@ -153,7 +158,7 @@ export function hallWindows(k) {
           i === 1 ? mat.gray : mat.brick
         );
         for (const x of [left, right]) seat(x, 0.033, (back + front) / 2, 0.346, 0.205, dz + 0.26, white);
-        seat(right + 0.112, 2, back, 0.338, 4, 0.35, white, mat.facade);
+        seat(right + 0.112, 2, back + 1.342, 0.338, 4, 0.768, white, mat.facade);
         seat(left + 0.122, 2, front + 0.151, 0.301, 4.009, 0.27, white, mat.facade);
         for (const x of [cut + 0.139, right - 0.246])
           seat(x, 2.54, front + 0.184, 0.178, 0.282, 0.103, 0xe2ded0);

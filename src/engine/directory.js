@@ -144,10 +144,13 @@ export function where(kit, p) {
   const atCounter = floor === 1 && b.counter && p.x <= b.counter.center.x &&
     b.counter.center.x - p.x < 4.99 && Math.abs(p.z - b.counter.center.z) < 2.8;
   const cabin=b.key==='mn' && inCabin(p);
-  const lobby=b.key==='mn' && p.z<(floor===1?hall.entrance:atrium.front) && p.z>hall.back &&
+  const stair = b.stairs.find(s => {
+    const bounds = floor > 1 && s.upper ? s.upper : s;
+    return Math.abs(p.x-bounds.x)<bounds.w/2 && Math.abs(p.z-bounds.z)<bounds.d/2;
+  });
+  const lobby = !stair && b.key==='mn' && p.z<(floor===1?hall.entrance:atrium.front) && p.z>hall.back &&
     p.x>=hall.left && p.x<hall.right &&
     (floor!==1 || Math.abs(p.y-hall.floor-b.y+b.rise-1.69)<.75);
-  const stair = b.stairs.find((s) => Math.abs(p.x - s.x) < s.w / 2 && Math.abs(p.z - s.z) < s.d / 2);
   return {
     block: b,
     floor,

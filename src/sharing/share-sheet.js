@@ -1,4 +1,4 @@
-import { captions } from '../shared/centennial.cjs';
+import { captions, timelineTitle } from '../shared/centennial.cjs';
 
 // The WeChat menu is user-operated. The sheet only shows where to tap
 // and an optional QR poster. No implicit copy, navigation or share.
@@ -21,9 +21,24 @@ export function menuAvailable(c) {
   return ['bound', 'triggered', 'shared', 'cancelled'].includes(c?.menu);
 }
 
+function previewTimeline(title) {
+  const label = $('guideName');
+  if (label.textContent === title) return;
+  const cut = title.indexOf('，走，') + 1;
+  const parts = cut > 0 ? [title.slice(0, cut), title.slice(cut)] : [title];
+  label.replaceChildren(...parts.map(part => {
+    const span = document.createElement('span');
+    span.style.display = 'inline-block';
+    span.style.maxWidth = '100%';
+    span.textContent = part;
+    return span;
+  }));
+}
+
 export function updateGuide(owner, state) {
   if (activeGuide?.owner !== owner) return;
   const { tr, isClass } = activeGuide;
+  if (!isClass) previewTimeline(state?.timelineTitle || timelineTitle());
   const friend = menuAvailable(state?.friend);
   const moments = menuAvailable(state?.timeline);
   const pending = state?.phase === 'loading';
@@ -61,7 +76,7 @@ function offerCaptions(dialog) {
   function render(skipped = false) {
     revision++;
     note.textContent = '';
-    toggle.textContent = skipped ? '加配文' : '跳过';
+    toggle.textContent = skipped ? '显示短句' : '跳过';
     toggle.setAttribute('aria-expanded', String(!skipped));
     copy.hidden = next.hidden = body.hidden = skipped;
     text.classList.toggle('verse', !index);
@@ -78,11 +93,12 @@ function offerCaptions(dialog) {
     const current = () => dialog.open && request === revision;
     try {
       await navigator.clipboard.writeText(captions[index]);
-      if (current()) note.textContent = '已复制，发朋友圈时粘贴即可';
+      if (current()) note.textContent = '已复制';
     } catch {
       if (!current()) return;
-      note.textContent = '请长按配文复制，发朋友圈时粘贴';
-      document.getSelection()?.selectAllChildren(text);
+      const selection = document.getSelection();
+      selection?.selectAllChildren(text);
+      note.textContent = selection && !selection.isCollapsed ? '文字已选中' : '复制未成功';
     }
   };
   render();

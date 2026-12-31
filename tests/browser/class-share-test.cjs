@@ -257,7 +257,7 @@ async function check(browser, mode) {
     if (wx) await p.waitForFunction((url) => menu.link === url, schoolBase());
     if (wx) {
       assert.equal(await p.evaluate(()=>newCalls),0);
-      assert.equal(await p.evaluate(()=>menu.desc),'校门依旧在，风过一二一，又是少年时。');
+      assert.equal(await p.evaluate(()=>menu.desc),'还记得一二一大街226号吗？风吹过校门，又是少年时。');
       assert.equal(await p.title(),'云大附中 · 百年校庆');
     }
     assert.equal(reads, 1);

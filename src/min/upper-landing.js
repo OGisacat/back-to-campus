@@ -188,7 +188,8 @@ export function upperLanding(k,i,base,cap) {
   const stone=0xe1ccaa, stripe=0xb97762;
   const left=hall.left;
   const field=(x0,x1,z0,z1)=>pad((x0+x1)/2,(z0+z1)/2,x1-x0,z1-z0,stone);
-  field(left,hall.right,hall.back,bay.back);
+  field(left,stair.right,stair.upperFront,bay.back);
+  field(stair.right,hall.right,hall.back,bay.back);
   field(staff.east,left,north.lip,bay.back);
   field(left,stair.right,north.lip,stair.back-.113);
   field(stair.right,hall.right,north.lip,hall.back-hall.liftDepth-.115);
@@ -205,7 +206,7 @@ export function upperLanding(k,i,base,cap) {
   pad((start+hall.right)/2,path.alongZ,hall.right-start,1.952,stripe,.016);
   for (const d of [-.976,.976])pad((start+hall.right)/2,path.alongZ+d,hall.right-start,.025,0x98765f,.023);
   for (const [x,z] of [[path.westX,-81.565],[path.westX,path.alongZ],[-43.095,path.alongZ],
-    [-38.714,path.alongZ],[-42.453,-78.51],[-37.54,-78.51]]) {
+    [-38.714,path.alongZ],[-42.453,-78.246],[-37.54,-78.51]]) {
     box(x,cap-.333,z,1.166,.072,.29,0xc4beb6,mat.base,false);
     box(x,cap-.38,z,1.051,.022,.186,0xfffdf2,mat.base,false);
   }

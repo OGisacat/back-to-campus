@@ -107,7 +107,10 @@ const wk = process.argv.includes('--webkit');
     const readme=fs.readFileSync('README.md','utf8');
     const intro=readme.split('## 写在前面')[1].split('\n## ')[0].trim()
       .replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').split('\n\n');
-    assert.deepEqual(await p.locator('#authorNote p').allTextContents(),intro);
+    const paragraphs=await p.locator('#authorNote p').allTextContents();
+    assert.deepEqual(paragraphs.slice(0,-2),intro);
+    assert.match(paragraphs.at(-2),/直接反馈/);
+    assert.match(paragraphs.at(-1),/一起当贡献者/);
     assert.equal(await p.getAttribute('#authorNote a[href^="mailto:"]','href'),'mailto:yuchen@gamewithace.com');
     assert.match(intro[0], /我是橙汁儿/);
     assert(!intro.join('').includes('既然是做游戏的'));

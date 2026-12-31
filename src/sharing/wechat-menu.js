@@ -1,7 +1,7 @@
 // This bundle runs in <head>, before the 3D engine and the first frame.
 // Keep the original iOS entry URL exactly as received, excluding only #.
 import { publicOrigin, schoolBase, inviteURL, classInviteURL } from '../shared/school-address.cjs';
-import { syncTitle, syncDescription, captions } from '../shared/centennial.cjs';
+import { timelineTitle, onMilestone, syncTitle, syncDescription, captions } from '../shared/centennial.cjs';
 import invites from '../shared/invites.json';
 
 if (publicOrigin(location.origin) && /MicroMessenger/i.test(navigator.userAgent)) startMenu();
@@ -34,6 +34,7 @@ function startMenu() {
     { id: 'friend', menu: 'onMenuShareAppMessage' },
     { id: 'timeline', menu: 'onMenuShareTimeline' },
   ];
+  const momentsTitle = () => cohort?.title || timelineTitle();
   const description = () => caption ? captions[caption] : selected().desc;
   const tag = (e) => {
     const text = String(e?.errMsg || e?.err_msg || e?.message || '').toLowerCase().replace(/_/g,' ');
@@ -47,13 +48,13 @@ function startMenu() {
   };
   const notify = () => {
     if (!listener && !cohort?.report) return;
-    const data = { phase, failure, diagnostic: query.get('wxcheck') === 'legacy' };
+    const data = { phase, failure, timelineTitle: momentsTitle(), diagnostic: query.get('wxcheck') === 'legacy' };
     for (const c of channels) data[c.id] = { menu: c.menuState || 'unbound' };
     listener?.(data);
     cohort?.report?.(data);
   };
   const card = (c) => ({
-    title: selected().title,
+    title: c.id === 'timeline' ? momentsTitle() : selected().title,
     link: destination(),
     imgUrl: campus + '/' + selected().base + '-thumb.jpg',
     ...(c.id === 'friend' ? {desc: description()} : {}),
@@ -183,6 +184,7 @@ function startMenu() {
   }
   window.addEventListener('pageshow',e=>{ if (e.persisted) restore(); });
   document.addEventListener('visibilitychange',restore);
+  onMilestone(restore);
   window.__yussMenu = {
     observe(fn) { listener=fn; notify(); },
     inviteClass(year,classNo,report) {

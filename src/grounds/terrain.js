@@ -230,6 +230,9 @@ export function onMinRamp(x, z) {
 // Keep its back wall on the lobby side of the parking aisle.
 const stairRight = -40.43, span = stairRight - MIN_HALL.left;
 const stairRun = 3.36, landingDepth = 1.48;
+// Only the upper landing is shorter. The stair lip steps out into the
+// old strip of bare floor. Leave the lower entrance and the lift wells fixed.
+const upperFront = MIN_HALL.back + .90;
 export const MIN_FIRST = Object.freeze({
   left: MIN_HALL.left, right: stairRight,
   upX: stairRight - span / 4,
@@ -239,11 +242,12 @@ export const MIN_FIRST = Object.freeze({
   endZ: MIN_HALL.back - stairRun,
   turnZ: MIN_HALL.back - stairRun - landingDepth / 2,
   landingZ: MIN_HALL.back + .884,
+  upperFront, upperLandingZ: upperFront + .884,
 });
-// The upper windows line up with the door below. Nothing projects
-// from the lift landing over the ground-floor entrance canopy.
+// Retain the courtyard window bay and two complete 田 inlays in front
+// of it. The width of the strip by stair 1 is estimated from the walk.
 export const MIN_ATRIUM = Object.freeze({
-  left: MIN_HALL.left, right: MIN_HALL.right, back: -77.2, front: MIN_HALL.entrance,
+  left: MIN_HALL.left, right: MIN_HALL.right, back: -77.2, front: -71.04,
 });
 // Both upper galleries are one bay wide. Keep the existing classroom
 // wall, clear corner behind stair 1 and the two parking levels below.
