@@ -33,7 +33,3 @@
 如果你记得某扇门开在哪边，或是手边正好有一张老照片，欢迎[补充校园记忆](https://github.com/OGisacat/back-to-campus/issues/new?template=restoration.yml)。写上大概年份、地点和朝向就很有帮助。附图前请遮住人脸、姓名和学号。
 
 [查看复原依据](https://back-to-campus.acegamers.top/yuss121/notes.html)　·　[反馈问题](https://github.com/OGisacat/back-to-campus/issues/new?template=campus.yml)　·　[参与共建](docs/agent.md)
-
----
-
-这是校友个人的非官方作品。欢迎按[非商业使用许可](LICENSE)为自己的母校制作免费漫游。请保留署名和项目链接，注明改动。商业使用须事先取得书面授权。
