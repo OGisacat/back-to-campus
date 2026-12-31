@@ -87,7 +87,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
     const foot=hasLower ? GARAGE.lower-b.y : bottom;
     const title = (n ? n + ' 号' : '') + '楼梯';
     const bounds = k.footprint(x, (lip + back) / 2, width, length);
-    const item = { ...bounds, title, run, enclosed, landingOffset:enclosed?MIN_SECOND.turn:.84, risers: Math.round(b.step / .334), levelPoses: [], paths: [], number: n };
+    const item = { ...bounds, title, run, enclosed, landingOffset:west ? MIN_WEST.turn : enclosed ? MIN_SECOND.turn : .84, risers: Math.round(b.step / .334), levelPoses: [], paths: [], number: n };
     b.stairs.push(item);
     k.flights.push(item);
     local(x, 0, lip, 0, () => {
@@ -229,9 +229,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
         // flights start behind it. Keep the whole turn free of door posts.
         if (enclosed) {
           const { opening } = MIN_SECOND;
-          // Keep the bike-deck door where it is. Up on the north wing
-          // the jambs stay behind the red runner, all the way to its end.
-          const front = !west && i>0 ? MIN_SECOND.turn + .364 : MIN_SECOND.front;
+          const front = west ? MIN_WEST.front : MIN_SECOND.front;
           const jamb=opening/2, wallWidth=halfW-jamb;
           // The West parking door has a shorter head. Its jambs and
           // lintel end at the soffit, not in the floor above.
@@ -530,6 +528,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
       // Line up the doors of Yi's narrower meeting room with the clear
       // strips around its two long tables.
       const inset = b.key==='cm' ? 1.52
+        : kind==='office' && b.key==='mn' && w<7 ? .824
         : kind==='class' && isMin(b.key) ? 1.001
         : kind==='meeting' && b.key==='yn' ? .911
         : w < 7.5 && (kind === 'class' || kind === 'lecture' || kind === 'lab') ? .962 : 1.13;
@@ -555,7 +554,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
         number: floor * 100 + index,
         id: b.key + '-' + (floor * 100 + index),
         door: pose(
-          at(rear, 0, edge + (b.step < 4 ? 1.81 : 2.31)),
+          at(rear, 0, edge + (b.key === 'mn' ? 1.71 : b.step < 4 ? 1.81 : 2.31)),
           yaw - facing * 0.083,
           b.step < 4 ? 0.224 : 0.154,
         ),
@@ -567,6 +566,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
         front: pose(at(-rear, 0, edge - 0.88), yaw + facing * (half - 0.41), -0.13),
         seat: pose(at((facing * 1.642 * w) / 8.4, 0, deskLayout(d, isMin(b.key)?'early':'').seats[1]), yaw + facing * (-half + 0.224), 0.078),
       };
+      if(b.key==='mn') room.threshold=at(rear,0,edge);
       if(staff){
         // Stand in the clear aisle inside the south doorway, facing the
         // long rows of workstations rather than the storage wall.
@@ -779,13 +779,16 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
     const corridor = central ? 0 : halfDepth - hall/2;
     const lip = corridor - hall / 2,
       reach = halfDepth + lip;
-    const cores = cfg.stairs.map(([x, id]) => ({
-      x,
-      n: id,
-      width: 4.36,
-      lip,
-      back: lip - Math.min(6.14, reach - 0.19),
-    }));
+    const cores = cfg.stairs.map(([x, id]) => {
+      const north = key === 'mn' && id === 2;
+      const mouth = north ? lip - MIN_SECOND.front : lip;
+      return {
+        x, n: id,
+        width: north ? MIN_SECOND.width : 4.36,
+        lip: mouth,
+        back: mouth - (north ? MIN_SECOND.length : Math.min(6.14, reach - .19)),
+      };
+    });
     // Both teaching blocks have the same raised upper floors. Keep the
     // courtyard, entrances, landings and the first step on the ground.
     const min = isMin(key), rise = (min || key==='yn' || key==='ys') ? MIN_RISE : 0;
@@ -793,7 +796,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
     // Leave the deep bike shed below the classrooms. Its outside edge
     // becomes a ledge behind the windows, not extra classroom depth.
     const setback = key==='mw' ? reach-MIN_ROOM.depth : 0;
-    const upperDepth = d-setback, staffSpan=MIN_HALL.left-(x-halfWidth);
+    const upperDepth = d-setback, staffSpan=MIN_STAFF.east-(x-halfWidth);
     local(x, 0, z, rot, () => {
       const bounds = k.footprint(0, 0, w, d);
       const b = {
@@ -874,10 +877,18 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
       }
       for (const a of cores) stairwell(b, a);
       if (!compact) {
-        // Retain an open view across the pilotis, including the two returns.
-        // The supplied old court view shows more arches than gallery bays.
+        // The rear bike racks keep their own depth, independently of the
+        // gallery. Their low cover stays on the service lane side only.
+        const garageRear = key==='mn' ? GARAGE.back-.18-z : -halfDepth;
+        if (garageRear < -halfDepth) {
+          const strip=-halfDepth-garageRear, mid=garageRear+strip/2;
+          b.apron=k.footprint(0,mid,w,strip);
+          box(0,step-.122,mid,w,.244,strip,0xd4ccbc,mat.base,false);
+          wall(0,mid,w,strip,step-.244,step+.016).pad=.032;
+          box(0,step-.06,garageRear,w+.07,.22,.148,white,mat.base,false);
+        }
         for (const s of [-1, 1])
-          local(0, 0, s * halfDepth, s > 0 ? 0 : PI, () => {
+          local(0, 0, s<0 ? garageRear : halfDepth, s > 0 ? 0 : PI, () => {
             if(key==='mw' && s>0)return arcades(w,WEST_PIERS.length-1,WEST_PIERS,null,rise);
             if (key !== 'mn' || s < 0) return arcades(w,n,null,null,rise);
             const arcade=(piers,offset)=>{
@@ -885,23 +896,14 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
               local(mid-x,0,offset,0,()=>arcades(piers.at(-1)-piers[0],
                 piers.length-1,piers.map(v=>v-mid),null,rise));
             };
-            // The ground arcade retains the existing ramp mouth. Its shallow
-            // cap is outside the second-floor parapet, not walkable gallery.
-            const overhang = GARAGE.door - MIN_NORTH.front;
-            arcade(MIN_PIERS.filter(v=>v>=MIN_HALL.right),overhang);
-            const length = MIN_LINK.left - MIN_HALL.right;
-            const centre = MIN_HALL.right - x + length/2;
-            b.apron = k.footprint(centre, overhang/2, length, overhang);
-            box(centre,step-.128,overhang/2,length,.258,overhang+.016,0xe1d8c4,mat.base,false);
-            wall(centre,overhang/2,length,overhang,step-.257,step+.05).pad=.035;
-            box(centre,step-.074,overhang,length+.065,.209,.172,white,mat.base,false);
-            box(centre,step+.024,overhang/2,length,.052,overhang,0xb9b2a3,mat.granite,false);
+            // Stack the courtyard piers. No exposed shelf between floors.
+            arcade(MIN_PIERS.filter(v=>v>=MIN_HALL.right),0);
             arcade([x-halfWidth,-53.29,-50.47,MIN_HALL.left],MIN_ATRIUM.back-MIN_NORTH.front);
           });
         for (let j = 0; j <= n; j++) {
           const cx = -halfWidth + (j * w) / n;
           const overStair = cores.some((c) => Math.abs(cx - c.x) < c.width / 2 + 0.19);
-          const end = overStair ? lip : -halfDepth;
+          const end = overStair ? lip : garageRear;
           // Terminate the parking beam at the shaft. The vestibule has
           // its own ceiling and cross-beam, clear of the lift indicator.
           const overCore = key==='mn' && cx+x > MIN_FIRST.left-.19 && cx+x < MIN_HALL.right+.19;
@@ -966,10 +968,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
               const face=(a,b,z,panes)=>{
                 if (b-a>.05)local(-(a+b)/2,0,z,0,()=>elevation(b-a,0,y,step,panes,col,finish));
               };
-              if(key==='mn'){
-                face(-halfWidth,outer,0,3);
-
-              }
+              if(key==='mn')face(-halfWidth,outer,0,3);
               face(outer,start,-setback,2);
               face(start,end,-setback,3*count);
               face(end,halfWidth,-setback,3);
@@ -979,8 +978,18 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
             // Yi's west gable has a single opening, opposite Min's
             // gallery. Its return to the labs is entirely indoors.
             if (key==='yn' && s===-1) continue;
+            if (key==='mn' && s===-1) {
+              // Both staff rooms face west; do not leave a masonry return
+              // across the windows where the two wings meet.
+              const {split}=MIN_STAFF;
+              for (const [back,front,bays] of [[MIN_NORTH.rear,split,3],[split,MIN_ATRIUM.back,2]]) {
+                local(-halfWidth,0,(back+front)/2-z,-half,
+                  ()=>elevation(front-back,0,y,step,bays,col,finish,{ plain:true }));
+              }
+              continue;
+            }
             const endOpen = cfg.joint === s;
-            const recess=key==='mn'&&s===-1?0:setback;
+            const recess=setback;
             local(s * halfWidth, 0, (recess - (endOpen ? hall : 0))/2, s * half, () => {
               const size = d - recess - (endOpen ? hall : 0);
               if (key === 'mw' && !endOpen) {
@@ -1083,7 +1092,6 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
                 box(cx-x,y+step/2,(from+to)/2-z,.17,step,to-from,c,finish);
                 wall(cx-x,(from+to)/2-z,.17,to-from,y,y+step).pad=.123;
               };
-              face(x-halfWidth,north.front,a.back,col);
               face(a.right,north.front,MIN_HALL.back,col);
               const staffRight=MIN_STAFF.east;
               box((x-halfWidth+staffRight)/2-x,y+step/2,a.back-z,staffRight-x+halfWidth,step,.15,col,finish);
@@ -1173,20 +1181,24 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
           // across the gallery from the hall. A second door leads to x08.
           if (key === 'mn') {
             const a=MIN_STAFF;
-            const split=a.firstZ-a.span/2;
+            const {split}=a;
             for(const [j,cz] of [a.firstZ,(MIN_NORTH.rear+split)/2].entries())
               classroom(b,7+j,floor,(a.east+a.west)/2-x,cz-z,
                 j?split-MIN_NORTH.rear:a.span,a.east-a.west,half,0,'office',j?'教师办公室（二）':'教师办公室');
-            // A shallow clerestory and the display board line the turn,
-            // with the gallery on the same axis as the classroom doors.
-            const span=MIN_NORTH.rooms-a.east, center=(a.east+MIN_NORTH.rooms)/2-x;
-            box(center,y+1.164,lip,span,2.328,.144,0xf3f0e6,mat.tile);
-            box(center,y+.069,lip+.071,span,.138,.051,0x80796f,mat.granite,false);
-            box(center,y+3.574,lip,span,.876,.145,0xf3f1e9);
-            box(center,y+2.739,lip,span,.796,.047,0x99abad,mat.glass,false);
-            for(let u=0;u<=8;u++)box(center+(u-4)*span/8,y+2.732,lip,.054,.826,.148,0xe6dfce,mat.base,false);
-            for(const h of [2.332,3.134])box(center,y+h,lip,span,.064,.162,0xe6dfce,mat.base,false);
-            wall(center,lip,span,.149,y,y+step);
+            // Both short wall bays continue the tiled classroom line.
+            const closeBay = (left,right) => {
+              const span = right-left, center = (left+right)/2-x;
+              const panes = Math.max(2,Math.round(span/1.07));
+              box(center,y+1.164,lip,span,2.328,.144,0xf3f0e6,mat.tile);
+              box(center,y+.069,lip+.071,span,.138,.051,0x80796f,mat.granite,false);
+              box(center,y+3.574,lip,span,.876,.145,0xf3f1e9);
+              box(center,y+2.739,lip,span,.796,.047,0x99abad,mat.glass,false);
+              for(let u=0;u<=panes;u++)box(center+(u/panes-.5)*span,y+2.732,lip,.054,.826,.148,0xe6dfce,mat.base,false);
+              for(const h of [2.332,3.134])box(center,y+h,lip,span,.064,.162,0xe6dfce,mat.base,false);
+              wall(center,lip,span,.149,y,y+step);
+            };
+            closeBay(a.east,MIN_NORTH.rooms);
+            closeBay(MIN_NORTH.roomsEnd,MIN_SECOND.x-MIN_SECOND.width/2);
             const returnWidth = MIN_LINK.left - MIN_NORTH.wc1;
             const returnX = halfWidth - returnWidth/2;
             box(returnX, y+step/2, lip, returnWidth, step, .177, 0xf1eee5, mat.facade);

@@ -2,7 +2,7 @@ import { sideRoom } from './side-room.js';
 import { half, PI, labelTexture, surface, paintMat } from '../engine/kit.js';
 import {
   MIN_HALL as hall, MIN_FIRST as stair, MIN_ATRIUM as bay,
-  MIN_STAFF as staff, MIN_PASSAGE as path, MIN_NORTH as north,
+  MIN_STAFF as staff, MIN_PASSAGE as path, MIN_NORTH as north, MIN_SECOND,
 } from '../grounds/terrain.js';
 
 // 2023 walk, 03:29–03:50. The white doors open towards the landing.
@@ -110,13 +110,18 @@ function cornerDetails(k,base) {
       }
     }
   }));
-  local(staff.east+.113,base,-81.746,half,()=>{
+  local(staff.east+.113,base,staff.firstZ,half,()=>{
     part(0,1.054,.045,2.618,2.084,.094,0xeeeae0);
     board(0,1.024,.285,2.49,1.829,spines);
     for(let j=0;j<=3;j++)part((j-1.5)*.84,1.02,.196,.052,1.91,.334,0xf3f1e2);
     for(let j=0;j<=5;j++)part(0,.085+j*.374,.192,2.592,.046,.349,0xece9d8);
     wall(0,.191,2.608,.36,0,2.097).pad=.194;
   });
+
+}
+
+function galleryBoard(k,base) {
+  const {box,board,mat} = k;
   work??=paintMat(surface(672,252,(g,w,h)=>{
     g.fillStyle='#d8ebe1';g.fillRect(0,0,w,h);
     g.fillStyle='#2d4c5a';g.textAlign='center';g.font='bold 31px sans-serif';g.fillText('走 廊 画 展',w/2,36);
@@ -130,10 +135,11 @@ function cornerDetails(k,base) {
       g.restore();
     }
   }));
-  // The display board meets the classroom wall along the north side.
+  // The noticeboard is on the open gallery beyond the last classroom.
   const at = north.lip;
-  part(-42.232,base+1.69,at+.103,2.969,1.159,.053,0x806a58);
-  board(-42.232,base+1.69,at+.137,2.899,1.072,work);
+  const displayX=(north.roomsEnd+MIN_SECOND.x-MIN_SECOND.width/2)/2;
+  box(displayX,base+1.69,at+.103,2.969,1.159,.053,0x806a58,mat.base,false);
+  board(displayX,base+1.69,at+.137,2.899,1.072,work);
 }
 
 function passageFinish(k,base) {
@@ -148,7 +154,7 @@ function passageFinish(k,base) {
   tile(stair.right+.161,(end+stair.back)/2,half,end-stair.back);
   tile(stair.splitX,stair.back-.15,PI,stair.right-stair.left);
   // A short tray follows the passage. Stop at the north wing's tray.
-  for(const [x,z,len,a] of [[-47.78,-82.16,9.82,half],[(hall.right-47.78)/2,north.lip+.735,47.78+hall.right,0]]) {
+  for(const [x,z,len,a] of [[-47.78,(bay.back+north.lip+.735)/2,bay.back-north.lip-.735,half],[(hall.right-47.78)/2,north.lip+.735,47.78+hall.right,0]]) {
     local(x,base,z,a,()=>{
       box(0,3.473,0,len,.128,.252,0xd8d6ca,mat.base,false);
       for(const d of [-.114,.114])box(0,3.469,d,len,.167,.04,0xbdbdb1,mat.base,false);
@@ -201,7 +207,7 @@ export function upperLanding(k,i,base,cap) {
       pad(x,z+side*d/2,w-.205,.196,stripe,.02);
     }
   };
-  for(const z of [-78.9,-81.367,-83.833,path.alongZ])frame(path.westX,z,1.962,2.092);
+  for(const z of [-78.9,-81.53,path.alongZ])frame(path.westX,z,1.962,2.092);
   // Continue the terrazzo runner in the same line from the first
   // right turn by the bookcase all the way to stair 2.
   const start=path.westX+1.081;
@@ -213,6 +219,7 @@ export function upperLanding(k,i,base,cap) {
     box(x,cap-.38,z,1.051,.022,.186,0xfffdf2,mat.base,false);
   }
   landingBins(k,base);
+  galleryBoard(k,base);
   // Shelves, taps and small wall signs are hidden from the court by the
   // solid stair enclosure. Keep their collision shapes at all distances.
   const layer='minPassage'+i;

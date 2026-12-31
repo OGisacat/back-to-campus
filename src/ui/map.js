@@ -1,3 +1,4 @@
+import { paintNorthCourt } from '../grounds/court-finish.js';
 import { constrained } from '../engine/viewport.mjs';
 import { MEDIA } from '../grounds/media-hall.js';
 import { EAST } from '../grounds/east-gate.js';
@@ -179,28 +180,21 @@ function baseMap(ctx, k) {
       rect(west+offset,trackN+inset+width/4,.19,width/2,'#edab79');
     }
   }
-  // Original plain court, one long court and two shorter goal areas.
+  // The overview and the model share the post-2016 court drawing.
   rect(-20.2, -56.4, 49.75, 39.75, '#cfc7ac', 0.6);
-  if(k.modernCourt){
-    rect(-21.21,-58.215,36.38,32.13,'#aa5140');
-    rect(-30.14,-55.422,15,26.344,'#397765');
-    rect(-12.78,-65.37,14.52,12.7,'#397765');
-    rect(-12.12,-51.66,14.62,13.24,'#397765');
-    rect(-30.14,-65.70,4.9,5.86,'#aa5140');
-    rect(-30.14,-45.19,4.9,5.73,'#aa5140');
-    rect(-12.78,-68.81,4.9,5.84,'#aa5140');
-    rect(-7.7,-51.66,5.84,4.9,'#aa5140');
+  if (k.modernCourt) paintNorthCourt(c, true);
+  else {
+    rect(-30.14, -55.422, 15, 26.344, '#f8f3d7', 0.23, 0.46);
+    rect(-30.14, -55.422, 15, 0.35, '#f5f0d7');
+    rect(-30.14, -55.422, 3.6, 3.6, '#ede9d0', 1.8, 0.31);
+    for (const [x, z, w, d] of [
+      [-30.14, -65.70, 4, 5.7],
+      [-30.14, -45.1, 4, 5.7],
+      [-12.78, -68.79, 4, 5.7],
+      [-7.98, -51.66, 5.7, 4],
+    ])
+      rect(x, z, w, d, '#fff7e1', 0.27, 0.366);
   }
-  rect(-30.14, -55.422, 15, 26.344, '#f8f3d7', 0.23, 0.46);
-  rect(-30.14, -55.422, 15, 0.35, '#f5f0d7');
-  rect(-30.14, -55.422, 3.6, 3.6, '#ede9d0', 1.8, 0.31);
-  for (const [x, z, w, d] of [
-    [-30.14, -65.70, 4, 5.7],
-    [-30.14, -45.1, 4, 5.7],
-    [-12.78, -68.79, 4, 5.7],
-    [-7.98, -51.66, 5.7, 4],
-  ])
-    rect(x, z, w, d, '#fff7e1', 0.27, 0.366);
   for (let [a, b] of [
     [-30, 0.5],
     [-30, 31.5],
@@ -346,8 +340,8 @@ function baseMap(ctx, k) {
   c.fill();
   rect(-0.39, 13, 2.73, 4.64, '#a84231', 0.16);
   rect(-0.39, 13, 1.3, 1.3, '#fff5db', 0.65);
-  for (let { x, z, purple, r,cementPit } of k.trees) {
-    if(cementPit&&k.modernCourt)continue;
+  for (let { x, z, purple, r, cementPit, paintedCourt } of k.trees) {
+    if ((cementPit && k.modernCourt) || (paintedCourt && !k.modernCourt)) continue;
     if (Math.abs(x - BED.x) < BED.w / 2 && Math.abs(z - BED.z) < BED.d / 2) r = Math.min(2.04, r);
     if (z < lane.track && z >= lane.court && x >= -54 && x < 5.37) r = Math.min(1.704, r);
     c.beginPath();
@@ -446,17 +440,18 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
     c.drawImage(paper, X(-260), Y(-175), 520 * s, 520 * s);
     // On a small radar a half-visible room number looks like the wrong class.
     // Leave the current room to the line under the radar when its arrow covers it.
-    const miniLabels = [];
+    const miniLabels = [], arrowEdge = w < 142 ? 10 : 13;
     function miniText(label, x, y, limit) {
       const bw = Math.min(limit ?? Infinity, c.measureText(label).width);
-      const half = bw / 2, edge = w < 142 ? 10 : 13;
+      const half = bw / 2;
       if (bw < 4 || x - half < 2 || x + half > w - 2 || y < 6 || y > h - 6) return;
       if (y < (w < 142 ? 23 : 35) && (Math.abs(x - w / 2) < 12 + half || (w >= 142 && x + half > w - 34))) return;
-      if (Math.abs(x - X(p.x)) < half + edge && Math.abs(y - Y(p.z)) < 6 + edge) return;
+      if (Math.abs(x - X(p.x)) < half + arrowEdge && Math.abs(y - Y(p.z)) < 6 + arrowEdge) return;
       if (miniLabels.some((r) => Math.abs(x - r.x) < half + r.half + 3 && Math.abs(y - r.y) < 12)) return;
       miniLabels.push({ x, y, half });
       c.textBaseline = 'middle';
       c.fillText(label, x, y, bw);
+      return true;
     }
     if (parking) {
       const top=parking==='up'||parking==='cycles'||parking==='west';
@@ -531,6 +526,7 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
         if (b.name !== inside.block.name || b.floors < inside.floor) continue;
         rect(b, '#dbc8a9', '#533f34');
         for (const part of b.returns || []) rect(part,'#dbc8a9','#533f34');
+        if (inside.floor===1 && b.apron) rect(b.apron,'#495f5d','#533f34');
         if (b.key==='mn' || b.key==='mw') {
           // Fill inaccessible portions before drawing stairs/rooms. The
           // empty colour on the map is reserved for the actual corridors.
@@ -555,7 +551,7 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
             area(left,north.rooms,top,north.lip);
             area(first.right,hall.right,hall.back-hall.liftDepth,hall.back);
             area(MIN_STAFF.east,hall.left,north.lip,atrium.back,'#f0dfbf');
-            area(north.wc0,right,top,north.lip);
+            area(north.roomsEnd,right,top,north.lip);
             // Both legs share one corner. Keep the approach visible
             // behind the stair, rather than drawing a shortcut through it.
             area(hall.left,right,north.lip,first.back,'#f0dfbf');
@@ -616,7 +612,9 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
           }
         }
         for (const stair of b.stairs) {
-          const a = inside.floor>1 && stair.upper ? stair.upper : stair;
+          const a = b.key==='mn' && stair.number===2
+            ? { ...stair, z:stair.z+two.front/2, d:stair.d+two.front }
+            : inside.floor>1 && stair.upper ? stair.upper : stair;
           rect(a, '#b76142', '#facf97');
           c.strokeStyle = '#ffebcc';
           c.lineWidth = 1;
@@ -641,8 +639,6 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
           if(inside.floor>1){
             rect({x:(atrium.left+atrium.right)/2,z:(first.upperFront+atrium.front)/2,
               w:atrium.right-atrium.left,d:atrium.front-first.upperFront},'#f4e8cb','#977c63');
-            rect({x:(first.right+hall.right)/2,z:(hall.back+first.upperFront)/2,
-              w:hall.right-first.right,d:first.upperFront-hall.back},'#f4e8cb');
             rect({x:hall.left,z:hall.sideDoor,w:.4,d:hall.openingWest},'#fff8df','#c58d51');
             c.fillStyle='#775639';c.font='600 10px system-ui';
             miniText(lang()?'Hall':'大厅',(X(atrium.left)+X(atrium.right))/2,Y((first.upperFront+atrium.front)/2));
@@ -660,14 +656,25 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
           rect(r, r === inside.room ? '#b15439' : staff ? '#436785' : '#316761', '#f9e9ce');
           c.fillStyle = '#fff2d6';
           c.font = '500 ' + (w < 145 ? 9 : 11) + 'px system-ui';
-          miniText(
-            staff ? (lang()?'Staff':r.number%100===7?'办公一':'办公二') : r.code ? (r.code % 100) + (lang() ? '' : '班') : String(r.number),
-            X(r.x),
-            Y(r.z),
-            r.w * s - 3,
-          );
-          const doorX = (r.enter[0] * 2.31 + r.door[0] * 0.78) / 3.09,
-            doorZ = (r.enter[1] * 2.31 + r.door[1] * 0.78) / 3.09;
+          const label = staff ? (lang()?'Staff':r.number%100===7?'办公一':'办公二')
+            : r.code ? (r.code % 100) + (lang() ? '' : '班') : String(r.number);
+          const roomWidth = r.w*s-3;
+          const placed = miniText(label,X(r.x),Y(r.z),roomWidth);
+          if (staff && !placed && p.x>=MIN_STAFF.east) {
+            // Keep both office names legible at the turn. Use the part
+            // of the room west of the player's arrow, never a cut-off name.
+            const left = X(r.x)-roomWidth/2;
+            const available = Math.min(roomWidth, X(p.x)-arrowEdge-left-.5);
+            if (available >= 18) miniText(label,left+available/2,Y(r.z),available);
+          } else if (!placed && b.key==='mn' && !staff && p.z>=north.lip) {
+            // On short screens the first class shares the corner with
+            // the arrow. Use the upper half of its own room if it fits.
+            const top = Y(r.z-r.d/2)+6;
+            const y = Y(p.z)-arrowEdge-6.5;
+            if (y>=top && y<Y(r.z)) miniText(label,X(r.x),y,roomWidth);
+          }
+          const doorX = r.threshold?.x ?? (r.enter[0] * 2.31 + r.door[0] * 0.78) / 3.09,
+            doorZ = r.threshold?.z ?? (r.enter[1] * 2.31 + r.door[1] * 0.78) / 3.09;
           c.fillStyle = '#f5db9c';
           c.fillRect(X(doorX) - 2, Y(doorZ) - 2, 4, 4);
           if(r.classDoor)c.fillRect(X(r.classDoor.x)-2,Y(r.classDoor.z)-2,4,4);

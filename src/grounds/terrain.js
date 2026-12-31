@@ -192,10 +192,10 @@ export function minViewPose(floor,x,z,yaw,pitch=0) {
 export const isMin = key => key === 'mn' || key === 'mw';
 export const MIN_ROOM = Object.freeze({ depth: 7.08, length: 8.42 });
 export const MIN_HALL = Object.freeze({
-  entrance: -73.614, back: -80.38, left: -45.26, right: -35.06,
+  entrance: -73.614, back: -79.48, left: -45.26, right: -35.06,
   entry: -39.67, opening: 2.96, floor: 1.106,
   // The two cars face the south windows. The public corridor runs behind them.
-  liftXs: Object.freeze([-38.57, -36.31]), liftDepth: 2.048, liftWidth: 1.49,
+  liftXs: Object.freeze([-38.57, -36.31]), liftDepth: 1.61, liftWidth: 1.49,
   sideDoor: -78.265, openingWest: 2.116,
 });
 // Facing the doors, both runs follow the depth of the building (Z).
@@ -235,14 +235,13 @@ export function onMinRamp(x, z) {
   );
 }
 
-// From the entrance the right flight runs straight in, normal to the door.
-// Cross to the left on the rear landing and return towards the gallery.
-// Keep its back wall on the lobby side of the parking aisle.
+// Both flights turn inside the tower. Leave a continuous passage behind
+// the landing and keep the original window bay clear on its courtyard side.
 const stairRight = -40.43, span = stairRight - MIN_HALL.left;
-const stairRun = 3.36, landingDepth = 1.48;
-// Only the upper landing is shorter. The stair lip steps out into the
-// old strip of bare floor. Leave the lower entrance and the lift wells fixed.
-const upperFront = MIN_HALL.back + .90;
+// The gallery passes behind this enclosed return. Both stair mouths now
+// meet the same wall and the existing upper hall keeps its window inlays.
+const stairRun = 2.56, landingDepth = 1.23;
+const upperFront = MIN_HALL.back;
 export const MIN_FIRST = Object.freeze({
   left: MIN_HALL.left, right: stairRight,
   upX: stairRight - span / 4,
@@ -259,16 +258,14 @@ export const MIN_FIRST = Object.freeze({
 export const MIN_ATRIUM = Object.freeze({
   left: MIN_HALL.left, right: MIN_HALL.right, back: -77.2, front: -71.04,
 });
-// Both upper galleries are one bay wide. Keep the existing classroom
-// wall, clear corner behind stair 1 and the two parking levels below.
-const northLip = MIN_FIRST.back - 2.66;
-const northFront = northLip + 3.18;
-// From the offices walk east past three rooms, stair 2, then the two
-// washroom entrances. Keep the classroom length independent of the end bays.
-// The last washroom doorway has a short stretch of wall before the
-// arch. Take its width out of the blank noticeboard bay at the west.
-const northRooms = -40.05, northEnd = northRooms + 3 * MIN_ROOM.length;
-const stairWidth = 4.36, eastStair = northEnd + .21 + stairWidth/2;
+// The columns of the ground arcade continue directly into the upper
+// parapet. One set-out controls every floor, the parking ramps and the map.
+const northFront = -82.42;
+const northLip = northFront - 3.18;
+// Looking from the yard, class 10 is screened by the stair and lift tower.
+// The rear door of 11 is just inside the return; its front door is outside.
+const northRooms = -45.55, northEnd = northRooms + 3 * MIN_ROOM.length;
+const stairWidth = 4.36, eastStair = -12.4;
 export const MIN_NORTH = Object.freeze({
   rooms: northRooms, roomsEnd: northEnd, middle: northRooms + 1.5 * MIN_ROOM.length,
   wc0: eastStair + stairWidth/2 + .2, wc1: eastStair + stairWidth/2 + 5.9,
@@ -284,12 +281,14 @@ export const MIN_SIDE_ROOM = Object.freeze({
   door: -36.53, width: 1.08,
 });
 export const MIN_PASSAGE = Object.freeze({
-  westX: -47.09, alongZ: northLip + 1.58, band: 1.565, terrazzo: 0xcf927f,
+  westX: -47.09, alongZ: northLip + 1.50, band: 1.565, terrazzo: 0xcf927f,
 });
 // The two west-end workrooms open east into the same short passage.
 // The first opens opposite the doorway on the left of the glass hall.
+const officeSplit = MIN_FIRST.back - .08;
 export const MIN_STAFF = Object.freeze({
-  west: -58, east: -48.68, firstZ: -81.1, secondZ: -88.9, span: 7.8, doorZ: -78.33,
+  west: -58, east: -48.68,
+  split: officeSplit, firstZ: (MIN_ATRIUM.back + officeSplit)/2, span: MIN_ATRIUM.back - officeSplit,
 });
 export const minStaff = r => r?.kind === 'office' && r.block.key === 'mn';
 export const mainStaff = r => minStaff(r) && r.number % 100 === 7;
@@ -309,21 +308,25 @@ export const YI_NORTH = Object.freeze({
   lip: yiFront - yiHall, alongZ: yiFront - yiHall / 2,
 });
 export const YI_RETURN = {x:5.25, back:YI_NORTH.front, bend:-72.023, radius:3.238};
-export const MIN_WEST = {stair:-9.67, wc0:-17.96, wc1:-12.022, rooms:18-3*MIN_ROOM.length};
+export const MIN_WEST = {stair:-9.67, front:1.065, turn:.535, wc0:-17.96, wc1:-12.022, rooms:18-3*MIN_ROOM.length};
 // The two flights meet behind a single entrance. Keep a clear strip
 // between the end of the middle rail and the inside of its wall.
+// Recess both runs and their turning space. The jambs stay on the
+// classroom wall instead of building a vestibule out in the gallery.
+const landing = .75;
 export const MIN_SECOND = {
-  x: eastStair, lip: MIN_NORTH.lip, width: stairWidth, run: 4.24, length: 6.14,
-  front: 1.065, turn: .535, opening: 2.16,
+  x: eastStair, lip: northLip - landing, width: stairWidth, run: 4.24, length: 6.14,
+  front: landing, turn: .391, opening: 2.16,
 };
 // The two parking decks occupy the same footprint. Terrain is the bottom
 // surface. The upper lane and concrete slab are independently walkable meshes.
 // Coordinates are estimates using the centre lines between Min Yuan's arches.
-const garageMouth = -82.42;
+const garageMouth = northFront;
 export const GARAGE = {
   l: -42.834,
   r: -2.243,
-  back: MIN_NORTH.rear + .18,
+  // Retain the existing rear parking row and the two continuous aisles.
+  back: garageMouth - 12.36,
   door: garageMouth,
   lip: garageMouth - 8.14,
   cycleX: -28.27,
@@ -358,7 +361,7 @@ export const WEST_BIKES = Object.freeze({
   turnZ: -53.96,
   apronX: -46.554,
   stairZ: -59 - MIN_WEST.stair,
-  doorX: -48.68 + MIN_SECOND.front,
+  doorX: -48.68 + MIN_WEST.front,
 });
 // Behind the grades a shared spine on each level joins the north
 // parking aisles. Only the upper aisle can turn towards stair 3.

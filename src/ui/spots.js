@@ -5,7 +5,7 @@ import { courtView, approachView } from '../walks/north-walk.js';
 import { HALL, insideHall } from '../grounds/staff-hall.js';
 import { BED, benchX, benchZ } from '../grounds/flower-terrace.js';
 import { PRACTICE, onBadminton } from '../grounds/courtyard.js';
-import { YARD, MIN_ACCESS as access, onMinRamp, minViewPose, atWestMouth, WEST_MOUTH as mouth, MIN_SECOND, MIN_NORTH as north, YI_NORTH as yi, MIN_HALL as hall, MIN_FIRST as first, GARAGE as g } from '../grounds/terrain.js';
+import { YARD, MIN_ACCESS as access, onMinRamp, minViewPose, atWestMouth, WEST_MOUTH as mouth, MIN_SECOND, MIN_NORTH as north, YI_NORTH as yi, MIN_HALL as hall, MIN_FIRST as first, MIN_STAFF as staff, GARAGE as g } from '../grounds/terrain.js';
 // Local, campus-aligned coordinates in metres. The map pins and camera positions
 // are intentionally separate so a person arrives facing the selected building.
 import { SOUTH, GATE } from '../grounds/south-grade.mjs';
@@ -486,7 +486,7 @@ export const spots = [
     pin: [north.rooms+(north.roomsEnd-north.rooms)/6,north.lip-3.54],
     pose: minViewPose(3,north.rooms+.746,north.lip-2.396,1.35,-.124),
     note: [
-      '从三楼 10 班沿北楼外廊往西，转过书架和洗手台，就到西楼办公室旁。',
+      '三楼十班的两道门都在楼梯间背后。往西是两间教师办公室，向东经过十一班就能看见院子。',
       'Take the gallery to the west wing above the court and bicycle parking.',
     ],
   },
@@ -1189,7 +1189,7 @@ export const spots = [
     short: '教师办公室',
     en: 'Min · Staff office',
     alias: '敏苑 初三 转角 教师办公室 老师 办公桌 木地板',
-    pin: [-53.34, -81.1],
+    pin: [(staff.west+staff.east)/2,staff.firstZ],
     pose: minViewPose(3, -49.504, -80.455, -1.734, -0.11),
     portrait: minViewPose(3, -49.29, -80.437, -1.771, -0.118),
     note: [

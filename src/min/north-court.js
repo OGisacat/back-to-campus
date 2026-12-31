@@ -1,9 +1,9 @@
-import { resurfacedCourt } from '../grounds/court-finish.js';
+import { resurfacedCourt, paintedHoops } from '../grounds/court-finish.js';
 // Weathered poured concrete. Only the south athletics field uses the track
 // texture. The two shorter goal areas follow the old campus diagram.
 import * as T from 'three';
 import { LOW } from '../grounds/terrain.js';
-import { PI, half, TAU, rand, pick, courtSurface, noisify, paintMat } from '../engine/kit.js';
+import { PI, half, TAU, rand, pick, courtSurface, noisify, paintMat, seededLayout } from '../engine/kit.js';
 import { textures } from '../engine/finish.js';
 const ext = { x0: -45.49, x1: 5.13, z0: -77.13, z1: -36.21 };
 const hoops = [
@@ -12,6 +12,70 @@ const hoops = [
   [-12.78, -70.13, 0, false],
   [-6.38, -51.66, -half, false],
 ];
+// Both periods use the same paving, drawn before any court lines.
+function paving(g,w,h) {
+  const {x0,x1,z0,z1}=ext;
+  const X=x1-x0, Z=z1-z0;
+  g.fillStyle = '#d4ccbb';
+  g.fillRect(0, 0, w, h);
+  for (const [key, opacity, tone] of [
+    ['grit', 0.31, 'multiply'],
+    ['plaster', 0.33, 'multiply'],
+    ['gray', 0.27, 'soft-light'],
+  ]) {
+    g.globalCompositeOperation = tone;
+    g.globalAlpha = opacity;
+    g.fillStyle = g.createPattern(textures[key].image, 'repeat');
+    g.fillRect(0, 0, w, h);
+  }
+  g.globalCompositeOperation = 'source-over';
+  g.globalAlpha = 1;
+  for (let j = 0; j < 1740; j++) {
+    const x = rand(0, w),
+      y = rand(0, h),
+      r = rand(5, 86),
+      a = g.createRadialGradient(x, y, 0, x, y, r);
+    a.addColorStop(0, pick(['#7868530a', '#6756470c', '#76655009', '#fef5cd14', '#fffcec11']));
+    a.addColorStop(1, '#b6a98e00');
+    g.fillStyle = a;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  g.scale(w / X, h / Z);
+  g.translate(-x0, -z0);
+  function line(x, y, x1, y1, color, width) {
+    g.lineWidth = width;
+    g.strokeStyle = color;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x1, y1);
+    g.stroke();
+  }
+  // Expansion joints, patching and small chips. The edges align between bays.
+  const pitch = 4.4;
+  for (let x = x0 + 0.27; x < x1; x += pitch) {
+    for (let z = z0 + 1.53; z < z1; z += pitch) {
+      g.fillStyle = pick(['#694c3705', '#7668580a', '#f6eee108', '#e8e0c813', '#f1efef0a']);
+      g.fillRect(x, z, pitch, pitch);
+      line(x, z, x + pitch, z, '#6e63575c', 0.022);
+      line(x, z + 0.037, x + pitch, z + 0.037, '#f5edd664', 0.02);
+      if (rand() < 0.16) {
+        let u = x + rand(0.27, 3.14),
+          v = z;
+        for (let n = 0; n < 11; n++) {
+          let nX = u + rand(-0.17, 0.12),
+            nZ = v + rand(0.05, 0.158);
+          line(u, v, nX, nZ, '#685f5370', rand(0.009, 0.028));
+          u = nX;
+          v = nZ;
+        }
+      }
+    }
+    line(x, z0, x, z1, '#5e51455a', 0.024);
+    line(x + 0.031, z0, x + 0.031, z1, '#fffdeb41', 0.021);
+  }
+  return line;
+}
+
 function concrete() {
   const { x0, x1, z0, z1 } = ext;
   const X = x1 - x0,
@@ -19,63 +83,7 @@ function concrete() {
     W = 2048,
     H = Math.round((W * Z) / X);
   return courtSurface(W, H, (g, w, h) => {
-    g.fillStyle = '#d4ccbb';
-    g.fillRect(0, 0, w, h);
-    for (const [key, opacity, tone] of [
-      ['grit', 0.31, 'multiply'],
-      ['plaster', 0.33, 'multiply'],
-      ['gray', 0.27, 'soft-light'],
-    ]) {
-      g.globalCompositeOperation = tone;
-      g.globalAlpha = opacity;
-      g.fillStyle = g.createPattern(textures[key].image, 'repeat');
-      g.fillRect(0, 0, w, h);
-    }
-    g.globalCompositeOperation = 'source-over';
-    g.globalAlpha = 1;
-    for (let j = 0; j < 1740; j++) {
-      const x = rand(0, w),
-        y = rand(0, h),
-        r = rand(5, 86),
-        a = g.createRadialGradient(x, y, 0, x, y, r);
-      a.addColorStop(0, pick(['#7868530a', '#6756470c', '#76655009', '#fef5cd14', '#fffcec11']));
-      a.addColorStop(1, '#b6a98e00');
-      g.fillStyle = a;
-      g.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-    g.scale(w / X, h / Z);
-    g.translate(-x0, -z0);
-    function line(x, y, x1, y1, color, width) {
-      g.lineWidth = width;
-      g.strokeStyle = color;
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x1, y1);
-      g.stroke();
-    }
-    // Expansion joints, patching and small chips. The edges align between bays.
-    const pitch = 4.4;
-    for (let x = x0 + 0.27; x < x1; x += pitch) {
-      for (let z = z0 + 1.53; z < z1; z += pitch) {
-        g.fillStyle = pick(['#694c3705', '#7668580a', '#f6eee108', '#e8e0c813', '#f1efef0a']);
-        g.fillRect(x, z, pitch, pitch);
-        line(x, z, x + pitch, z, '#6e63575c', 0.022);
-        line(x, z + 0.037, x + pitch, z + 0.037, '#f5edd664', 0.02);
-        if (rand() < 0.16) {
-          let u = x + rand(0.27, 3.14),
-            v = z;
-          for (let n = 0; n < 11; n++) {
-            let nX = u + rand(-0.17, 0.12),
-              nZ = v + rand(0.05, 0.158);
-            line(u, v, nX, nZ, '#685f5370', rand(0.009, 0.028));
-            u = nX;
-            v = nZ;
-          }
-        }
-      }
-      line(x, z0, x, z1, '#5e51455a', 0.024);
-      line(x + 0.031, z0, x + 0.031, z1, '#fffdeb41', 0.021);
-    }
+    const line=paving(g,w,h);
     g.strokeStyle = '#fff9e1ba';
     g.lineWidth = 0.072;
     g.beginPath();
@@ -149,7 +157,7 @@ function concrete() {
   });
 }
 
-function oldGoal(k, x, z, a, mobile, glass) {
+function courtyardGoal(k, x, z, a, mobile, glass) {
   const { local, box, stick, pole, put, wall, mat, contact } = k;
   const mint = mobile ? 0x82cfa4 : 0x45925e,
     dark = 0x246847;
@@ -321,10 +329,11 @@ export function northCourts(k, plants) {
   k.modernCourt=false;
   k.setCourt=(on)=>{
     if(on===k.modernCourt)return;
-    if(on)coloured??=resurfacedCourt(worn,ext,hoops);
+    if(on)coloured??=resurfacedCourt(ext,paving);
     coating.map=coating.emissiveMap=on?coloured:worn;
     coating.emissiveIntensity=on?.215:.32;
     k.setLayer("cementPits",!on);
+    k.setLayer("paintedGoals",on);
     k.setLayer("mottoBank",on);
     k.modernCourt=on;
     for(const set of k.minDeskSwitches||[])set(on);
@@ -346,10 +355,29 @@ export function northCourts(k, plants) {
     color: 0x9bb9b3,
     depthWrite: false,
   });
-  for (let a of hoops) oldGoal(k, ...a, glass);
+  // Keep geometry and colliders together. The two practice baskets
+  // face one another along Z, unlike the old cross-court basket.
+  k.detailLayer('paintedGoals',()=>{
+    for (const [x,z,yaw] of paintedHoops) courtyardGoal(k,x,z,yaw,false,glass);
+    // The later view has trees outside the two short baselines, on the
+    // Yi side. Leave the court, the gallery and the stair approach open.
+    seededLayout(201608,()=>{
+      for (const [x,z,scale] of [[-5.23,-73.03,.94],[-5.92,-47.67,.9]]) {
+        const first=k.trees.length;
+        ground(x,z,1.55,1.55,0x78553e,LOW+.042,mat.granite);
+        for (const side of [-1,1]) {
+          box(x+side*.768,LOW+.098,z,.103,.153,1.616,0xc9be9f,mat.granite);
+          box(x,LOW+.098,z+side*.768,1.451,.153,.103,0xc9be9f,mat.granite);
+        }
+        plants.tree(x,z,scale,'green',LOW+.049,2);
+        k.trees[first].paintedCourt=true;
+      }
+    });
+  });
   // The old tree wells interrupt the continuous coloured playing surface.
   const firstPit=k.trees.length;
   k.detailLayer("cementPits",()=>{
+  for (const a of hoops) courtyardGoal(k,...a,glass);
   for (let [x, z, size, prop] of [
     [-21.049, -66.535, 1, true],
     [-4.937, -45.847, 0.843, false],

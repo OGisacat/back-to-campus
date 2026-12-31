@@ -6,7 +6,7 @@ import {
   WEST_BIKES as west,
   garageJoin as join,
   MIN_SECOND as two,
-  MIN_NORTH as north, MIN_PASSAGE as path, MIN_HALL as hall,
+  MIN_NORTH as north, MIN_WEST, MIN_PASSAGE as path, MIN_HALL as hall,
   MIN_ACCESS as ramp,
   MIN_TURN as turn,
 } from '../grounds/terrain.js';
@@ -23,18 +23,21 @@ const firstDoor = north.rooms + .863;
 // The two gallery centre lines meet once at the end of the wash trough.
 // One continuous right turn opens a clear view down the entire north row.
 const { westX, alongZ } = path;
-const elbow = [
+const bendToNorth = [
   [0,westX,hall.sideDoor,.025,.022],
-  [1.76,westX,-80.873,-.328,-.091],
-  [2.992,westX,-82.296,.022,-.102],
-  [4.184,westX,-83.898,.335,-.112],
-  [5.34,westX,-85.503,.474,-.043],
+  [1.76,westX,-79.97,-.328,-.091],
+  [2.992,westX,-81.13,.022,-.102],
+  [4.184,westX,-82.24,.335,-.112],
+  [5.34,westX,alongZ+.764,.474,-.043],
   [6.12,westX+.119,alongZ+.215,.889,.018],
   [6.915,westX+.967,alongZ,1.39,.046],
+];
+const elbow = [
+  ...bendToNorth,
   [8.774,-43.612,alongZ,1.558,.017],
-  [10.414,firstDoor-2.722,alongZ,1.553,.013],
-  [12.092,firstDoor-1.137,alongZ,1.494,.036],
-  [13.2,firstDoor-.213,alongZ,1.431,.018],
+  [10.414,-41.911,alongZ,1.553,.013],
+  [12.092,-40.324,alongZ,1.494,.036],
+  [13.2,-38.84,alongZ,1.431,.018],
 ];
 const throughElbow = (start,angle=0) =>
   elbow.map(([t,x,z,a,v])=>[start+t,x,z,angle+a,v]);
@@ -51,11 +54,13 @@ const keys = [
   [9.404, -1.023, -41.958, -0.027, -0.284],
   [10.755, -1.104, -44.712, -0.295, -0.22],
   [11.844, -2.741, -47.189, -0.872, -0.008],
-  [13.433, -7.574, -49.101, -1.016, 0.126],
+  [13.433, -7.574, -50.137, -1.016, 0.126],
   [16.02, -15.991, -53.449, -0.584, 0.283],
   [17.22, -18.362, -55.434, -0.5205, 0.334],
   [19.47, -22.296, -62.412, -0.366, 0.129],
-  [21.98, -24.405, -71.005, -0.232, 0.057],
+  // Pass west of the former tree pit, then east of the newer basket.
+  [20.78, -23.746, -66.85, -0.287, .089],
+  [21.98, -23.54, -71.005, -0.232, 0.057],
   [23.398, -24.76, -75.791, -0.233, -0.056],
   [24.62, g.motorX, g.door+2.815, -0.042, -0.159],
   [26.117, g.motorX, g.door, 0, -0.293],
@@ -102,7 +107,9 @@ const keys = [
   [86.114, c.downX+.308, hall.sideDoor+.12, -2.266, .103],
   [87.286, hall.left+.281, hall.sideDoor, -1.56, .149],
   [88.227, westX+.194, hall.sideDoor, -.884, .041],
-  ...throughElbow(88.8,2*Math.PI),
+  ...bendToNorth.map(([t,x,z,a,v])=>[88.8+t*1.442,x,z,2*Math.PI+a,v]),
+  [99.94,firstDoor-.604,alongZ,2*Math.PI+1.52,.01],
+  [101.52,firstDoor-.084,alongZ,2*Math.PI+.544,.07],
   [103,firstDoor,north.lip+.939,2*Math.PI+.047,.115],
   [104.09,firstDoor,north.lip-.942,2*Math.PI+.268,-.036],
   [minSeconds,firstDoor-.037,north.lip-2.219,2*Math.PI+.879,-.077],
@@ -186,7 +193,7 @@ function fromParking(motor=false) {
     [21.18, two.x, join.lobby, 3.96, 0.016],
     [21.64, two.x-1.274, join.lobby, 4.739, -0.031],
     [27.07, -22.305, join.lobby, 4.582, -0.052],
-    [31.511,-35.704,join.lobby,4.562,-.047],
+    [30.33,-35.704,join.lobby,4.562,-.047],
     ...elbow.slice().reverse().map(([t,x,z,a,v])=>[45.34-t,x,z,a+Math.PI,v]),
     [46.517,turn.x,turn.z+.617,3.121,-.061],
     [49.419,turn.x,-70.919,3.048,-.046],
@@ -245,7 +252,7 @@ const fromMotor={
     return viaCycle.phase(t-nextFlight);
   },
 };
-const wX=west.laneX,wZ=west.stairZ, insideX=-48.68+two.turn;
+const wX=west.laneX,wZ=west.stairZ, insideX=-48.68+MIN_WEST.turn;
 const westKeys=[
   [0,g.cycleX,g.stairZ,-1.57,-.067],[6.904,wX+1.754,g.stairZ,-1.673,-.034],
   [7.692,wX,g.stairZ+.06,-2.338,-.041],[8.184,wX,g.stairZ+1.412,-3.101,-.036],
@@ -325,8 +332,8 @@ export const accessWalk = {
 // west doors into the staff room opposite. All five teachers are here by day.
 const carX = hall.liftXs[1];
 const staffKeys = [
-  [0, carX, -81.48, Math.PI, -0.019],
-  [0.78, carX, -81.463, Math.PI, -0.032],
+  [0, carX, hall.back-1.1, Math.PI, -0.019],
+  [0.78, carX, hall.back-1.083, Math.PI, -0.032],
   [2.25, carX, -78.761, 3.149, -0.067],
   [4.21, -40.221, -75.481, 3.421, -0.072],
   [5.34, -40.791, -75.365, 4.051, -0.029],
@@ -466,7 +473,7 @@ export function minFloorWalk(requested, directory) {
   const f = Number.isInteger(requested) && requested>=2 && requested<=6 ? requested : 2;
   const rooms = Array.from({length:6}, (_,j)=>
     directory.byId.get((j<3?'mw-':'mn-')+(100*f+j+1)));
-  const x=turn.x+.486, z=alongZ+.427;
+  const x=turn.x+.486, z=alongZ+.13;
   const keys=[
     [0,x,-42.151,-.543,.018],
     [1.4,x,-43.367,-.715,.083],
@@ -481,9 +488,9 @@ export function minFloorWalk(requested, directory) {
   }
   keys.push([18.749,-47.016,-77.456,.881,.108],
     [19.534,westX,hall.sideDoor,1.292,.127],
-    ...throughElbow(20.57));
+    ...throughElbow(20.57).slice(0,8));
   for(let j=3;j<6;j++){
-    const t=35.061+(j-3)*4.553, sign=rooms[j].signCenter.x;
+    const t=31.925+(j-3)*4.553, sign=rooms[j].signCenter.x;
     keys.push([t,sign-2.71,z,.958,.17],
       [t+.893,sign-1.313,z,.777,.19],
       [t+2.31,sign+1.59,z,1.344,.064]);
@@ -505,11 +512,11 @@ export function minFloorWalk(requested, directory) {
       if(t<5.06)return [prefix+'西楼楼梯',prefix+'West stairs'];
       if(t>18.46 && t<20.4)return [prefix+'外廊转角',prefix+'Gallery corner'];
       if(t>=20.4 && t<24.65)return [prefix+'书架与洗手台',prefix+'Book corner and washbasin'];
-      if(t>=24.65 && t<33.05)return [prefix+'右转，直走到北楼',prefix+'Right into the north gallery'];
+      if(t>=24.65 && t<30.35)return [prefix+'右转，直走到北楼',prefix+'Right into the north gallery'];
       if(t>52.39)return [prefix+'北楼 · 短廊',prefix+'North · Passage'];
       if(t>49.27)return [prefix+'北楼卫生间',prefix+'North · Restrooms'];
       if(t>46.968)return [prefix+'北楼 · 2 号楼梯',prefix+'North · Stair 2'];
-      const j=t<18.5 ? (t<9.585?0:t<14.05?1:2) : (t<37.681?3:t<42.223?4:5);
+      const j=t<18.5 ? (t<9.585?0:t<14.05?1:2) : (t<34.545?3:t<39.087?4:5);
       const r=rooms[j];
       return [prefix+r.block.wing+' · '+r.label,
         prefix+(j<3?'West':'North')+(r.code?' · Class '+r.code%100:' · Study room')];

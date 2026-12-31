@@ -24,11 +24,12 @@ async function test() {
       import {MIN_SIDE_ROOM as sideRoom,MIN_LINK as straight,YI_NORTH as yi} from '../../src/grounds/terrain.js';
       import {minPose,minSeconds,linkWalks,minFloorWalk} from '../../src/walks/min-walk.js';
       import {faceOfBend} from '../../src/grounds/motto-bank.js';
+      import {paintedHoops,hardCourt} from '../../src/grounds/court-finish.js';
       import {corner as g, stepFree as access} from '../../src/min/corner-stair.js';
       import {world} from '../../src/engine/world.js';
       import {signCopy,facingClass} from '../../src/rooms/class-sign.js';
       import {movement} from '../../src/engine/move.js';
-      import {level, MIN_HALL as lobby, MIN_ATRIUM as bay, MIN_NORTH as northWing, MIN_PASSAGE as pass, WEST_BIKES as west, GARAGE as garage, garageJoin as join, MIN_SECOND as east, westCycleAisle, westMotorAisle, WEST_MOUTH as wm, MIN_RISE, MIN_STAFF, MIN_ROOM} from '../../src/grounds/terrain.js';
+      import {level, MIN_HALL as lobby, MIN_ATRIUM as bay, MIN_NORTH as northWing, MIN_PASSAGE as pass, WEST_BIKES as west, GARAGE as garage, garageJoin as join, MIN_SECOND as east, westCycleAisle, westMotorAisle, WEST_MOUTH as wm, MIN_RISE, MIN_STAFF, MIN_WEST, MIN_ROOM} from '../../src/grounds/terrain.js';
       import {inCabin, nearestCar, liftLanding, minFloor, liftPose} from '../../src/min/min-lift.js';
       import {intervalPose,intervalSeconds} from '../../src/walks/interval-walk.js';
       import {northPose,northSeconds} from '../../src/walks/north-walk.js';
@@ -210,8 +211,10 @@ async function test() {
             aim(a.door,a.front-.739);
             stage.utility.update(m.p,0);
             check(!!m.limits(a.door,a.front,northY+1.69),'white-door-open',i,a.door);
-            aim(a.door,a.front+1.427);
-            check(near(a.door,a.front+1.427,northY) && where(k,m.p)?.name.endsWith('走廊小间'),
+            const insideStore=a.back-.475;
+            check(insideStore>a.front+.8,'room-clearance',i,insideStore-a.front);
+            aim(a.door,insideStore);
+            check(near(a.door,insideStore,northY) && where(k,m.p)?.name.endsWith('走廊小间'),
               'white-door-inside',i,[m.p.x,m.p.z]);
             check(!m.limits(a.door,a.back,northY+1.69),'separate-lift-core',i,a.back);
             stage.utility.update(m.p,0);
@@ -236,6 +239,19 @@ async function test() {
               'two-staff-rooms',i,offices.length);
             check(north.length===3 && north.every(r=>Math.abs(r.z+r.d/2-northWing.lip)<.001 &&
               r.z+r.d/2<pass.alongZ-1.45 && r.z-r.d/2>=northWing.rear-.001),'continuous-north-classrooms',i,north.length);
+            // From the court: both doors behind the tower, one in and
+            // one out, then both outside. Check the full jamb, not a label.
+            for (const [j,room] of north.entries()) {
+              const rear=room.x-room.aisleX, front=room.x+room.aisleX, edge=bay.right;
+              const sides=[rear+.69<edge,front+.69<edge,rear-.69>edge,front-.69>edge];
+              check(j===0 ? sides[0]&&sides[1] :
+                    j===1 ? sides[0]&&sides[3]&&edge-rear<1.45 : sides[2]&&sides[3],
+                'six-door-setout',room.id,[rear,front,edge]);
+            }
+            const stairDoors=k.doors.filter(leaf=>leaf.id?.startsWith('mn-stair2-'+i+'-'));
+            check(stairDoors.length===2 && stairDoors.every(d=>Math.abs(d.center.z-northWing.lip)<.001),
+              'flush-stair-two',i,northWing.lip);
+            check(Math.abs(northWing.front-garage.door)<.001,'flush-arcade',i,northWing.front);
             const y=minFloor(i+1);
             for(const x of [-43.51,-40.11,-36.32])for(const z of [g.upperLandingZ,-76.79,-74.25,bay.front-1.16]){
               const loc=where(k,{x,z,y:y+1.69});
@@ -584,6 +600,32 @@ async function test() {
         }
         for(const modern of [false,true]){
           k.setCourt(modern);
+          // Check the physical bases and their absence on the other date,
+          // including the old sideways basket east of the central path.
+          const bases=[[-30.14,-68.996],[-30.14,-41.97],[-12.78,-71.98],[-4.53,-51.66]];
+          for(const [x,z] of bases) {
+            // At the southern baseline the lane wall also touches the pole.
+            // Probe the actual object to distinguish its two collision states.
+            const stand=k.layers.get('cementPits').walls.find(w=>Math.hypot(w.x-x,w.z-z)<.01);
+            check(stand?.disabled===modern && (modern || !m.limits(x,z,.43)),'concrete-goals',x,[z,modern]);
+          }
+          for(const [x,z,yaw] of paintedHoops)
+            check(!!m.limits(x,z-1.85*Math.cos(yaw),.43)!==modern,'new-goals',x,[z,modern]);
+          check(paintedHoops.length===4 && hardCourt.fullX<-23 && hardCourt.fullX>-26 &&
+            paintedHoops[2][0]===paintedHoops[3][0] && paintedHoops[2][1]<paintedHoops[3][1] &&
+            paintedHoops[2][2]===0 && paintedHoops[3][2]===Math.PI &&
+            hardCourt.practiceSouth-hardCourt.north > 2*(1.575+hardCourt.radius),'satellite-courts',modern,paintedHoops);
+          if (modern) {
+            for(const [name,route] of Object.entries({min:{pose:minPose,end:minSeconds},
+              north:{pose:northPose,end:northSeconds},recess:{pose:intervalPose,end:intervalSeconds}})){
+              for(let j=0;j<=route.end*40;j++){
+                const [x,z,,,lift]=route.pose(j/40);
+                if(x< -44||x>2||z< -77||z> -41)continue;
+                const y=level(x,z)+lift, lim=m.limits(x,z,1.69+y);
+                check(lim&&Math.abs(lim.min-1.69-y)<.09,'modern-'+name,j/40,[x,z,y]);
+              }
+            }
+          }
           walkRoute('ramp-to-door-'+modern,...onRamp,...onRamp.slice(0,-1).reverse());
           // The new rail must leave the bicycle bay and the hoop approach clear.
           walkRoute('past-hoop-'+modern,[-31.32,-66.97,-1.26],[-31.32,-73.65],[-29.85,-73.65]);
@@ -598,17 +640,17 @@ async function test() {
         const carZ=lobby.back-1.18, carX=lobby.liftXs[1], doorZ=lobby.sideDoor;
         check(Math.abs(bay.front+71.04)<.001 && Math.abs(bay.front-bay.back-6.16)<.01,
           'upper-glass-line','preserve both complete window inlays',bay.front);
-        check(Math.abs(g.upperFront-g.front-.9)<.01 && g.upperFront<lobby.sideDoor-lobby.openingWest/2,
-          'upper-stair-edge','shorten only the bare side at the stairs',g.upperFront);
+        check(Math.abs(g.upperFront+79.48)<.01 && g.upperFront<lobby.sideDoor-lobby.openingWest/2,
+          'upper-stair-edge','retain the upper landing and window inlays',g.upperFront);
         check(Math.abs(northWing.hall-3.18)<.01 && Math.abs(northWing.front-northWing.lip-3.18)<.01,
           'north-gallery-width','one corridor',northWing.hall);
         check(Math.abs(garage.door+82.42)<.01 && Math.abs(garage.door-garage.lip-8.14)<.01,
           'north-ramp-unchanged','both decks',garage.door);
         const hallDepth=lobby.entrance-lobby.back;
-        check(Math.abs(hallDepth-6.766)<.01,'hall-depth','from glass doors',hallDepth);
+        check(Math.abs(hallDepth-5.866)<.01,'hall-depth','from glass doors',hallDepth);
         check(lobby.liftXs.length===2 && carX-lobby.liftXs[0]>lobby.liftWidth,
           'lift-bank','two distinct shafts',lobby.liftXs);
-        check(Math.abs(g.right-g.left-4.83)<.002 && Math.abs(g.front-g.endZ-3.36)<.002,
+        check(Math.abs(g.right-g.left-4.83)<.002 && Math.abs(g.front-g.endZ-2.56)<.002 && g.back-northWing.lip>2.30,
           'stair-one-width','both flights restored',[g.left,g.right]);
         check(lobby.liftXs[0]>g.right+1 && lobby.right-carX<1.4 && carX+lobby.liftWidth/2<lobby.right,
           'right-side-lifts','by side window',lobby.liftXs);
@@ -680,7 +722,7 @@ async function test() {
         const eastPath=[[join.laneX,garage.stairZ],[join.laneX,join.lobby],[east.x,join.lobby],
           [east.x,east.lip+east.turn],[east.x-east.width/4,east.lip+east.turn]];
         const westPath=[[west.laneX,garage.stairZ],[west.laneX,west.turnZ],[x3,west.turnZ],
-          [x3,z3],[door3-east.front+east.turn,z3],[door3-east.front+east.turn,z3+east.width/4]];
+          [x3,z3],[door3-MIN_WEST.front+MIN_WEST.turn,z3],[door3-MIN_WEST.front+MIN_WEST.turn,z3+east.width/4]];
         for(const [name,path,st] of [['west',westPath,westEnd.stairs[0]],['north',eastPath,minBlock.stairs.find(s=>s.number===2)]]){
           const path2=path.map(([x,z])=>[x,z,garage.upper]);
           const climb=st.paths[0].slice(1).map(q=>[q.x,q.z,q.y]);

@@ -566,10 +566,11 @@ async function start() {
       // approach. Keep the user's own bearing and leave the steps clear.
       clearObstacle(-3.08,63.64);
     }
-    if(!newer && ready && !classroom && move.p.z<0 && !move.limits(move.p.x,move.p.z,move.p.y)){
-      const {x,z}=move.p;
-      const next=x < -11 ? [-21.05,z>-66.535?-63.97:-69.01] : [-7.32,-45.85];
-      clearObstacle(...next);
+    // An era change can bring back a tree well or put a new goalpost
+    // under the visitor. Resolve just the overlap, keeping their bearing.
+    if (ready && !classroom && move.p.z > -77 && move.p.z < -41 &&
+        move.p.x > -45 && move.p.x < 2 && !move.limits(move.p.x,move.p.z,move.p.y)) {
+      clearObstacle(move.p.x,move.p.z);
     }
     surfaceBtn.setAttribute('aria-pressed',String(newer));
     surfaceBtn.title=newer?'切回水泥院和敏苑四列八排':'看校训斜墙、红绿球场和敏苑五列六排';

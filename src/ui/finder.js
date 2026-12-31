@@ -246,7 +246,7 @@ export function finder({ kit, move, jump, lang, notify, initialClass, walkFloor,
       }
       const turn=button(el,tr('转角','Turn'),()=>visitCorner(f));
       part(turn,2,1,1,2);
-      marker(tr('书架 · 洗手台 →','Books · Taps →'),3,1,3);
+      turn.title=tr('书架和洗手台旁的转角','Turn by the shelves and washbasin');
       stair(1,3,2);
       for (const car of [1,2]) {
         const lift=button(el,tr(car===1?'左梯':'右梯',car===1?'L':'R'),()=>visitLift(f,car));
@@ -255,7 +255,9 @@ export function finder({ kit, move, jump, lang, notify, initialClass, walkFloor,
         lift.setAttribute('aria-label',tr(car===1?'左侧电梯':'右侧电梯',car===1?'Left lift':'Right lift'));
         part(lift,3+car,2);
       }
-      for(let i=4;i<=6;i++)room('mn',i,i+2,1);
+      // Two cells per room. The first spans the stair and lift bay,
+      // the middle one straddles the corner, the last is fully exposed.
+      for(let i=4;i<=6;i++)room('mn',i,3+2*(i-4),1,2);
       stair(2,9,1);
       marker(tr('常开','Door'),2,3,1);
       const foyer=button(el,tr('电梯厅','Lobby'),()=>visitHall(f));

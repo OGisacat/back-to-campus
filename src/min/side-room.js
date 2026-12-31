@@ -26,16 +26,16 @@ export function sideRoom(k, floor, cap) {
   box(lampX,cap-.327,(front+back)/2,1.082,.11,.287,0xd4cbbb,mat.base,false);
   box(lampX,cap-.389,(front+back)/2,.977,.026,.232,0xfffbe9,mat.base,false);
   // Storage is on the far and left walls. Leave a clear inward swing.
-  const rack=left+.499, mid=(front+back)/2;
-  wall(rack,mid,.593,1.85,floor,floor+2.01).pad=.16;
-  for(const u of [-1,1])for(const z of [mid-.876,mid+.876])
+  const rack=left+.499, mid=(front+back)/2, run=back-front-.25;
+  wall(rack,mid,.593,run,floor,floor+2.01).pad=.16;
+  for(const u of [-1,1])for(const z of [mid-run/2+.036,mid+run/2-.036])
     box(rack+.25*u,floor+1,z,.043,1.99,.051,0x627372,mat.base,false);
   for(let i=0;i<5;i++) {
     const y=floor+.115+.45*i;
-    box(rack,y,mid,.584,.049,1.84,0xbbc7c0,mat.base,false);
-    for(let j=0;j<3;j++){
+    box(rack,y,mid,.584,.049,run,0xbbc7c0,mat.base,false);
+    for(let j=0;j<2;j++){
       if (i+j===3 || i===4) continue;
-      const z=mid+(j-1)*.544;
+      const z=mid+(j-.5)*.54;
       const c=[0xdac496,0xa0b3b6,0xc2a77c][(i+j)%3];
       box(rack,y+.157,z,.443,.265,.45,c,mat.base,false);
       box(rack+.224,y+.173,z,.01,.074,.183,0xfbf5df,mat.base,false);

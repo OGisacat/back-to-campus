@@ -670,12 +670,13 @@ export function teachers(parent, kit, material, shade) {
   const room = kit.rooms.find((r) => mainStaff(r) && r.floor===3);
   if (!room) return () => {};
   const scale = room.width / 8.4;
+  const standingZ = room.width * .369;
   const seatX = (desk.pair - desk.offset - desk.chair) * scale + 0.09;
   // The office now faces east. Keep the seated poses tied to the
   // workstations; leave both doorways and the central walk clear.
   const poses = [
-    ['suit', room.x - .792, room.y + .033, room.z + 2.853, 2.326, .91],
-    ['red', room.x + 1.101, room.y + .033, room.z + 2.825, 2.235, .84],
+    ['suit', room.x - .792, room.y + .033, room.z + standingZ, 2.326, .91],
+    ['red', room.x + 1.101, room.y + .033, room.z + standingZ - .028, 2.235, .84],
     ['cream', room.x - 3.108, room.y + .033, room.z + .372, 1.728, .811],
     ['grey', room.x - desk.row, room.y + .004, room.z - seatX, PI, .601],
     ['black', room.x + desk.row, room.y + .004, room.z + seatX, 0, .601],

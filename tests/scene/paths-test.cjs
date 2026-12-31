@@ -32,7 +32,7 @@ async function paths() {
    import {clothMap} from '../../src/people/tailoring.js';
    import {movement} from '../../src/engine/move.js';
    import {spots} from '../../src/ui/spots.js';
-   import {level,onBridge,BRIDGES,GARAGE as area,parkingPart,WEST_BIKES as westBike,garageJoin,MIN_FIRST,MIN_SECOND as two,MIN_NORTH,minDeck} from '../../src/grounds/terrain.js';
+   import {level,onBridge,BRIDGES,GARAGE as area,parkingPart,WEST_BIKES as westBike,garageJoin,MIN_FIRST,MIN_SECOND as two,MIN_WEST,MIN_NORTH,minDeck} from '../../src/grounds/terrain.js';
    window.run=async()=>{
     const st=await world(document.querySelector('canvas'));
     const m=movement(st.kit.walls,()=>true,()=>{});
@@ -315,7 +315,7 @@ async function paths() {
       if(id==='mw')route('west-cycle-deck',access);
       const stair=st.kit.blocks.find(b=>b.key===id).stairs.find(s=>s.number===n);
       const legs=stair.paths[0];
-      const start=id==='mw'?[westBike.doorX-two.front+two.turn,westBike.stairZ]:[two.x,two.lip+two.turn];
+      const start=id==='mw'?[westBike.doorX-MIN_WEST.front+MIN_WEST.turn,westBike.stairZ]:[two.x,two.lip+two.turn];
       route(name+'-inside',[start]);
       for(const dir of [1,-1]){
         for(const [i,q]of(dir===1?legs:[...legs].reverse()).entries()){

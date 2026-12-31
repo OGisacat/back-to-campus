@@ -382,7 +382,7 @@ export function glazedStair(k) {
     z: (c.back + c.front) / 2,
     w: c.right - c.left,
     d: c.front - c.back,
-    // The ground flight and the upper flights meet different landings.
+    // Upper landings share the same leading edge as the entrance flight.
     upper: { number: 1, x: c.splitX, z: (c.back+c.upperFront)/2, w: c.right-c.left, d: c.upperFront-c.back },
     run: c.front - c.endZ,
     landingOffset: c.landingZ - c.front,
@@ -755,7 +755,7 @@ export function glazedStair(k) {
     // Keep the padded collision volume below the inclined walking plane
     // across the full thickness of the wall and its contact margin.
     const returnRun = c.upperFront - c.endZ;
-    const underside = firstTop - (inset + c.upperFront - c.front) *
+    const underside = firstTop - (inset + .13 + .26 + c.upperFront - c.front) *
       (firstTop - hall.floor) / (2 * returnRun) - 0.214;
     partition(c.left, c.splitX, c.front - inset - 0.13, c.front - inset,
       hall.floor, underside, ivory);
@@ -768,11 +768,6 @@ export function glazedStair(k) {
       mat.granite, [angle, 0, 0], false);
     k.railing(c.splitX, (c.front + c.endZ) / 2, 0.071, c.front - c.endZ - 0.008,
       hall.floor, top + 1.06).pad = 0.125;
-    // Extend the centre guard and right cheek to the new nosing only
-    // above the entrance. Keep the first floor clear underneath.
-    const extra = c.upperFront - c.front;
-    k.railing(c.splitX, c.front+extra/2, .071, extra, firstTop-.64, top+1.06).pad=.125;
-    partition(c.right,c.right+.135,c.front,c.upperFront,firstTop-.24,roof,ivory);
     for (let i = 0; i < b.floors; i++) {
       const front = i ? c.upperFront : c.front;
       const base = i ? i * step + rise : 0;

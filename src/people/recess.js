@@ -1,3 +1,4 @@
+import { hardCourt } from '../grounds/court-finish.js';
 import { SOUTH, GATE, gateHeight, apronTop, upperTread, upperRise, isLowerStep } from "../grounds/south-grade.mjs";
 import { stairPose, stairRoute, treadFoot } from '../engine/stair-gait.js';
 import { cutMaterial } from './tailoring.js';
@@ -132,6 +133,7 @@ export function routesAtSchool(kit) {
   // Stay on the shaded lane below the continuous field wall.
   walk(-54.34, -38.473, -25.205, -38.473, 3.93, 2, 0.958, false, false, 1.034);
   add(-30.336, -62.584, -2.997, 'dribble', -1, false, 1.019);
+  a[a.length-1].resurfaced = { x: hardCourt.fullX-.196, z: hardCourt.north+6.01 };
   // Walk along the covered entrance, two people at the ping-pong table and
   // a group on the paved strip with a view of the main playing field.
   pair(6.337, 34.39, 0.814, 1.064);
@@ -214,9 +216,10 @@ export function routesAtSchool(kit) {
   });
   return a;
 }
-export function atTime(a, t) {
+export function atTime(a, t, modernCourt = false) {
   if (a.stairs) return stairPose(a, t);
-  const { x, z, yaw, bridge } = a;
+  const { yaw, bridge } = a;
+  const { x, z } = modernCourt && a.resurfaced ? a.resurfaced : a;
   if (!a.length) return { x, z, yaw, amp: 0, stride: 0, cycle: 0, y: height(x, z, bridge) };
   const duration = a.length / a.speed,
     rest = 1.24,
@@ -360,7 +363,7 @@ export function recess(scene, kit) {
     updateTeachers(visitor, t, frustum);
     let changed = false, inFrame = 0;
     for (const actor of cast) {
-      const current = atTime(actor, t);
+      const current = atTime(actor, t, kit.modernCourt);
       actorBounds.center.set(current.x, current.y + 0.81, current.z);
       actorBounds.radius = actor.type === 'volley' ? 15.1 : 4.25;
       const inView =
