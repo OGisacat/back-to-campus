@@ -8,8 +8,8 @@ import { level, MIN_WEST, MIN_NORTH } from '../grounds/terrain.js';
 export const serviceRuns = {
   cn: { a: 3.93, b: 11.23, men: 1, utility: 1.37 },
   cs: { a: -11.23, b: -3.93, men: -1, utility: 1.37 },
-  // The end bay next to stair 2 replaces the former illustrative x05
-  // classroom. The exact internal partitions are not on a published plan.
+  // On Min's north wing both entrances are east of stair 2. The
+  // vestibules follow alumni recollections, not the Cheng floor plan.
   mn: { a: MIN_NORTH.wc0 + 30, b: MIN_NORTH.wc1 + 30, men: 1 },
   mw: { a: MIN_WEST.wc0, b: MIN_WEST.wc1, men: 1 },
   yn: { a: 4.544, b: 10.432, men: 1 },
@@ -76,7 +76,7 @@ export function washroomBuilder(k) {
       const min = b.key === 'mn';
       // Approach from the end of the gallery. A head-on shot of the
       // midpoint would fill a portrait display with the utility closet.
-      const side = b.key === 'cs' ? -1 : 1;
+      const side = b.key === 'cs' || min ? -1 : 1;
       const doorShift = Math.max(.161, 1.797 - slot / 2);
       const approach = b.step < 4 ? 1.936 : 2.476;
       const offset = min ? .18 : -.26;
@@ -127,8 +127,8 @@ export function washroomBuilder(k) {
           const dx = center + s * doorShift;
           const compact = depth < 7;
           const viewU = b.rise ? 1.797 : compact ? 1.78 : male ? .54 : slot - .815;
-          const viewT = b.rise ? 2.462 : compact ? 1.29 : male ? 3.28 : 5.19;
-          const viewTurn = b.rise ? (male ? .623 : -.354) : compact ? (male ? .068 : -.225) : male ? Math.atan2(slot - .91, 1.25) : -.659;
+          const viewT = b.rise ? 3.173 : compact ? 1.29 : male ? 3.28 : 5.19;
+          const viewTurn = b.rise ? (male ? .35 : -.594) : compact ? (male ? .068 : -.225) : male ? Math.atan2(slot - .91, 1.25) : -.659;
           const data = {
             ...footprint(center, -depth / 2, slot, depth),
             male,
@@ -164,7 +164,31 @@ export function washroomBuilder(k) {
           box(outer, 1.888, -depth / 2, 0.062, 0.069, depth - 0.149, tone, mat.base, false);
           buildCubicles(k, { ...data, facility: data, cap, floorLift }, s, center, slot, depth);
           const basin = outer - s * (compact ? .228 : .274);
-          const length = compact ? 1.31 : 2.211, z0 = compact ? -1.27 : -2.04;
+          // In both Min wings, the sinks have their own anteroom.
+          // Leave a clear opening in line with the existing cubicle aisle.
+          if (b.rise) {
+            const edge=center-s*slot/2;
+            const opening=1.112, near=1.323, cut=near+opening;
+            const atT=-2.69, head=2.264;
+            for(const [a,b] of [[0,near],[cut,slot]]) {
+              const u=edge+s*(a+b)/2;
+              const septum=wall(u,atT,b-a,.115,0,cap);
+              septum.pad=.135;
+              box(u,cap/2,atT,b-a,cap,.112,0xe9e7db,mat.tile,false);
+              box(u,.69,atT,b-a,1.38,.137,0xc2d4cc,mat.tile,false);
+              box(u,1.395,atT,b-a,.045,.146,tone,mat.base,false);
+              box(u,.074,atT,b-a,.148,.154,0x827e74,mat.granite,false);
+            }
+            const cross=edge+s*(near+opening/2);
+            wall(cross,atT,opening,.118,head,cap).pad=.06;
+            box(cross,(cap+head)/2,atT,opening,cap-head,.118,0xece7da,mat.base,false);
+            box(cross,head,atT,opening+.063,.059,.159,0xaea697,mat.granite,false);
+            for (const u of [near,cut]) box(edge+s*u,head/2,atT,.044,head,.157,0xc3b89e,mat.granite,false);
+            box(cross,.016,atT,opening,.018,.176,0xb9ada0,mat.granite,false);
+            box(center,cap-.147,-1.34,.68,.07,.179,0xfff9dd,light,false);
+          }
+          const length = b.rise ? 2.054 : compact ? 1.31 : 2.211;
+          const z0 = b.rise ? -1.378 : compact ? -1.27 : -2.04;
           box(basin, 0.828, z0, compact ? .491 : .597, 0.182, length, 0xf3f2e7, mat.tile, false);
           box(basin, 0.916, z0, compact ? .365 : .439, 0.024, length - 0.112, 0xadbfb8, mat.base, false);
           box(outer - s * 0.061, 1.447, z0, 0.057, 0.75, length - 0.166, 0xa5c2c2, mat.glass, false);

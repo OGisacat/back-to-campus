@@ -1,4 +1,7 @@
 const icons = {
+  undo: '<path d="M4 11a8 8 0 1 1 2 7m-2-7V5m0 6h6"/>',
+  shuffle: '<path d="M3 5h3c5 0 7 14 12 14h3m-4-4 4 4-4 3M3 19h3c2 0 3-2 4-4m4-7c1-2 2-3 4-3h3m-4-3 4 3-4 4"/>',
+  face: '<path d="M6 4C9 2 15 2 18 4s3 5 2 10q-1 6-8 8-7-2-8-8C3 9 3 6 6 4ZM4 10q5 0 8-5 1 4 8 5"/><path d="M9 12v1m6-1v1m-5 3q2 2 4 0"/>',
   copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/>',
   postcard: '<rect x="3" y="4" width="18" height="16" rx="2.4"/><path d="m4 17 4.5-5 3 3L15 11l5.5 6M8 8h.2" stroke-linecap="round"/><circle cx="8" cy="8" r="1"/>',
   cubicle: '<path d="M3 21h18M5 21V4h14v17M5 4l9-2v20l-9-1"/><circle cx="11" cy="12" r=".9"/>',

@@ -57,7 +57,10 @@ const { schoolBase, schoolPath, thumbnailName } = require('../src/shared/school-
 const schoolDir = path.join('dist', schoolPath.slice(1));
 fs.mkdirSync(schoolDir, { recursive: true });
 for (const folder of ['dist', schoolDir]) {
-  fs.copyFileSync('assets/cards/campus-thumb.jpg', path.join(folder, thumbnailName('campus')));
+  // Legacy messages keep their square image after a change of the gate.
+  for (const name of ['campus-steps.jpg',thumbnailName('campus')])
+    fs.copyFileSync('assets/cards/campus-thumb.jpg', path.join(folder, name));
+  fs.copyFileSync('assets/cards/favicon.ico',path.join(folder,'favicon.ico'));
   fs.copyFileSync('assets/cards/apple-touch-icon.png', path.join(folder, 'apple-touch-icon.png'));
 }
 const assetDir = path.join(schoolDir, 'assets');

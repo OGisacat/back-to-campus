@@ -530,7 +530,7 @@ function treeBeds(k) {
           false,
         );
     }
-    wall(
+    k.railing(
       (x0 + x1) / 2,
       (z0 + z1) / 2,
       // Include the wider foot of the end post at the stair return.

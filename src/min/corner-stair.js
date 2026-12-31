@@ -65,7 +65,7 @@ function accessibleEntry(k) {
           false
         );
       }
-      wall(span / 2, 0, span, 0.068, Math.min(0, dy) - 1.14, Math.max(0, dy) + 1.055).pad = 0.155;
+      k.railing(span / 2, 0, span, 0.068, Math.min(0, dy) - 1.14, Math.max(0, dy) + 1.055).pad = 0.155;
     });
   }
   function pad(x0, x1, z0, z1, y) {
@@ -562,7 +562,7 @@ export function glazedStair(k) {
         cx = (x + bay) / 2;
       box(cx, c.porchY / 2, c.porch + 0.063, dx, c.porchY, 0.147, 0xbca482, mat.granite);
       wall(cx, c.porch, dx, 0.153, 0, c.porchY + 0.016).pad = 0.047;
-      wall(x, (c.foot + c.porch) / 2, 0.134, c.porch - c.foot, 0, c.porchY + 1.065);
+      k.railing(x, (c.foot + c.porch) / 2, 0.134, c.porch - c.foot, 0, c.porchY + 1.065, c.porchY);
       box(
         x,
         c.porchY / 2 - 0.003,
@@ -766,12 +766,12 @@ export function glazedStair(k) {
     put('box', c.splitX - 0.015, hall.floor + (firstTop - hall.floor) / 4 - .089,
       (c.front + c.endZ) / 2, .144, .243, item.run / Math.cos(angle), 0xdccfbb,
       mat.granite, [angle, 0, 0], false);
-    wall(c.splitX, (c.front + c.endZ) / 2, 0.071, c.front - c.endZ - 0.008,
+    k.railing(c.splitX, (c.front + c.endZ) / 2, 0.071, c.front - c.endZ - 0.008,
       hall.floor, top + 1.06).pad = 0.125;
     // Extend the centre guard and right cheek to the new nosing only
     // above the entrance. Keep the first floor clear underneath.
     const extra = c.upperFront - c.front;
-    wall(c.splitX, c.front+extra/2, .071, extra, firstTop-.64, top+1.06).pad=.125;
+    k.railing(c.splitX, c.front+extra/2, .071, extra, firstTop-.64, top+1.06).pad=.125;
     partition(c.right,c.right+.135,c.front,c.upperFront,firstTop-.24,roof,ivory);
     for (let i = 0; i < b.floors; i++) {
       const front = i ? c.upperFront : c.front;
@@ -818,7 +818,7 @@ export function glazedStair(k) {
         // Close the unused uphill opening at the roof while keeping the
         // left flight and the full corridor clear for the descent.
         banister(c.splitX, base, front, c.right, base, front, 12);
-        wall(c.upX, front, lane, 0.086, base - 0.09, base + 1.134).pad = 0.119;
+        k.railing(c.upX, front, lane, 0.086, base - 0.09, base + 1.134).pad = 0.119;
         banister(c.splitX, base, front, c.splitX, base, c.endZ, 13);
         fixture(c.splitX, cap - 0.535, (front + c.endZ) / 2, 1.413);
         break;

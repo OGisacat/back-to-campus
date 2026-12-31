@@ -390,7 +390,7 @@ export function buildings(k) {
     for (const h of [0.96, 0.81, 0.177, 0.091])
       box(x, at + h, end - depth / 2, 0.047, h === 0.96 ? 0.072 : 0.038, depth, steel);
     for (let j = 0; j < 18; j++) box(x, at + 0.46, 88.42 + j * depth / 18, 0.035, 0.98, 0.03, steel);
-    wall(x, end - depth / 2, 0.31, depth, -1.1, at + 0.96);
+    k.railing(x, end - depth / 2, 0.31, depth, -1.1, at + 0.96, at);
     box(side * 7.94, 0.929, 74.26, 0.45, 2, 2.06, 0xe1dac8);
     wall(side * 8, 74.4, 0.45, 2.06, 0, 2.02);
   }

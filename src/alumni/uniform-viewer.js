@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { cutMaterial } from '../people/tailoring.js';
-import { makeUniformParts, portraitParts } from '../people/uniform.js';
+import { makeUniformParts, portraitParts, dressPortrait } from '../people/uniform.js';
 import { flatJacket } from '../people/uniform-pattern.js';
 
 // Read-only, on-demand 3D turntable. No additional RAF runs while walking.
@@ -12,15 +12,27 @@ export function uniformViewer(canvas) {
   const g = canvas.getContext('2d');
   const flat = {
     spin: false,
-    show(code, girl = false, face = {}, editing = false) {
+    show(code, girl = false, face = {}, editing = false, photo = false) {
       g.clearRect(0, 0, canvas.width, canvas.height);
       // A local, neutral portrait keeps the selection visible if WebGL
       // is unavailable. The same shape is used for all four jackets.
       g.save();
       if (editing) {
-        g.translate(400, 348);
-        g.scale(2.37, 2.37);
+        g.translate(400, 317);
+        g.scale(2.1, 2.1);
         g.translate(-400, -129);
+      } else if (!photo) {
+        g.translate(400, 34);
+        g.scale(.604, .604);
+        g.translate(-400, 0);
+        for (const side of [-1,1]) {
+          g.save();
+          g.translate(400+side*73,639);g.rotate(-side*.074);
+          g.fillStyle='#1e252c';g.fillRect(-67,0,134,424);
+          g.fillStyle=code==='black'?'#161d29':'#fffdf6';
+          g.beginPath();g.ellipse(side*12,434,86,36,0,0,2*Math.PI);g.fill();
+          g.restore();
+        }
       }
       const hair = '#2c2629',
         skin = ['#efc3a2', '#daa57f', '#bc8763', '#955e46'][face.tone] || '#e5b393';
@@ -88,7 +100,7 @@ export function uniformViewer(canvas) {
       return portrait;
     };
   }
-  flat.portrait = cachedPortrait((code, girl, face) => flat.show(code, girl, face));
+  flat.portrait = cachedPortrait((code, girl, face) => flat.show(code, girl, face,false,true));
   if (!context) return flat;
   try {
     renderer = new T.WebGLRenderer({
@@ -121,16 +133,16 @@ export function uniformViewer(canvas) {
     fabric = cutMaterial(null);
   const render = (photo = false) => {
     if (context.isContextLost()) return;
-    const half = photo ? 0.475 : editingFace ? 0.206 : close ? 0.552 : 0.954,
+    const half = photo ? 0.475 : editingFace ? 0.267 : 0.924,
       hw = (half * canvas.width) / canvas.height;
     Object.assign(camera, { top: half, bottom: -half, left: -hw, right: hw });
-    const focus = photo ? 1.235 : editingFace ? 1.496 : close ? 1.154 : 0.82;
+    const focus = photo ? 1.235 : editingFace ? 1.437 : 0.82;
     camera.position.set(0, focus + 0.21, 4.8);
     camera.lookAt(0, focus, 0);
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
     g.clearRect(0, 0, canvas.width, canvas.height);
-    if (!photo && !close && !editingFace) {
+    if (!photo && !editingFace) {
       g.save();
       g.translate(400, 709);
       g.scale(1, 0.14);
@@ -143,10 +155,7 @@ export function uniformViewer(canvas) {
     }
     g.drawImage(helper, 0, 0);
   };
-  let close = true,
-    editingFace = false,
-    faceKey = '',
-    savedAngle = 0;
+  let editingFace = false, faceKey = '', poseKey = '';
   function put(part, x, y, z, rx = 0, ry = 0, rz = 0) {
     const geo = geometry[part];
     const mesh = new T.Mesh(geo, geo.userData.tailored ? fabric : base);
@@ -157,13 +166,9 @@ export function uniformViewer(canvas) {
   }
   model.rotation.y = 0.244;
   const show = (code, girl = false, profile = null, editing = false, photo = false) => {
-    if (editing && !editingFace) {
-      savedAngle = model.rotation.y;
-      model.rotation.y = 0;
-    }
-    if (!editing && editingFace) model.rotation.y = savedAngle;
     editingFace = editing;
-    model.clear();
+    // A zoom or a turn reuses the existing rig. Sliders only rebuild the
+    // face when the profile actually changed.
     const key = JSON.stringify(profile);
     if (profile && key !== faceKey) {
       faceKey = key;
@@ -172,35 +177,18 @@ export function uniformViewer(canvas) {
         geometry[name] = geo;
       }
     }
-    const suit = code === 'black';
-    const hip = 0.884,
-      cut = suit && girl ? 'blackGirl' : code;
-    put(profile ? 'avatarBody' : 'under', 0, hip, 0);
-    put('jacket' + cut, 0, hip, 0);
-    put(
-      profile ? 'avatarHead' : girl ? 'tie' : 'head',
-      0,
-      hip + 0.538,
-      0.011,
-      0,
-      editing ? 0 : girl ? 0.136 : -0.04,
-    );
-    for (const side of [-1, 1]) {
-      const arm = put('sleeve' + side + code, side * 0.183, hip + 0.436, 0, -0.022, 0, side * 0.13);
-      const hand = put(profile ? (side < 0 ? 'avatarLeft' : 'avatarRight') : 'hand' + side, 0, 0, 0);
-      arm.add(hand);
-      hand.position.set(0, -0.272, 0);
-      const leg = put('leg' + side + (suit ? cut : ''), side * 0.089, hip, 0, side * 0.048, 0, side * 0.058);
-      const foot = put(suit ? 'trainer' : 'trainerWhite', 0, 0, 0);
-      foot.position.set(0, -0.81, 0).applyEuler(leg.rotation).add(leg.position);
-      foot.rotation.y = 0.107 * side;
+    const next = code + ':' + girl + ':' + key;
+    if (next !== poseKey) {
+      poseKey = next;
+      model.clear();
+      dressPortrait(put, code, girl, profile, true);
     }
     render(photo);
   };
   const takePhoto = cachedPortrait((code, girl, face) => {
     // The print always faces slightly into the card even if the visitor
     // turned the preview around, enlarged a face or chose full length.
-    if (context.isContextLost()) return flat.show(code, girl, face);
+    if (context.isContextLost()) return flat.show(code, girl, face, false, true);
     const angle = model.rotation.y;
     model.rotation.y = girl ? -0.32 : -0.18;
     try {
@@ -244,10 +232,6 @@ export function uniformViewer(canvas) {
       model.rotation.y += (direction * Math.PI) / 4;
       render();
     },
-    zoom() {
-      close = !close;
-      render();
-      return close;
-    },
+    center() { model.rotation.y=0; },
   };
 }

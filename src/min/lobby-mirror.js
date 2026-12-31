@@ -1,0 +1,191 @@
+import * as T from 'three';
+import { half, PI, surface } from '../engine/kit.js';
+import { LOW, MIN_HALL as hall } from '../grounds/terrain.js';
+import { portraitParts, dressPortrait } from '../people/uniform.js';
+import { cutMaterial } from '../people/tailoring.js';
+
+// In front of the east window, clear of the open glass doors and the
+// right-hand lift. Local X of the frame runs along the world Z axis.
+const base = LOW + hall.floor;
+const x = hall.right - .545, z = -75.86;
+const w = 2.399, h = 1.752, sill = .486;
+const center = base + sill + h / 2;
+const faceX = x - .034;
+const front = -half;
+
+function etching() {
+  return surface(768,560,(g,W,H)=>{
+    const sheen=g.createLinearGradient(0,0,W,H);
+    sheen.addColorStop(0,'#fffaeb43');
+    sheen.addColorStop(.29,'#ffeccd08');
+    sheen.addColorStop(.71,'#d8eeef05');
+    sheen.addColorStop(1,'#e6edef32');
+    g.fillStyle=sheen;g.fillRect(0,0,W,H);
+    g.strokeStyle='#4237298e';g.lineWidth=2.6;
+    for(const a of [-1,1])for(const b of [-1,1]){
+      g.save();g.translate(a<0?W:0,b<0?H:0);g.scale(a,b);
+      g.beginPath();g.moveTo(14,114);g.lineTo(14,53);
+      g.bezierCurveTo(13,22,54,22,45,48);g.bezierCurveTo(30,71,18,34,35,43);
+      g.moveTo(32,25);g.bezierCurveTo(33,2,74,12,59,30);g.bezierCurveTo(42,46,37,17,51,23);
+      g.moveTo(66,15);g.lineTo(142,15);g.stroke();
+      g.fillStyle='#59493592';g.beginPath();g.ellipse(18,17,4.3,11,-.82,0,2*PI);g.fill();
+      g.restore();
+    }
+    g.fillStyle='#5144389e';g.font='bold 25px "Kaiti SC","Songti SC",serif';g.textAlign='center';
+    g.fillText('云  大  附  中',W/2,52);
+  });
+}
+export function mirrorFrame(k) {
+  const {local,box,wall,mat,pole,put}=k;
+  const wood=0x3c221c, trim=0x603a29, dark=0x281917;
+  local(x,base,z,front,()=>{
+    const bar=(u,y,d,a,b,c,col=wood)=>box(u,y,d,a,b,c,col,mat.base,false);
+    bar(0,sill+h/2,-.033,w+.143,h+.161,.083,dark);
+    for(const s of [-1,1]){
+      const post=s*(w/2+.092);
+      bar(s*(w/2+.042),sill+h/2,0,.102,h+.192,.154);
+      bar(s*(w/2+.007),sill+h/2,.057,.026,h,.038,trim);
+      bar(0,sill+h/2+s*(h/2+.044),0,w+.192,.106,.155);
+      bar(0,sill+h/2+s*(h/2+.006),.056,w,.022,.038,trim);
+      bar(post,.707,0,.103,1.281,.183);
+      for(const y of [.153,.291,1.293,1.39])bar(post,y,0,.158,.06,.216,trim);
+      pole(post,1.43,0,.078,.08,wood,12);
+      put('ball2',post,1.482,0,.07,.066,.07,trim,mat.base,0,false);
+      for(const dir of [-1,1]){
+        bar(post,.062,dir*.235,.218,.101,.288,dark);
+        put('box',post,.143,dir*.164,.153,.113,.384,wood,mat.base,[dir*.271,0,0],false);
+      }
+    }
+    bar(0,.355,0,w+.11,.124,.118);
+    for(let i=0;i<10;i++) put('cyl',(i-4.5)*w/10,.31,0,.244,.091,.246,wood,mat.base,[half,0,0],false);
+    wall(0,0,w+.312,.227,0,sill+h+.126).pad=.149;
+    for(const s of [-1,1])wall(s*(w/2+.092),0,.217,.751,0,.242).pad=.124;
+    k.contact(0,0,3.19,1.063,.021);
+  });
+}
+
+// Keep a compact copy of only the lobby masonry. Drawing the entire world
+// again for a reflection would double the campus cost on phones. The
+// source instance buffers retain all transforms even when a batch is culled.
+function reflectedRoom(k) {
+  const room=new T.Scene();
+  room.background=new T.Color(0xc6d7d3);
+  const matrices=[],colors=[],color=new T.Color(),m=new T.Matrix4();
+  for(const mesh of k.scene.children){
+    if(!mesh.isInstancedMesh || mesh.geometry!==k.shapes.box || !mesh.instanceColor || mesh.matrixAutoUpdate)continue;
+    const a=mesh.instanceMatrix.array;
+    for(let n=0;n<mesh.instanceMatrix.count;n++){
+      const i=16*n, cx=a[i+12], cy=a[i+13], cz=a[i+14];
+      if(cx<hall.left-.28||cx>x+.07||cz<hall.back-.6||cz>hall.entrance+.47||cy<base-.31||cy>3.84)continue;
+      mesh.getMatrixAt(n,m);mesh.getColorAt(n,color);
+      matrices.push(m.clone());colors.push(color.clone());
+    }
+  }
+  const mesh=new T.InstancedMesh(k.shapes.box,new T.MeshLambertMaterial(),matrices.length);
+  for(let i=0;i<matrices.length;i++){mesh.setMatrixAt(i,matrices[i]);mesh.setColorAt(i,colors[i]);}
+  room.add(mesh);
+  return room;
+}
+
+function reflection(k,clothing,mobile) {
+  const scene=reflectedRoom(k),camera=new T.PerspectiveCamera();
+  const model=new T.Group(),light=new T.HemisphereLight(0xfffaf4,0xdbc4a2,1.85);
+  const sun=new T.DirectionalLight(0xfff8ef,1.63);
+  sun.position.set(4,3,3);
+  scene.add(model,light,sun);
+  const material=new T.MeshLambertMaterial({vertexColors:true}),fabric=cutMaterial(null);
+  const target=new T.WebGLRenderTarget(mobile?512:704,mobile?376:516,{depthBuffer:true});
+  target.texture.repeat.x=-1;target.texture.offset.x=1;
+  const person={},mesh=(name,px,py,pz,rx=0,ry=0,rz=0)=>{
+    const geometry=person[name]||clothing[name];
+    const obj=new T.Mesh(geometry,geometry.userData.tailored?fabric:material);
+    obj.position.set(px,py,pz);obj.rotation.set(rx,ry,rz,'YXZ');
+    model.add(obj);
+    return obj;
+  };
+  camera.rotation.y=half;
+  const shade=new T.Mesh(k.shapes.plane,new T.MeshBasicMaterial({
+    map:surface(96,96,(g)=>{
+      const fall=g.createRadialGradient(48,48,0,48,48,47);
+      fall.addColorStop(0,'#190e0787');fall.addColorStop(1,'#190e0700');g.fillStyle=fall;g.fillRect(0,0,96,96);
+    }),transparent:true,depthWrite:false,
+  }));
+  shade.rotation.x=-half;shade.scale.set(.63,1.06,1);
+  scene.add(shade);
+  return {
+    target,
+    dress({outfit,gender,face}){
+      model.clear();
+      for(const geo of Object.values(person))geo.dispose();
+      if(face)Object.assign(person,portraitParts(face));
+      dressPortrait(mesh,outfit,gender==='girl',face);
+    },
+    draw(renderer,p,day){
+      const depth=faceX-p.x,u=p.z-z,top=base+sill+h-p.y;
+      // The physical glass is the off-axis near plane. Moving along it
+      // changes the parallax without stretching the image when turning.
+      camera.position.set(faceX+depth,p.y,p.z);
+      camera.projectionMatrix.makePerspective(u-w/2,u+w/2,top,top-h,depth,depth+18);
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+      model.position.set(p.x,p.y-1.69+.014,p.z);
+      model.scale.setScalar(1.092);
+      model.rotation.y=p.yaw;
+      shade.position.set(p.x,base+.022,p.z);
+      light.intensity=1.77-.34*day;
+      sun.intensity=1.23-.33*day;
+      const old=renderer.getRenderTarget(),shadows=renderer.shadowMap.enabled;
+      try {
+        renderer.shadowMap.enabled=false;
+        renderer.setRenderTarget(target);
+        renderer.render(scene,camera);
+      } finally {
+        renderer.setRenderTarget(old);
+        renderer.shadowMap.enabled=shadows;
+      }
+    },
+  };
+}
+
+export function lobbyMirror(k,renderer,clothing,mobile){
+  const plate = new T.Mesh(k.shapes.plane,new T.MeshBasicMaterial({color:0x83958a}));
+  plate.name='minMirror';plate.position.set(faceX,center,z);plate.rotation.y=front;plate.scale.set(w,h,1);
+  const glass=new T.Mesh(k.shapes.plane,new T.MeshBasicMaterial({map:etching(),transparent:true,depthWrite:false}));
+  glass.position.copy(plate.position);glass.position.x-=.006;glass.rotation.y=front;glass.scale.copy(plate.scale);
+  k.scene.add(plate,glass);
+  const bounds=new T.Box3().setFromObject(plate);
+  const ray=new T.Raycaster(),mouse=new T.Vector2();
+  let look={outfit:'blue',gender:'girl',face:null},buffer=null,dirty=true;
+  const last={x:Infinity,y:0,z:0,yaw:0,day:0};
+  function inside(p) {
+    return p.y>base+.7 && p.y<base+3.42 && p.x>hall.left+.14 && p.x<faceX-.09 &&
+      p.z>hall.back+.19 && p.z<hall.entrance-.09;
+  }
+  return {
+    choose(outfit,gender,face){
+      if(look.outfit===outfit && look.gender===gender && look.face===face)return;
+      look={outfit,gender,face};dirty=true;
+    },
+    hit(p,camera,mx,my){
+      if(!inside(p))return false;
+      ray.setFromCamera(mouse.set(mx,my),camera);
+      const {direction:d,origin:o}=ray.ray;
+      const t=(faceX-o.x)/d.x;
+      return t>0 && t<8.1 && Math.abs(o.z+t*d.z-z)<w/2+.12 && Math.abs(o.y+t*d.y-center)<h/2+.105;
+    },
+    update(p,frustum,day){
+      const visible=inside(p) && frustum.intersectsBox(bounds);
+      plate.visible=glass.visible=visible;
+      if(!visible)return;
+      if(!buffer){
+        buffer=reflection(k,clothing,mobile);
+        plate.material.map=buffer.target.texture;plate.material.color.setHex(0xebece5);
+        plate.material.needsUpdate=true;
+      }
+      if(dirty){buffer.dress(look);dirty=false;}
+      else if(Math.abs(p.x-last.x)+Math.abs(p.y-last.y)+Math.abs(p.z-last.z)<.009 &&
+        Math.abs(p.yaw-last.yaw)<.01 && Math.abs(last.day-day)<.033)return;
+      buffer.draw(renderer,p,day);
+      last.x=p.x;last.y=p.y;last.z=p.z;last.yaw=p.yaw;last.day=day;
+    },
+  };
+}

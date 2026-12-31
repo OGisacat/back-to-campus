@@ -1,4 +1,4 @@
-import { MIN_HALL as hall, MIN_ATRIUM as atrium, MIN_LINK as link, YI_RETURN as elbow, parkingPart } from '../grounds/terrain.js';
+import { MIN_HALL as hall, MIN_ATRIUM as atrium, MIN_SIDE_ROOM as side, MIN_LINK as link, ARCADE_LINK as ground, YI_RETURN as elbow, parkingPart } from '../grounds/terrain.js';
 import {inCabin} from '../min/min-lift.js';
 // The room number identifies a doorway in the reconstruction. It is deliberately
 // independent of class labels and of the school's later examination-seat codes.
@@ -123,7 +123,9 @@ export function where(kit, p) {
     const floor=Math.max(2,Math.min(block.floors,Math.round((p.y-block.y-1.69)/block.step)+1));
     return {block,floor,name:'毅苑 · '+floor+' 楼 · '+(p.z<elbow.bend?'开放连廊':'蓝玻璃转角')};
   }
-  if(!b && p.x>=link.left && p.x<=link.right && p.z>=link.rear && p.z<=link.front && p.y>=-.99 && p.y<22.74){
+  const passage=p.y<3.18 ? ground : link;
+  if(!b && p.x>=link.left && p.x<=link.right && p.z>=passage.rear &&
+    (p.z<=passage.front || (p.x>0 && p.z<=ground.front)) && p.y>=-.99 && p.y<22.74){
     const block=kit.blocks.find(a=>a.key===(p.x<link.gateX?'mn':'yn'));
     const floor=Math.max(1,Math.min(block.floors,Math.round((p.y-block.y-1.69)/block.step)+1));
     return {block,floor,name:'敏苑与毅苑 · '+floor+' 楼 · 短廊（锁闭）'};
@@ -143,6 +145,8 @@ export function where(kit, p) {
   );
   const atCounter = floor === 1 && b.counter && p.x <= b.counter.center.x &&
     b.counter.center.x - p.x < 4.99 && Math.abs(p.z - b.counter.center.z) < 2.8;
+  const smallRoom = b.key === 'mn' && floor > 1 && p.x > side.left && p.x < side.right &&
+    p.z > side.front && p.z < side.back;
   const cabin=b.key==='mn' && inCabin(p);
   const stair = b.stairs.find(s => {
     const bounds = floor > 1 && s.upper ? s.upper : s;
@@ -163,7 +167,7 @@ export function where(kit, p) {
       ' · ' +
       floor +
       ' 楼 · ' +
-      (cabin ? '电梯' : lobby ? (floor===1?'大厅':'电梯厅') : atCounter ? '售货窗' : r
+      (smallRoom ? '走廊小间' : cabin ? '电梯' : lobby ? (floor===1?'大厅':'电梯厅') : atCounter ? '售货窗' : r
         ? r.label
         : facility
           ? facility.name

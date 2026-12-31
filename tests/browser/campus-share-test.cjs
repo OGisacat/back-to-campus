@@ -178,7 +178,7 @@ async function verify(browser, mode) {
       assert.equal(await p.evaluate(() => shares.length + copies.length), 0);
       assert.equal(await p.evaluate(() => menu.link), schoolBase());
       assert.equal(await p.evaluate(() => moments.link), schoolBase());
-      assert.equal(await p.evaluate(() => moments.imgUrl), schoolBase() + '/campus-steps.jpg');
+      assert.equal(await p.evaluate(() => moments.imgUrl), schoolBase() + '/campus-entry.jpg');
       assert.equal(await p.evaluate(() => moments.title), timelineTitle());
       assert.equal(await p.title(), title);
       assert.equal(await p.evaluate(() => menu.desc), summary);

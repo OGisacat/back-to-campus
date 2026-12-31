@@ -66,7 +66,7 @@ export function overpasses(k) {
                 false,
               );
           }
-          if (close) wall(((i + 0.5) * D) / n, 0, D / n, 0.023, H2 - 0.13, H2 + 1.11);
+          if (close) k.railing(((i + 0.5) * D) / n, 0, D / n, 0.023, H2 - 0.13, H2 + 1.11);
         }
       }
     });

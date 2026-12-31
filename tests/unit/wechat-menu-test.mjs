@@ -12,10 +12,11 @@ const summary = '还记得一二一大街226号吗？校门开了，回来走走
 const ordinary = '那年在云大附中，你坐第几排？';
 const methods = ['onMenuShareAppMessage','onMenuShareTimeline'];
 
-async function session({now=1000,site=hub,scope=schoolPath,entry=cards[0],configError,legacy=true,mixed=false,signature=true,probe='',version='',beforeReady,timeout=setTimeout}={}) {
+async function session({now=1000,site=hub,scope=schoolPath,entry=cards[0],configError,legacy=true,mixed=false,signature=true,probe='',version='',search,unbound=false,beforeReady,timeout=setTimeout}={}) {
   const html=readFileSync('dist'+scope+entry.path+'index.html','utf8');
   const early=html.match(/<head>[\s\S]*?<script>([\s\S]*?)<\/script>/)[1];
-  const location=new URL(site+scope+(scope && entry.path==='/' ? '' : entry.path)+'?from=timeline&key=one%2Ftwo&entry=%E4%BA%91'+(probe?'&wxcheck='+probe:'')+(version?'&v='+version:'')+'#fragment');
+  const suffix='?from=timeline&key=one%2Ftwo&entry=%E4%BA%91'+(probe?'&wxcheck='+probe:'')+(version?'&v='+version:'')+'#fragment';
+  const location=new URL(site+scope+(scope && entry.path==='/' ? '' : entry.path)+(search ?? suffix));
   let clock = now;
   const calls=[], headers=new Map(), registered={}, callbacks={}, unexpected=[];
   let configured, state;
@@ -57,7 +58,7 @@ async function session({now=1000,site=hub,scope=schoolPath,entry=cards[0],config
   window.__yussMenu.observe(s=>{state=s});
   beforeReady?.(window.__yussMenu);
   await tick();await tick();
-  assert.deepEqual(calls,[['/api/wechat',{url:location.href.split('#')[0]}]]);
+  assert.deepEqual(calls,unbound ? [] : [['/api/wechat',{url:location.href.split('#')[0]}]]);
   assert.deepEqual(unexpected, []);
   if (configured) assert.deepEqual([...configured.jsApiList], methods);
   return {window,document,headers,calls,registered,configured,unexpected,select:window.__yussMenu.select,read:()=>state,callbacks,advance:ms=>{clock+=ms}};
@@ -124,7 +125,7 @@ test('A denied menu still leaves the dated invitation and square gate image in t
   assert.equal(s.read().phase,'failed');
   assert.equal(s.document.title,'今天，云大附中100岁了，走，回去看看！');
   assert.equal(s.headers.get('meta[property="og:description"]:content'),summary);
-  assert.equal(s.headers.get('meta[property="og:image"]:content'),schoolBase()+'/campus-steps.jpg');
+  assert.equal(s.headers.get('meta[property="og:image"]:content'),schoolBase()+'/campus-entry.jpg');
   assert.deepEqual(s.registered,{});
   s.advance(86400000);s.callbacks.visibilitychange();
   assert.equal(s.document.title,'我们的云大附中100岁了，走，回去看看！');
@@ -342,7 +343,7 @@ test('Both open menus advance at midnight, keeping the original friend summary',
 });
 
 test('A versioned entry uses a direct JPEG and a clean campus link, never carries private data into a class invite',async()=>{
-  for (const [v,suffix] of [['2','?v=2'],['3','?v=3'],['unlistedName',''],['2%26id%3Dtest','']]) {
+  for (const [v,suffix] of [['2','?v=2'],['3','?v=3'],['5','?v=5'],['4',''],['unlistedName',''],['2%26id%3Dtest','']]) {
     const s=await session({version:v});
     for(const c of cards) {
       s.select(c.id);
@@ -362,4 +363,39 @@ test('A versioned entry uses a direct JPEG and a clean campus link, never carrie
     }
     assert.deepEqual(s.unexpected,[]);
   }
+});
+
+test('The native preview control is opt-in and only for plain public URLs',async()=>{
+  for (const search of ['?v=4','?v=4&from=timeline&isappinstalled=0']) {
+    const s=await session({search,unbound:true});
+    s.callbacks.DOMContentLoaded();
+    s.callbacks.visibilitychange();
+    s.select('gate');
+    assert.equal(s.read().phase,'native');
+    assert.deepEqual(s.registered,{});
+    assert.equal(s.calls.length,0);
+    assert.equal(s.headers.get('meta[property="og:image:url"]:content'),schoolBase()+'/'+thumbnailName('campus'));
+    assert.equal(s.headers.get('link[rel=canonical]:href'),schoolBase());
+    assert.equal(s.document.title,ordinary);
+    s.select('track');
+    await tick(); await tick();
+    assert.deepEqual(s.calls,[['/api/wechat',{url:schoolBase()+search}]]);
+    assert.equal(s.registered.timeline.imgUrl,schoolBase()+'/track-thumb.jpg');
+    assert.equal(s.registered.timeline.link,schoolBase()+'/track/');
+    assert.deepEqual(s.unexpected,[]);
+  }
+  for(const suffix of ['&v=4','&from=other','&book=card&year=2012&group=3','&id=test','#local','&wxcheck=legacy']){
+    const s=await session({search:'?v=4'+suffix});
+    assert.equal(s.read().phase,'verified');
+    assert.equal(s.registered.timeline.link,schoolBase());
+  }
+  const s=await session({search:'?v=4',unbound:true});
+  const end=s.window.__yussMenu.inviteClass(2012,7);
+  await tick();await tick();
+  assert.equal(s.registered.timeline.link,schoolBase()+'?book=card&year=2012&group=7');
+  assert.equal(s.calls.length,1);
+  end();
+  assert.equal(s.registered.timeline.link,schoolBase());
+  assert.equal(s.read().phase,'verified');
+  assert.deepEqual(s.unexpected,[]);
 });

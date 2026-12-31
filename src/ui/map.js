@@ -16,10 +16,10 @@ import {
   YARD,
   wenchangX,
   GARAGE as g,
-  MIN_SECOND as two,
+  MIN_SECOND as two, MIN_SIDE_ROOM as store,
   MIN_ACCESS as access, onMinRamp,
   MIN_HALL as hall, MIN_FIRST as first, MIN_TURN as turn, MIN_ATRIUM as atrium, MIN_ROOM, MIN_STAFF, WEST_MOUTH as mouth, MIN_NORTH as north,
-  MIN_LINK as link, WEST_STORE, YI_RETURN as elbow,
+  MIN_LINK as link, ARCADE_LINK as groundLink, WEST_STORE, YI_RETURN as elbow,
   garageJoin as join,
   WEST_BIKES as route, westBikeAisles,
   parkingPart,
@@ -450,7 +450,7 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
       c.fillRect(0, 0, w, h);
       fill((g.l + g.r) / 2, (g.lip+g.back)/2, g.r - g.l, g.lip - g.back, top ? '#427360' : '#3c637c');
       for (const z of [g.back+1.18])
-        for (let i = 0; i < 29; i++) {
+        for (let i = 0; -42+i < join.left; i++) {
           const x = -42 + i;
           if (z < -90 || Math.abs(x - lane) > 1.49) fill(x, z, 0.6, 1.53, top ? '#9cb28d' : '#92b4c8');
         }
@@ -478,14 +478,14 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
         c.fillStyle='#fff5d8';
         c.font='bold '+(w<140?9:11)+'px system-ui';c.textAlign='center';
         miniText('3',X(-51.75),Y(route.stairZ));
-        fill(join.laneX,(g.stairZ+join.lobby)/2,1.69,join.lobby-g.stairZ,passage);
-        fill((join.laneX+two.x)/2,join.lobby,two.x-join.laneX+1.56,1.36,passage);
-        fill(two.x,two.lip-two.length/2,two.width,two.length,'#b15f40');
-        c.fillStyle='#fff5d8';
-        c.font='bold '+(w<140?9:11)+'px system-ui';c.textAlign='center';
-        miniText('2',X(two.x),Y(two.lip-two.length/2));
-        miniText(lang()?'Stair 2':'2 号梯',Math.min(w-19,X(two.x-2.22)),Y(-74.72));
       }
+      fill(join.laneX,(g.stairZ+join.lobby)/2,1.69,join.lobby-g.stairZ,passage);
+      fill((join.laneX+two.x)/2,join.lobby,two.x-join.laneX+1.56,1.36,passage);
+      fill(two.x,two.lip-two.length/2,two.width,two.length,'#b15f40');
+      c.fillStyle='#fff5d8';
+      c.font='bold '+(w<140?9:11)+'px system-ui';c.textAlign='center';
+      miniText('2',X(two.x),Y(two.lip-two.length/2));
+      miniText(lang()?'Stair 2':'2 号梯',Math.min(w-19,X(two.x-2.22)),Y(-74.72));
       c.fillStyle = '#fff5d8';
       c.font = '600 ' + (w < 140 ? 9 : 11) + 'px system-ui';
       c.textAlign = 'center';
@@ -540,6 +540,8 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
             // Both legs share one corner. Keep the approach visible
             // behind the stair, rather than drawing a shortcut through it.
             area(hall.left,right,north.lip,first.back,'#f0dfbf');
+            area(store.left,store.right,store.front,store.back,'#9f9480');
+            area(store.door-store.width/2,store.door+store.width/2,store.front-.18,store.front+.2,'#ffe8ae');
           }else{
             area(left,turn.x-turn.width/2,top,b.z+b.d/2);
           }
@@ -560,7 +562,9 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
           }
         }
         if (b.key === 'mn'||b.key==='yn') {
-          const z=(link.front+link.rear)/2, d=link.front-link.rear;
+          const {front,rear}=inside.floor===1?groundLink:link;
+          const z=(front+rear)/2, d=front-rear;
+          if(inside.floor>1)rect({x:link.right/2,z:(front+groundLink.front)/2,w:link.right,d:groundLink.front-front},'#ded3bd','#695845');
           rect({x:0,z,w:link.right-link.left,d},'#ded3bd','#695845');
           rect({x:link.gateX,z,w:.41,d},'#a83f24','#fffaf1');
           if(b.key==='yn' && inside.floor>1){

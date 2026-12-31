@@ -22,7 +22,7 @@ const server = http.createServer(async (req, res) => {
     res.end(fs.readFileSync('dist' + url.pathname));
     return;
   }
-  if (req.method === 'GET' && ['/campus-steps.jpg', '/yuss121/campus-steps.jpg', '/yuss121/apple-touch-icon.png'].includes(req.url)) {
+  if (req.method === 'GET' && ['/campus-entry.jpg', '/yuss121/campus-entry.jpg', '/yuss121/apple-touch-icon.png'].includes(req.url)) {
     res.writeHead(200, { 'Content-Type': req.url.endsWith('.png') ? 'image/png' : 'image/jpeg' });
     res.end(fs.readFileSync('dist' + req.url));
     return;
@@ -139,22 +139,24 @@ async function register(testStats) {
   await click('#returnBook');
   await check('#returns');
   await snap('empty');
-  await click('#extraFields summary');
+  assert.equal(await p.locator('#extraFields,#alTrim,#wearIt,#wearMix').count(),0);
+  assert(await p.isVisible('#alName') && await p.isVisible('#alNumber'));
+  assert.ok((await p.inputValue('#alName')).length>=2);
   await p.fill('#alName', '云小朵');
   await p.fill('#alNumber', '00120107');
-  const picked=code=>p.getAttribute('#alTrim button[value='+code+']','aria-pressed');
+  const band=()=>p.getAttribute('#passCanvas','data-trim');
   const outfit=()=>p.getAttribute('#passCanvas','data-outfit');
   for(const [cohort,colour] of [[2011,'orange'],[2013,'yellow'],[2012,'blue']]){
     await p.selectOption('#alYear', String(cohort));
-    assert.equal(await picked(colour),'true');
+    assert.equal(await band(),colour);
     assert.equal(await outfit(),colour);
   }
   await p.selectOption('#alClass', '7');
-  await click('#alTrim button[value=orange]');
-  await p.selectOption('#alYear','2013');
-  assert.equal(await picked('orange'),'true');
+  await p.selectOption('#alYear','2014');
+  assert.equal(await band(),'orange');
   assert.equal(await outfit(),'orange');
   await p.selectOption('#alYear','2012');
+  assert.equal(await outfit(),'blue');
   await snap('card');
   assert(await p.evaluate(() => document.getElementById('alName').value === '云小朵'));
   const print = () => p.locator('#passCanvas').evaluate(c => c.toDataURL());
@@ -164,17 +166,16 @@ async function register(testStats) {
   const initialCalls = payloads.length;
   await click('#cardLook');
   await click('#figureChoice [value=boy]');
-  await click('#wearChoice [value=black]');
-  await click('#editFace');
   await click('#framesOptions [value=square]');
+  await click('[data-detail=clothes]');
+  await click('#wearChoice [value=black]');
   await click('#faceSave');
-  await click('#wearIt');
   assert.notEqual(await print(), initialCard);
   assert.equal(await outfit(),'black');
   assert.equal(payloads.length, initialCalls);
   assert.equal(await p.inputValue('#alName'), '云小朵');
   assert.equal(await p.inputValue('#alNumber'), '00120107');
-  assert.equal(await p.getAttribute('#alTrim [value=orange]', 'aria-pressed'), 'true');
+  assert.equal(await band(),'blue');
   await snap('card-avatar');
   const download = p.waitForEvent('download');
   await click('#keepCard');
@@ -185,7 +186,7 @@ async function register(testStats) {
   await click('#returnSubmit');
   await visible('#returnDone');
   assert.equal(db.alumni.at(-1).fields.当年学号, '00120107');
-  assert.equal(db.alumni.at(-1).fields.袖标颜色,'橙');
+  assert.equal(db.alumni.at(-1).fields.袖标颜色,'蓝');
   assert(!JSON.stringify(payloads).includes('云小朵'));
   assert.equal(await p.evaluate(() => JSON.stringify(localStorage).includes('00120107')), false);
   assert.equal(await p.inputValue('#alNumber'), '');
@@ -264,6 +265,7 @@ async function register(testStats) {
   const girl = '#figureChoice [value=girl]',
     boy = '#figureChoice [value=boy]';
   await click(girl);
+  await click('[data-detail=clothes]');
   for (const value of ['yellow', 'orange', 'blue', 'black']) {
     assert.equal(await p.getAttribute(girl, 'aria-pressed'), 'true');
     await click('#wearChoice [value=' + value + ']');
@@ -282,7 +284,7 @@ async function register(testStats) {
       assert.equal(await preview(), before);
     }
     if (value === 'black' && (await p.locator('#coatZoom').isVisible())) {
-      await click('#coatZoom');
+      await click('#coatNear');
       await click('#coatRight');
       await snap('kit-turned');
       await click('#coatZoom');
@@ -467,19 +469,21 @@ try {
   await open(false, '?book=card&year=2012&group=7&name=fake&student=000001');
   await visible('#returns');
   assert.equal(await p.inputValue('#alYear'), '2012');
-  assert.equal(await p.getAttribute('#alTrim [value=blue]','aria-pressed'),'true');
+  assert.equal(await p.getAttribute('#passCanvas','data-trim'),'blue');
   assert.equal(await p.inputValue('#alClass'), '7');
-  assert.equal(await p.inputValue('#alName'), '');
+  assert.ok((await p.inputValue('#alName')).length>=2);
   assert.equal(await p.inputValue('#alNumber'), '');
   assert.equal(db.alumni.length, 0);
   // A card link seeds an editable year, never a registration.
   await p.selectOption('#alYear','2014');
   await click('#cardLook');
+  await click('[data-detail=clothes]');
   await click('#wearChoice [value=yellow]');
-  await click('#wearIt');
-  await p.selectOption('#alYear','2012');
+  await click('#faceSave');
   assert.equal(await p.getAttribute('#passCanvas','data-outfit'),'yellow');
-  assert.equal(await p.getAttribute('#alTrim [value=yellow]','aria-pressed'),'true');
+  await p.selectOption('#alYear','2012');
+  assert.equal(await p.getAttribute('#passCanvas','data-outfit'),'blue');
+  assert.equal(await p.getAttribute('#passCanvas','data-trim'),'blue');
   assert.equal(db.alumni.length,0);
   await click('#visitDesk');
   await closed('#returns');
@@ -499,12 +503,16 @@ try {
   await snap('replayed-seat');
   await click('#returnBook');
   await click('[data-tab=uniform]');
+  await click('[data-detail=clothes]');
   await click('#wearChoice button[value=black]');
-  await click('#wearIt');
+  await click('#faceSave');
+  await visible('#cardPane');
+  assert.equal(await p.getAttribute('#passCanvas','data-outfit'),'black');
+  await snap('saved-blazer');
+  await click('#returns .close');
   await closed('#returns');
-  await p.waitForFunction(() => document.querySelector('#here').textContent.includes('袖标'));
-  await snap('all-blazers');
-  console.log('Invite, no autofill of private data, classroom, exact seated replay and uniform switch passed');
+  assert.match(await p.innerText('#sit'),/起身/);
+  console.log('Class deep link, private details and saved appearance without leaving the seat passed');
   // A stool appears at this point. Toggle it on, close a dialog and
   // restart motion before the asynchronous native close event fires.
   await open(false, '?view=-14.04,14.41,1.69,1.57,0&event=0');
@@ -570,7 +578,9 @@ try {
   await snap('offline');
   assert.equal(await p.locator('#keepCard').isVisible(), false);
   const current = payloads.length;
-  await click('#extraFields summary');
+  assert.equal(await p.locator('#extraFields,#alTrim,#wearIt,#wearMix').count(),0);
+  assert(await p.isVisible('#alName') && await p.isVisible('#alNumber'));
+  assert.ok((await p.inputValue('#alName')).length>=2);
   await p.fill('#alName', '云小朵');
   await p.fill('#alNumber', '00050132');
   const filePromise = p.waitForEvent('download');

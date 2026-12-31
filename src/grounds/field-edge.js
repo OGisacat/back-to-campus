@@ -64,7 +64,7 @@ export function fieldEdge(k) {
       for (const y of [0.166, h - 0.053]) box(len / 2, y, 0, len, 0.049, 0.047, bar, mat.base, false);
       if (z0 === z1) box(len / 2, 0.675, 0, len, 0.031, 0.031, 0x45695a, mat.base, false);
       box(len / 2, 0.057, 0, len, 0.102, 0.162, 0xa7a498, mat.granite);
-      wall(len / 2, 0, len, 0.083, -0.036, h + 0.019);
+      k.railing(len / 2, 0, len, 0.083, -0.036, h + 0.019);
     });
   }
   // A few of the coloured cloth pennants seen along the far fence. The

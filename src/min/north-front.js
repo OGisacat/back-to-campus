@@ -55,7 +55,7 @@ export function courtFronts(k, windowBay) {
         box(.121,y+1.933,z,.327,3.874,.299,i===5?white:tone,i===1?mat.gray:mat.brick);
         wall(.129,z,.324,.293,y,y+4).pad=.143;
       }
-      wall(.051,run/2-.292,.106,run+.72,y-.144,y+1.161).pad=.231;
+      k.railing(.051,run/2-.292,.106,run+.72,y-.144,y+1.161).pad=.231;
       box(.054,y+.164,run/2,.223,.328,run,tone,i===1?mat.gray:mat.brick);
       for(const h of [.336,.88,1.082])box(.062,y+h,run/2,.061,.056,run,0x804138);
       for(let j=0;j<24;j++)box(.071,y+.692,run*(j+.5)/24,.024,.76,.029,0x804138,mat.base,false);
@@ -334,9 +334,9 @@ export function courtFronts(k, windowBay) {
         );
       }
       for (let xx = x1; xx <= end; xx += 1.288) box(xx, floor + 0.463, dz, 0.051, 0.945, 0.051, 0x99948c);
-      wall((x0 + end) / 2, dz, end - x0, 0.069, y0 - 0.061, floor + 0.967);
+      k.railing((x0 + end) / 2, dz, end - x0, 0.069, y0 - 0.061, floor + 0.967);
     }
-    wall(end, z, 0.059, w, y0 - 0.11, floor + 0.945);
+    k.railing(end, z, 0.059, w, y0 - 0.11, floor + 0.945, floor);
     for (let h of [0.317, 0.607, 0.934]) box(end, floor + h, z, 0.059, 0.059, w, 0x898681);
     k.layout.push(k.footprint(4.12-projection/2,1.836,14.901+projection,3.681));
   });

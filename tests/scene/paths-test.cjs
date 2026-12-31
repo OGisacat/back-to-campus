@@ -32,7 +32,7 @@ async function paths() {
    import {clothMap} from '../../src/people/tailoring.js';
    import {movement} from '../../src/engine/move.js';
    import {spots} from '../../src/ui/spots.js';
-   import {level,onBridge,BRIDGES,GARAGE as area,parkingPart,WEST_BIKES as westBike,garageJoin,MIN_FIRST,MIN_SECOND as two} from '../../src/grounds/terrain.js';
+   import {level,onBridge,BRIDGES,GARAGE as area,parkingPart,WEST_BIKES as westBike,garageJoin,MIN_FIRST,MIN_SECOND as two,MIN_NORTH,minDeck} from '../../src/grounds/terrain.js';
    window.run=async()=>{
     const st=await world(document.querySelector('canvas'));
     const m=movement(st.kit.walls,()=>true,()=>{});
@@ -288,14 +288,19 @@ async function paths() {
     m.place([7.7,14.7,Math.PI/2,0,0]);walk('KeyW',24);
     record('through-arches',31.7,14.7,.8);
     // Start on the court and visit both stair doors entirely by walking.
-    // The motor ramp must return to the yard before reaching either stair.
+    // The lower landing continues into the bicycle deck without using a ramp.
     const A=area, aisle=A.stairZ, lobby=garageJoin.lobby;
     m.place([A.motorX,-73,0,0,0]);
     faceAndWalk(A.motorX,aisle);record('electric-ramp-down',A.motorX,aisle,A.lower);
-    faceAndWalk(two.x,aisle);record('electric-deck-below-stair',two.x,aisle,A.lower);
-    faceAndWalk(two.x,-76);
-    out.push({name:'no-electric-stair',actual:[m.p.z],ok:m.p.z<A.lip&&m.p.z>A.lip-.68});
-    faceAndWalk(two.x,aisle);faceAndWalk(A.motorX,aisle);
+    const stair2=st.kit.blocks.find(b=>b.key==='mn').stairs.find(s=>s.number===2);
+    const approach2=[[garageJoin.laneX,aisle],[garageJoin.laneX,lobby],[two.x,lobby],[two.x,two.lip+two.turn]];
+    const trace2=[...approach2.map(([x,z])=>({x,z,y:A.lower})), ...stair2.lowerPath,
+      ...stair2.paths[0],{x:two.x,y:stair2.paths[0][3].y,z:two.lip+two.turn},
+      {x:two.x,y:stair2.paths[0][3].y,z:lobby}];
+    for(const [i,q]of [...trace2,...trace2.slice(0,-1).reverse()].entries()){
+      faceAndWalk(q.x,q.z);record('electric-two-storeys-'+i,q.x,q.z,q.y);
+    }
+    faceAndWalk(A.motorX,aisle);
     faceAndWalk(A.motorX,-73);record('electric-ramp-return',A.motorX,-73,-1.26);
     faceAndWalk(A.cycleX,-73);faceAndWalk(A.cycleX,aisle);
     record('upper-bicycle-aisle',A.cycleX,aisle,A.upper);
@@ -398,6 +403,26 @@ async function paths() {
     m.place([-.74,-44.96,Math.PI,0,0]);press('KeyW');press('Space');liftKey('Space');
     for(let i=0;i<52;i++)m.tick(1/60);
     liftKey('KeyW');record('hop-up-steps',-.74,-41.294,level(-.74,-41.294));
+    // Walkers still stop at the gallery rail. At the same height flight
+    // crosses it both ways, without losing the piers or the deck.
+    for(let f=2;f<=6;f++){
+      const x=-20.1,z=MIN_NORTH.front,y=minDeck(f);
+      const start=[x,z-1.45,Math.PI,0,y-level(x,z-1.45)+.024];
+      m.place(start);walk('KeyW',2.55);
+      out.push({name:'walk-rail-'+f,actual:[m.p.z],ok:m.p.z<z-.2 && m.p.z>z-.8});
+      m.place(start);m.setFlight(true);
+      out.push({name:'flight-pier-'+f,actual:[m.p.y],ok:!m.limits(-23,z,m.p.y) && !!m.limits(x,z,m.p.y)});
+      walk('KeyW',2.66);
+      record('fly-through-rail-'+f,x,z+1.21,y);
+      walk('KeyS',1.205);
+      out.push({name:'over-rail-'+f,actual:[m.p.z],ok:Math.abs(m.p.z-z)<.24});
+      m.setFlight(false);
+      for(let j=0;j<48;j++)m.tick(1/60);
+      out.push({name:'land-clear-of-rail-'+f,actual:[m.p.z,m.p.y],ok:m.mode()==='ground' &&
+        m.p.z<z-.2 && Math.abs(m.p.y-y-1.69)<.09 && !m.limits(x,z,m.p.y)});
+      walk('KeyW',2);
+      out.push({name:'landing-restores-rails-'+f,actual:[m.p.z],ok:m.p.z<z-.2});
+    }
     m.place([-25,-52,0,0]);m.setFlight(true);press('Space');
     for(let i=0;i<112;i++)m.tick(1/60);
     liftKey('Space');m.setFlight(false);

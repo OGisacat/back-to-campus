@@ -907,10 +907,10 @@ export const spots = [
     en: 'Lower · Electric bikes',
     alias: '电动车 电单车 停车 车棚 架空层 下层 地下 敏苑',
     pin: [-24.764, g.stairZ],
-    pose: [-24.764, g.stairZ, -1.562, -0.092, 0],
+    pose: [g.motorX, g.stairZ, 1.562, -0.092, 0],
     note: [
-      '头顶是自行车层。去教学楼时，从电动车坡回到院子，再从旁边的单车坡上去。',
-      'The e-bike ramp returns to the courtyard. The adjoining ramp goes up to the bicycle store and stairs.',
+      '往东走，沿 2 号楼梯的指示右转。下层可以直接上到自行车层，再往上走就到北楼二楼。',
+      'Walk east and turn right at the Stair 2 sign. Climb to the bicycle deck and continue to the second floor.',
     ],
   },
   {
@@ -920,11 +920,11 @@ export const spots = [
     en: 'Parking · Stair 2',
     alias: '停车 车棚 上下楼梯 单车 车库 2号楼梯 二号楼梯 敏苑北楼',
     pin: [MIN_SECOND.x,MIN_SECOND.lip+MIN_SECOND.front],
-    pose: [-8.497,MIN_SECOND.lip+2.345,1.129,.075,2.794],
-    portrait: [-8.012,MIN_SECOND.lip+2.237,1.176,.195,2.794],
+    pose: [MIN_SECOND.x-3.907,MIN_SECOND.lip+2.345,1.129,.075,2.794],
+    portrait: [MIN_SECOND.x-3.422,MIN_SECOND.lip+2.237,1.176,.195,2.794],
     note: [
-      '一楼双开门在上层自行车棚内。往里上楼，原路回车棚后沿过道向西走到单车坡。',
-      'Stair 2 opens onto the bicycle deck. Follow the aisle west to the cycle ramp.',
+      '一楼双开门开向自行车棚。进门往左上二楼，往右下到电动车棚。',
+      'From the bicycle deck turn left inside the doors for the second floor, or right for the e-bike deck.',
     ],
   },
   {
@@ -947,12 +947,12 @@ export const spots = [
     short: '北楼卫生间',
     en: 'Min · Restrooms',
     alias: '初三楼 敏苑北楼 2号梯 厕所 男厕 女厕 小便池 蹲位 隔间 洗手间 wc',
-    pin: [-9.804,north.lip-.87],
-    pose: minViewPose(2,-6.791,north.lip+2.34,-1.067,.134),
-    portrait: minViewPose(2,-6.791,north.lip+2.34,-.714,.325),
+    pin: [(north.wc0+north.wc1)/2,north.lip-.87],
+    pose: minViewPose(2,north.wc0-.23,north.lip+2.43,.962,.139),
+    portrait: minViewPose(2,north.wc0-.23,north.lip+2.43,.577,.325),
     note: [
-      '北楼 2 号梯旁，二楼起设卫生间，底层是车棚。位置根据照片和校友回忆推定。',
-      'By Min stair 2, from the second floor up. The bicycle store is below. Position is estimated.',
+      '从六班过 2 号楼梯，男女卫生间各有入口，进门是洗手区，里面是隔间。再往前是短廊。',
+      'Past Stair 2, separate entrances lead to the sinks and the stalls beyond. The short passage is straight ahead.',
     ],
   },
   {

@@ -16,6 +16,7 @@ async function test() {
     );
     const entry = `
       import {westPose,westSeconds,yardWalk} from '../../src/walks/west-walk.js';
+      import {MIN_SIDE_ROOM as sideRoom,MIN_LINK as straight} from '../../src/grounds/terrain.js';
       import {minPose,minSeconds,linkWalks,minFloorWalk} from '../../src/walks/min-walk.js';
       import {faceOfBend} from '../../src/grounds/motto-bank.js';
       import {corner as g, stepFree as access} from '../../src/min/corner-stair.js';
@@ -165,6 +166,32 @@ async function test() {
             check(near(x,z-side*2.112,minFloor(i+1)),'open-west-turn',i+'-'+side,d.y);
           }
           if(i){
+            const northY=minFloor(i+1);
+            // No lateral input on the way from class 4 past stair 2.
+            check(Math.abs(d.z-pass.alongZ)<.01,'short-link-axis',i,d.z);
+            m.place([-40.112,pass.alongZ,Math.PI/2,0,northY-level(-40.112,pass.alongZ)+.019]);
+            aim(straight.left+.72,pass.alongZ);
+            check(Math.abs(m.p.x-straight.left-.72)<.09 && Math.abs(m.p.z-pass.alongZ)<.02,
+              'straight-gallery',i,[m.p.x,m.p.z]);
+            aim(d.x+1,d.z);
+            check(m.p.x<d.x-.16 && m.p.x>d.x-.47,'short-grille-end',i,m.p.x);
+            const a=sideRoom;
+            m.place([a.door,pass.alongZ,Math.PI,0,northY-level(a.door,pass.alongZ)+.019]);
+            stage.utility.update(m.p,0);
+            check(!m.limits(a.door,a.front,northY+1.69),'white-door-closed',i,a.door);
+            aim(a.door,a.front-.739);
+            stage.utility.update(m.p,0);
+            check(!!m.limits(a.door,a.front,northY+1.69),'white-door-open',i,a.door);
+            aim(a.door,a.front+1.427);
+            check(near(a.door,a.front+1.427,northY) && where(k,m.p)?.name.endsWith('走廊小间'),
+              'white-door-inside',i,[m.p.x,m.p.z]);
+            check(!m.limits(a.door,a.back,northY+1.69),'separate-lift-core',i,a.back);
+            stage.utility.update(m.p,0);
+            aim(a.door,a.front+.64);
+            stage.utility.update(m.p,0);
+            aim(a.door,pass.alongZ);
+            stage.utility.update(m.p,0);
+            check(near(a.door,pass.alongZ,northY),'white-door-return',i,m.p.z);
             const bx=4.365, bz=-70.435;
             m.place([bx,-78.851,Math.PI,0,4*i+.025]);
             aim(bx,bz);
@@ -605,6 +632,17 @@ async function test() {
           const chain=[cycleStart,up,...path2,...climb];
           walkRoute('court-cycle-'+name,...chain,...chain.slice(0,-1).reverse());
         }
+        const northStair=minBlock.stairs.find(s=>s.number===2);
+        for(const row of minBlock.facilities) {
+          check(northStair.x+northStair.w/2 < row.x-row.w/2 &&
+            row.x+row.w/2<straight.left,'stair-before-washrooms',row.floor,row.x);
+        }
+        const motorChain=[[garage.motorX,-74.015,-1.26],[garage.motorX,garage.stairZ,garage.lower],
+          ...eastPath.slice(0,-1).map(([x,z])=>[x,z,garage.lower]),
+          ...northStair.lowerPath.concat(northStair.paths[0]).map(q=>[q.x,q.z,q.y]),
+          [east.x,east.lip+east.turn,minFloor(2)],[east.x,pass.alongZ,minFloor(2)],
+          [northWing.wc0+1.25,pass.alongZ,minFloor(2)]];
+        walkRoute('motor-two-storeys',...motorChain,...motorChain.slice(0,-1).reverse());
         for(const x of [-56.32,-52.211,-48.1,-46.925]){
           m.place([x,-38.22,0,0,0]);aim(x,-53);
           check(m.p.z>-41.68 && m.p.z<-40,'field-no-entry',x,m.p.z);

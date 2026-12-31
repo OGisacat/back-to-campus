@@ -10,8 +10,6 @@ import {
   validClass,
   validTrim,
   graduationTrim,
-  trimColors,
-  trimNames,
   firstYear,
   thisYear,
   API_PATH,
@@ -150,7 +148,7 @@ function message(el, text, error = false) {
   el.dataset.error = String(error);
   if (text) el.scrollIntoView({ block: 'nearest' });
 }
-export function homecoming({ tr, context, goToClass, wear, currentWear, enterMenu = () => {}, onVisitorCount, tour = false }) {
+export function homecoming({ tr, context, goToClass, appearance, enterMenu = () => {}, onVisitorCount, tour = false }) {
   const query = new URLSearchParams(location.search);
   const book = $('returns'),
     feedback = $('feedback'),
@@ -170,8 +168,10 @@ export function homecoming({ tr, context, goToClass, wear, currentWear, enterMen
     removeNumber = false,
     pending = false,
     tab = 'card',
-    uniform = 'blue',
-    dressingCard = false,
+    uniform = [query.get('uniform'), recall(OUTFIT), entry?.trim, graduationTrim(entry?.year)].find(isOutfit) || 'blue',
+    previousPane = null,
+    suggestedName = '',
+    nameTouched = false,
     model = recall(MODEL) === 'boy' ? 'boy' : 'girl',
     viewer = null;
   let painting = false;
@@ -186,13 +186,23 @@ export function homecoming({ tr, context, goToClass, wear, currentWear, enterMen
     trim,
     student: currentStudent() || (!removeNumber && entry?.last ? '••••' + entry.last : ''),
   });
-  function updateTrim(value, automatic) {
-    trim = value;
-    autoTrim = automatic;
-    if (uniform !== 'black' && trim) uniform = trim;
+  // Registration keeps its own historical band. The visible portrait can
+  // change locally without submitting another check-in.
+  const refreshMirror=()=>appearance?.(uniform,model,studio.profile(model));
+  const defaults=['云小朵','云小满','云小川','云小禾','云小鹿','云小树','云小岚','云小晴','云一一','附中小白','一二一同学','翠湖小鱼','春城小雨','小云杉'];
+  function suggestName() {
+    const next=defaults.filter(v=>v!==suggestedName);
+    suggestedName=next[Math.floor(Math.random()*next.length)];
+    name.value=suggestedName;
   }
+  name.addEventListener('input',()=>{ nameTouched=true; });
   function matchYear() {
-    if (editing && autoTrim) updateTrim(graduationTrim(Number(year.value)), true);
+    if (editing) {
+      trim = graduationTrim(Number(year.value));
+      autoTrim = true;
+      if (trim && uniform !== 'black') uniform = trim;
+      refreshMirror();
+    }
     refresh();
   }
   function refresh() {
@@ -202,10 +212,10 @@ export function homecoming({ tr, context, goToClass, wear, currentWear, enterMen
       const info = data();
       if (book.open && tab === 'card') {
         const kit = getViewer();
-        // Trying on a uniform for the group photo must not recolour a
-        // saved check-in. A blazer keeps the chosen sports trim underneath.
-        const outfit = uniform === 'black' ? uniform : info.trim || uniform;
-        const portrait = kit.portrait(outfit, model === 'girl', studio.choose(model));
+        const outfit = uniform;
+        const portrait = kit.portrait(outfit, model === 'girl', studio.profile(model));
+        $('passCanvas').dataset.figure = model;
+        $('passCanvas').dataset.trim = trim;
         $('passCanvas').dataset.avatar = kit.spin ? '3d' : 'flat';
         $('passCanvas').dataset.outfit = outfit;
         paint(info, document.documentElement.lang === 'en', portrait, outfit);
@@ -217,119 +227,41 @@ export function homecoming({ tr, context, goToClass, wear, currentWear, enterMen
       student.placeholder =
         entry?.last && !removeNumber ? tr('保留 ••', 'Keep ••') + entry.last : tr('记不清可留空', 'Optional');
       custom.hidden = grade.value !== 'more';
-      for (const b of $('alTrim').querySelectorAll('button'))
-        b.setAttribute('aria-pressed', String(b.value === trim));
     } finally {
       painting = false;
     }
   }
-  const choose = (root, values, func) => {
-    root.replaceChildren();
-    for (const code of values) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.value = code;
-      const dot = document.createElement('i');
-      dot.style.setProperty('--trim', trimColors[code] || '#191d28');
-      button.append(
-        dot,
-        document.createTextNode(
-          tr(code === 'black' ? '黑色' : trimNames[code] + '色', code[0].toUpperCase() + code.slice(1)),
-        ),
-      );
-      button.onclick = () => func(code);
-      root.append(button);
-    }
-  };
-  const studio = faceStudio(tr, renderCoat, (text) => message($('returnStatus'), text));
   function getViewer() {
-    if (!viewer) viewer = uniformViewer($('coatCanvas'));
-    return viewer;
+    return viewer ??= uniformViewer($('coatCanvas'));
   }
-  function renderCoat() {
-    getViewer();
-    viewer.show(uniform, model === 'girl', studio.choose(model), studio.active);
-    $('coatCanvas').dataset.figure = model;
-    for (const el of $('figureChoice').querySelectorAll('button[value]'))
-      el.setAttribute('aria-pressed', String(el.value === model));
-    for (const b of $('wearChoice').children) b.setAttribute('aria-pressed', String(b.value === uniform));
-    $('coatTitle').textContent =
-      uniform === 'black'
-        ? model === 'girl'
-          ? tr('女生黑色礼服', 'Girls’ black blazer')
-          : tr('男生黑色礼服', 'Boys’ black blazer')
-        : tr(
-            '白色运动服 · ' + trimNames[uniform] + '袖标',
-            uniform[0].toUpperCase() + uniform.slice(1) + ' trim',
-          );
-    $('coatAbout').textContent =
-      uniform === 'black'
-        ? model === 'girl'
-          ? tr(
-              '白衬衫配黑色翻驳领短外套，左胸是蓝色长胸标，下装为黑色长裤。',
-              'White shirt, short black blazer with a blue school badge, and long black trousers.',
-            )
-          : tr(
-              '驳领、白衬衫、蓝色长胸标和黑色直筒裤。造型参考 2014 年校方照片。',
-              'Notched lapels, a white shirt and a blue badge, based on the school’s 2014 photos.',
-            )
-        : tr(
-            '右袖的两道色条，与下摆「云」纹上的圆点同色。这里换装不影响返校登记。',
-            'The double band matches the dot above the cloud. Trying a kit does not change your check-in.',
-          );
-    $('coatGuide').textContent = viewer.spin
-      ? tr('左右拖动，看看背面', 'Drag to turn')
-      : tr('校服示意图', 'Uniform sketch');
-    $('coatSpin').hidden = !viewer.spin;
-    $('coatZoom').hidden = !viewer.spin || studio.active;
-    coatZoomLabel();
-    $('coatCanvas').setAttribute(
-      'aria-label',
-      (model === 'girl' ? tr('女生', 'Girl') : tr('男生', 'Boy')) + ' · ' + $('coatTitle').textContent,
-    );
-    $('coatLeft').setAttribute('aria-label', tr('向左转', 'Rotate left'));
-    $('coatRight').setAttribute('aria-label', tr('向右转', 'Rotate right'));
-    $('wearIt').hidden = !dressingCard && !wear;
-    $('wearMix').hidden = dressingCard || !wear;
-    $('wearIt').textContent = dressingCard
-      ? tr('用在返校卡上', 'Use on my card')
-      : tr('穿这套去合影', 'Wear for a group photo');
-  }
-  function coatZoomLabel() {
-    const full = $('coatZoom').getAttribute('aria-pressed') === 'true';
-    $('coatZoom').textContent = full ? tr('近看', 'Details') : tr('全身', 'Full length');
-  }
-  for (const el of $('figureChoice').querySelectorAll('button[value]')) {
-    el.onclick = () => {
-      model = el.value;
-      remember(MODEL, model);
-      renderCoat();
-    };
-  }
-  $('coatZoom').onclick = () => {
-    $('coatZoom').setAttribute('aria-pressed', String(!viewer.zoom()));
-    coatZoomLabel();
-  };
-  $('coatLeft').onclick = () => viewer.turn(-1);
-  $('coatRight').onclick = () => viewer.turn(1);
-  const exitWearing = (mode) => {
-    book.close();
-    $('atlas').close();
-    wear?.(mode, model, mode === 'mix' ? null : studio.choose(model));
-  };
-  $('cardLook').onclick = () => {
-    dressingCard = true;
-    if (uniform !== 'black' && trim) uniform = trim;
-    switchPane('uniform');
-    $('returnTabs').querySelector('[data-tab=uniform]').focus({ preventScroll: true });
-  };
-  $('wearIt').onclick = () => {
-    remember(OUTFIT, uniform);
-    if (!dressingCard) return exitWearing(uniform);
-    switchPane('card');
-    $('cardLook').focus({ preventScroll: true });
-  };
-  $('wearMix').onclick = () => exitWearing('mix');
+  const studio = faceStudio(tr, getViewer, (result) => {
+    let stored = true;
+    if (result) {
+      model = result.gender;
+      uniform = result.outfit;
+      if (editing && result.outfitChanged && uniform !== 'black' && validYear(Number(year.value))) {
+        trim = uniform;
+        autoTrim = uniform === graduationTrim(Number(year.value));
+      }
+      const savedGender = remember(MODEL, model);
+      const savedOutfit = remember(OUTFIT, uniform);
+      stored = result.stored && savedGender && savedOutfit;
+      refreshMirror();
+    }
+    if (previousPane) {
+      const back = previousPane;
+      switchPane(back);
+      (back === 'card' ? $('cardLook') : $('returnTabs').querySelector('[data-tab=board]')).focus({preventScroll:true});
+    } else book.close();
+    if (!stored) {
+      const text=tr('本机存储不可用，形象仅在本次漫游中保留','Saved for this visit only');
+      if(book.open&&tab==='card')message(status,text);
+      else appearance?.(uniform,model,studio.profile(model),text);
+    }
+  });
+  refreshMirror();
+  $('cardLook').onclick=()=>switchPane('uniform');
+
   function visit(number) {
     if (!goToClass || !validClass(number) || number > 24) return;
     book.close();
@@ -400,19 +332,23 @@ export function homecoming({ tr, context, goToClass, wear, currentWear, enterMen
   });
   function switchPane(next, rank) {
     clearClassSharing();
-    if (next !== 'uniform' && studio.active) studio.exit();
-    if (next !== 'uniform') {
-      if (tab === 'uniform' && dressingCard) remember(OUTFIT, uniform);
-      dressingCard = false;
+    if (next === 'uniform') {
+      if (tab !== 'uniform') previousPane = tab;
+    } else {
+      studio.discard();
+      previousPane = null;
     }
     tab = next;
     book.querySelectorAll('[data-pane]').forEach((p) => (p.hidden = p.dataset.pane !== next));
     book
       .querySelectorAll('[data-tab]')
       .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === next)));
-    if (next === 'board') showBoard(false, rank);
+    if (next === 'board') {
+      $('rankDoor').dataset.seen = '1';
+      showBoard(false, rank);
+    }
     if (next === 'card') refresh();
-    if (next === 'uniform') renderCoat();
+    if (next === 'uniform') studio.edit(model, uniform, Number(year.value));
     book.scrollTop = 0;
   }
   for (const b of $('returnTabs').children) b.onclick = () => switchPane(b.dataset.tab);
@@ -424,7 +360,7 @@ export function homecoming({ tr, context, goToClass, wear, currentWear, enterMen
   }
   function translate() {
     $('returnTabs').setAttribute('aria-label', tr('返校簿', 'Alumni book'));
-    name.placeholder = tr('昵称也可以', 'Nickname');
+    name.placeholder = tr('名字或昵称', 'Name or nickname');
     custom.placeholder = tr('输入班号', 'Class number');
     options(
       year,
@@ -438,20 +374,9 @@ export function homecoming({ tr, context, goToClass, wear, currentWear, enterMen
       ...Array.from({ length: 24 }, (_, i) => [i + 1, tr(i + 1 + ' 班', 'Class ' + (i + 1))]),
       ['more', tr('其他班号', 'Other')],
     ]);
-    choose($('alTrim').querySelector('.swatches'), Object.keys(trimNames), (c) => {
-      // An explicit opt-out is also a choice. Keep it on later year changes.
-      updateTrim(trim === c ? '' : c, false);
-      refresh();
-    });
-    choose($('wearChoice'), [...Object.keys(trimNames), 'black'], (c) => {
-      uniform = c;
-      if (editing && dressingCard && c !== 'black') updateTrim(c, false);
-      if (!dressingCard) remember(OUTFIT, uniform);
-      renderCoat();
-    });
     $('returnNotice').textContent = online
       ? tr(
-          '点下方按钮，班级就能上榜。届别、班级、袖标和选填学号存入私有飞书表，只公开人数。昵称和形象只留在本机。',
+          '名字和形象仅保存在本机。届别、班级、袖标和选填学号存入私有飞书表，榜单只显示人数。',
           'Join with your year and class. These, optional trim and student no. go to a private Feishu table. Only totals are public. Name and avatar stay here.',
         )
       : tr(
@@ -460,11 +385,14 @@ export function homecoming({ tr, context, goToClass, wear, currentWear, enterMen
         );
   }
   function resetFields() {
-    name.value = entry?.name || '';
+    nameTouched=false;
+    if (entry) name.value = entry.name || '';
+    else suggestName();
     student.value = '';
     // Older records have no autoTrim flag. Preserve even an empty trim
     // until the visitor explicitly chooses one or withdraws the check-in.
-    updateTrim(entry?.trim || '', !entry || entry.autoTrim === true);
+    trim=entry?.trim||'';
+    autoTrim=!entry||entry.autoTrim===true;
     year.value = String(entry?.year || '');
     grade.value = entry?.classNo > 24 ? 'more' : String(entry?.classNo || '');
     custom.value = entry?.classNo > 24 ? entry.classNo : '';
@@ -484,7 +412,6 @@ export function homecoming({ tr, context, goToClass, wear, currentWear, enterMen
         ? tr('保存修改', 'Save changes')
         : tr('我回来了', 'I’m back')
       : tr('保存本机返校卡', 'Save offline card');
-    if(editing)$('extraFields').open=Boolean(entry && (entry.name || entry.last));
     if (kind === 'done') {
       $('returnDone').querySelector('h3').textContent = tr(
         '欢迎回来，' + (entry.name || '同学') + '。',
@@ -517,13 +444,16 @@ export function homecoming({ tr, context, goToClass, wear, currentWear, enterMen
         custom.value = c > 24 ? c : '';
         matchYear();
       }
-    } else refresh();
-    const chosen = currentWear?.();
-    const preview = query.get('uniform');
-    dressingCard = false;
-    const savedOutfit = recall(OUTFIT);
-    uniform = [preview, savedOutfit, chosen, trim].find(isOutfit) || 'blue';
-    if (initial !== 'uniform' && uniform !== 'black' && trim) uniform = trim;
+    } else {
+      if (!entry && !nameTouched && !pending && initial === 'card') suggestName();
+      refresh();
+    }
+    // A direct link or the lobby mirror closes back to the scene.
+    // A visit from a card returns to that same card, keeping the draft.
+    if (initial === 'uniform') {
+      tab = 'uniform';
+      previousPane = null;
+    }
     book.showModal();
     switchPane(initial, rank);
     $('returnTabs').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
@@ -543,7 +473,10 @@ export function homecoming({ tr, context, goToClass, wear, currentWear, enterMen
   };
   $('cancelEdit').onclick = () => {
     resetFields();
+    uniform = [recall(OUTFIT), trim, graduationTrim(entry?.year)].find(isOutfit) || 'blue';
+    refreshMirror();
     mode('done');
+    refresh();
   };
   $('forgetNumber').onclick = () => {
     removeNumber = !removeNumber;
@@ -594,7 +527,6 @@ export function homecoming({ tr, context, goToClass, wear, currentWear, enterMen
     if (pending) return;
     const info = data();
     const wrong = (field, zh, en) => {
-      if(field===student)$('extraFields').open=true;
       field.focus();
       message(status, tr(zh, en), true);
     };
@@ -649,6 +581,7 @@ export function homecoming({ tr, context, goToClass, wear, currentWear, enterMen
         message(status, tr('已撤回。登记信息已清空。', 'Withdrawn. Your check-in details were cleared.'));
       } else {
         remember(OUTFIT, uniform);
+        refreshMirror();
         // Keep only a masked hint for the card, not the student number.
         const last = number === null ? entry.last : number ? (number.length >= 4 ? number.slice(-2) : '••') : '';
         entry = { name: info.name, year: info.year, classNo: info.classNo, trim: info.trim, autoTrim, last };
@@ -943,7 +876,8 @@ export function homecoming({ tr, context, goToClass, wear, currentWear, enterMen
     bar.append($('returnBook'), $('sendNote'), $('again'));
     header.append(bar);
   }
-  return () => {
+  return (source) => {
+    if (source === 'mirror') return startBook('uniform');
     if (query.has('feedback')) noteStart();
     else if (query.has('book')) {
       startBook(
@@ -954,7 +888,6 @@ export function homecoming({ tr, context, goToClass, wear, currentWear, enterMen
             : 'card',
         query.get('rank'),
       );
-      if (query.get('book') === 'face') studio.edit();
     }
   };
 }

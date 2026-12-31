@@ -1,6 +1,6 @@
 // This bundle runs in <head>, before the 3D engine and the first frame.
 // Keep the original iOS entry URL exactly as received, excluding only #.
-import { publicOrigin, schoolBase, inviteURL, classInviteURL, thumbnailName } from '../shared/school-address.cjs';
+import { publicOrigin, schoolPath, schoolBase, inviteURL, classInviteURL, thumbnailName } from '../shared/school-address.cjs';
 import { timelineTitle, onMilestone, syncTitle, syncDescription } from '../shared/centennial.cjs';
 import invites from '../shared/invites.json';
 
@@ -23,7 +23,15 @@ function startMenu() {
   // Only public preview revisions may travel with an invitation. Keep
   // the thumbnail on a direct JPG path with no visitor query or fragment.
   const revision = query.get('v');
-  const version = !query.has('wxcheck') && ['2', '3'].includes(revision) ? '?v=' + revision : '';
+  const version = !query.has('wxcheck') && ['2', '3', '5'].includes(revision) ? '?v=' + revision : '';
+  // A clean, opt-in comparison with WeChat's own webpage preview. Its
+  // native menu may forward the full current URL, so never take this path
+  // for a class, replay, private query, fragment or arbitrary source tag.
+  const nativePage = location.pathname === schoolPath && !location.hash &&
+    revision === '4' && query.getAll('v').length === 1 &&
+    [...query].every(([key,value]) => key === 'v' ||
+      (key==='from' && ['timeline','singlemessage','groupmessage'].includes(value)) ||
+      (key==='isappinstalled' && /^[01]$/.test(value)));
   // A class card only lives while the visitor's share options are open.
   // Keep the selected campus cover and the original iOS signature unchanged.
   let cohort = null;
@@ -34,7 +42,7 @@ function startMenu() {
     (query.has('class') && byId('classroom')) || byId(document.documentElement.dataset.invite) || invites[0];
   let current = initial;
   let sdk, listener, configuring = false;
-  let phase = 'loading', failure = '', firstRun = true, lastTry = 0;
+  let phase = nativePage ? 'native' : 'loading', failure = '', firstRun = true, lastTry = 0;
   // One menu binding per channel for the whole document. Keep the original
   // entry for signing; only the outgoing invitation changes with the cover.
   const channels = [
@@ -77,9 +85,18 @@ function startMenu() {
     document.querySelector('meta[property="og:url"]')?.setAttribute('content', destination());
     const alt = current.alt || byId('classroom').alt;
     document.querySelector('meta[property="og:image:alt"]')?.setAttribute('content', alt);
-    for (const name of ['meta[property="og:image"]', 'meta[property="og:image:secure_url"]'])
+    for (const name of ['meta[property="og:image"]', 'meta[property="og:image:url"]', 'meta[property="og:image:secure_url"]'])
       document.querySelector(name)?.setAttribute('content', thumb);
     document.querySelector('meta[name="twitter:image"]')?.setAttribute('content', campus + '/' + current.base + '-cover.jpg');
+    // A webview that falls back to the first inline photo should see the
+    // same absolute JPG as the menu, including after choosing another card.
+    const photo = document.getElementById?.('openingPhoto');
+    if (photo && photo.src !== thumb) {
+      photo.removeAttribute('srcset');
+      photo.src = thumb;
+    }
+    const icon = document.querySelector('link[rel="icon"]');
+    if (icon && icon.href !== thumb) icon.setAttribute('href',thumb);
   }
   function configureMenu(c) {
     if (c.options) {
@@ -115,6 +132,12 @@ function startMenu() {
   }
   function publish() {
     syncMetadata();
+    // A native comparison must not break an intentional class invitation
+    // or a new cover. Start the normal two handlers once on first use.
+    if (phase === 'native' && (cohort || current !== initial)) {
+      begin();
+      return;
+    }
     if (sdk && phase === 'verified') {
       for (const channel of channels) configureMenu(channel);
     }
@@ -221,5 +244,6 @@ function startMenu() {
     title: invitationTitle,
   };
   syncMetadata();
-  begin();
+  document.addEventListener('DOMContentLoaded',syncMetadata,{once:true});
+  if (!nativePage) begin();
 }

@@ -1,4 +1,3 @@
-import { lastPortrait } from './alumni/face-studio.js';
 import { photoSheet } from './sharing/photo-share.js';
 import { initShare } from './sharing/share-campus.js';
 import { wenhuaWalk } from './walks/wenhua-walk.js';
@@ -176,7 +175,7 @@ function welcome() {
     text.textContent=both('你是第 '+n+' 位 · 已有 '+t+' 位来过','Visitor #'+n+' · '+t+' visited');
     const button=document.createElement('button');
     button.type='button';
-    button.textContent=both('返校卡 ›','My card ›');
+    button.textContent=both('查看返校卡 ›','View card ›');
     button.onclick=()=>{
       $('notice').classList.remove('show');
       $('notice').replaceChildren();
@@ -357,6 +356,19 @@ async function start() {
       $('rankDoor').click();
       return true;
     }
+    if (stage.mirror.hit(move.p, stage.camera, x, y)) {
+      lastSceneTap = performance.now();
+      fromCanvas = true;
+      openBookLink('mirror');
+      return true;
+    }
+    const sideDoor = stage.utility.hit(move.p, stage.camera, x, y);
+    if (sideDoor) {
+      lastSceneTap = performance.now();
+      stage.utility.open(sideDoor);
+      redraw = true;
+      return true;
+    }
     const car = stage.kit.minLift.hit(move.p, stage.camera, x, y);
     if (car) {
       lastSceneTap=performance.now();
@@ -384,7 +396,8 @@ async function start() {
     if (!e.buttons && active() && guide < 0) {
       const b = arena.getBoundingClientRect();
       const x=(2*(e.clientX-b.left))/b.width-1, y=1-(2*(e.clientY-b.top))/b.height;
-      onBoard = stage.kit.fieldRoll.hit(stage.camera,x,y) || stage.kit.minLift.hit(move.p,stage.camera,x,y) || !!rooms.pickSign(stage.camera,x,y);
+      onBoard = stage.mirror.hit(move.p,stage.camera,x,y) || !!stage.utility.hit(move.p,stage.camera,x,y) ||
+        stage.kit.fieldRoll.hit(stage.camera,x,y) || !!stage.kit.minLift.hit(move.p,stage.camera,x,y) || !!rooms.pickSign(stage.camera,x,y);
     }
     arena.classList.toggle('overRoll', onBoard);
   });
@@ -508,8 +521,7 @@ async function start() {
   let kitMode = ['blue', 'orange', 'yellow', 'black'].includes(query.get('uniform'))
     ? query.get('uniform')
     : 'mix';
-  const restoredPortrait = lastPortrait();
-  stage.wear?.(kitMode, restoredPortrait?.id, restoredPortrait?.profile);
+  stage.wear?.(kitMode);
   // The user's daytime preference survives nightfall and night-time jumps.
   const syncPeople = () => {
     const night = daylight[clockIndex].key === 'night';
@@ -795,7 +807,7 @@ async function start() {
             : '';
       const bikesOnly=parking==='cycles'||parking==='west'||parking==='turn'||parking==='up';
       const secondText=$('goSecond').querySelector('span');
-      const stairText=bikesOnly?both('去 2 号梯','Stair 2'):both('经坡口上楼','Via ramps');
+      const stairText=both('去 2 号梯','Stair 2');
       if(secondText.textContent!==stairText)secondText.textContent=stairText;
       for (const btn of links.children) {
         const yes = btn.dataset.go === active;
@@ -965,11 +977,10 @@ async function start() {
     onVisitorCount: info => {
       if (stage.kit.fieldRoll.update(info)) redraw = true;
     },
-    currentWear: () => kitMode,
-    wear: (mode, model, face) => {
-      kitMode = mode;
-      stage.wear?.(mode, model, face);
-      jump(findSpot('uniform'));
+    appearance: (outfit, gender, face, status) => {
+      stage.mirror.choose(outfit, gender, face);
+      redraw = true;
+      if(status)notify(status);
     },
     goToClass: (n) => {
       const room = catalog.index.get(300 + n);
@@ -1157,6 +1168,20 @@ async function start() {
         if(!e.repeat)$('rankDoor').click();
         return;
       }
+      if (stage.mirror.hit(move.p,stage.camera,0,0)) {
+        e.preventDefault();
+        if (!e.repeat) openBookLink('mirror');
+        return;
+      }
+      const sideDoor=stage.utility.hit(move.p,stage.camera,0,0);
+      if (sideDoor) {
+        e.preventDefault();
+        if (!e.repeat) {
+          stage.utility.open(sideDoor);
+          redraw=true;
+        }
+        return;
+      }
       if (!$('liftAction').hidden) {
         e.preventDefault();
         if (!e.repeat) lift.open();
@@ -1251,7 +1276,7 @@ async function start() {
       stage.lens(zoom);
       move.setSensitivity(zoom);
     }
-    const doorsMoving = stage.cubicles.animating || stage.kit.minLift.moving;
+    const doorsMoving = stage.cubicles.animating || stage.kit.minLift.moving || stage.utility.moving;
     const input = guide >= 0 || move.tick(stepTime, roadTime) || zooming || redraw || doorsMoving;
     redraw=false;
     roadTime += stepTime;

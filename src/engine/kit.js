@@ -329,6 +329,14 @@ export function makeKit(scene, shared) {
     if (map) layout.push(shape);
     return shape;
   }
+  // Keep a separate flight height only on explicitly modelled railings.
+  // If the same collider includes a retaining wall, keep its solid base.
+  function railing(x, z, w, d, bottom, top, footing) {
+    const barrier = wall(x, z, w, d, bottom, top);
+    barrier.railing = true;
+    if (footing !== undefined) barrier.footing = barrier.y + footing;
+    return barrier;
+  }
   function box(x, y, z, w, h, d, col, m, cast, receive) {
     put('box', x, y, z, w, h, d, col, m, 0, cast, receive);
   }
@@ -430,6 +438,7 @@ export function makeKit(scene, shared) {
     stick,
     board,
     wall,
+    railing,
     local,
     bake,
     visibility,

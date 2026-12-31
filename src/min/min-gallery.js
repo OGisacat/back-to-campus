@@ -1,4 +1,5 @@
 import { surface, paintMat } from '../engine/kit.js';
+import { MIN_PASSAGE as path } from '../grounds/terrain.js';
 
 // A shared set of hand-painted class exhibition boards. The sheets are
 // drawn locally and contain no individual names or student records.
@@ -61,14 +62,31 @@ export function galleryBoard(k,room,edge,width) {
     bar(x,.532,edge+.226,.094,.025,.064,0x3f3938);
   }
 }
+let warning;
+export function pierNotice(k,x,y,z) {
+  warning ??= paintMat(surface(384,96,(g,w,h)=>{
+    const paper=g.createLinearGradient(0,0,0,h);
+    paper.addColorStop(0,'#fffcf4');paper.addColorStop(.78,'#f5f6ee');paper.addColorStop(1,'#83c7dc');
+    g.fillStyle=paper;g.fillRect(0,0,w,h);
+    g.lineWidth=6;g.strokeStyle='#aa382d';
+    g.beginPath();g.arc(49,46,33,0,Math.PI*2);g.stroke();
+    g.beginPath();g.moveTo(26,23);g.lineTo(72,69);g.stroke();
+    g.fillStyle='#275761';g.font='600 46px sans-serif';g.textAlign='center';
+    g.fillText('禁 止 攀 爬',228,58,239);
+  }));
+  k.box(x-.218,y+2.239,z-.466,.028,.145,.418,0x8a867b,k.mat.base,false);
+  k.board(x-.235,y+2.239,z-.466,.402,.127,warning,-Math.PI/2);
+}
+
 export function minPassage(k,width,y,z,span,step,n,fromDoors=null) {
   const {box,mat}=k;
   const part=(x,h,v,w,b,d,col,m=mat.base)=>box(x,y+h,v,w,b,d,col,m,false);
   // Pale terrazzo at the door line and a broad red path down the middle.
-  part(0,.006,z,width,.018,span,0xd7cbb5,mat.granite);
-  const stripe=fromDoors===null?z+.108:z-span/2+fromDoors;
-  const band=Math.min(1.952,span-1.228);
-  part(0,.016,stripe,width,.009,band,0xb07160,mat.granite);
+  const north=fromDoors!==null;
+  part(0,.006,z,width,.018,span,north?0xeadabb:0xd7cbb5,mat.granite);
+  const stripe=north?z-span/2+fromDoors:z+.108;
+  const band=north?path.band:Math.min(1.952,span-1.228);
+  part(0,.016,stripe,width,.009,band,north?path.terrazzo:0xb07160,mat.granite);
   for(const s of [-1,1])
     part(0,.023,stripe+s*band/2,width,.007,.025,0x98765f);
   // Suspended cable tray and conduit run unbroken across the door bays.

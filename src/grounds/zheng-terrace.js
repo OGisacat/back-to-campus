@@ -186,7 +186,7 @@ function bank(k, a, b, key) {
       x1 = start + ((i + 1) * (end - start)) / points;
     const mid = (x0 + x1) / 2,
       h = pavementY(mid);
-    k.wall(mid, z, x1 - x0, 0.132, -0.069, h + 1.084).pad = 0.223;
+    k.railing(mid, z, x1 - x0, 0.132, -0.069, h + 1.084, h).pad = 0.223;
     for (let j = 1; j < 9; j++) {
       const x = x0 + ((x1 - x0) * j) / 9;
       k.box(x, pavementY(x) + 0.521, z, 0.034, 0.831, 0.038, 0xbcc9ca, k.mat.base, false);

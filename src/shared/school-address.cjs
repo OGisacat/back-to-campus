@@ -13,7 +13,7 @@ function inviteURL(card) {
 // Give the reshot gate its own public image path, independent of the
 // earlier link preview cache. Older invitations keep their original files.
 function thumbnailName(base) {
-  return base === 'campus' ? 'campus-steps.jpg' : base + '-thumb.jpg';
+  return base === 'campus' ? 'campus-entry.jpg' : base + '-thumb.jpg';
 }
 exports.thumbnailName = thumbnailName;
 exports.hub = hub;

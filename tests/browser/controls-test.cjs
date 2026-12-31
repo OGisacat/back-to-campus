@@ -62,7 +62,7 @@ async function test() {
       const right=await sample('#move',11,.39,0);
       const diagonal=await sample('#move',11,.24,-.28);
       const origin=await tick();
-      const eased=(n,hz)=>34*Math.PI/180*(n/hz-.095*(1-Math.exp(-n/hz/.095)));
+      const eased=(n,hz)=>46*Math.PI/180*(n/hz-.082*(1-Math.exp(-n/hz/.082)));
       // Only a single finger is required to move around a corner.
       await send('Start',diagonal);
       const arc=await tick(45);
@@ -71,7 +71,7 @@ async function test() {
       for(const hz of [30,60,120]){
         await home(); await send('Start',right);
         const first=await speedAt(1,hz);
-        assert(first.yaw>0 && first.yaw < 34*Math.PI/180/hz*.25);
+        assert(first.yaw>0 && first.yaw < 46*Math.PI/180/hz*.25);
         const turned=await speedAt(hz-1,hz);
         assert.equal(turned.x,origin.x);assert.equal(turned.z,origin.z);
         assert(Math.abs(turned.yaw-eased(hz,hz)) < .001);
@@ -80,11 +80,11 @@ async function test() {
       }
       await home();await send('Start',right);
       const longFrame=await speedAt(3,6);
-      assert(longFrame.yaw < .08);
+      assert(longFrame.yaw < .08 && Math.abs(longFrame.yaw-eased(3,20))<.001);
       await send('End');
       await home();await send('Start',await sample('#move',11,-.20,0));
       const partialTurn=await tick(60);
-      assert(partialTurn.yaw<-.12 && partialTurn.yaw>-.29);
+      assert(partialTurn.yaw<-.17 && partialTurn.yaw>-.34);
       await send('End');
       // A small sideways thumb error while walking does not create a turn.
       await home();await send('Start',await sample('#move',11,.049,-.35));

@@ -322,8 +322,7 @@
   box-shadow: 0 1px 6px #2b443019;
   color: var(--sea);
 }
-#cardPane,
-#uniformPane {
+#cardPane {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: 25px;
@@ -390,14 +389,12 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px 11px;
 }
-.hcFields label,
-#alTrim legend {
+.hcFields label {
   font-weight: 650;
   font-size: 13px;
   min-width: 0;
 }
-.hcFields small,
-#alTrim small {
+.hcFields small {
   font-weight: 400;
   font-size: 11px;
   color: var(--quiet);
@@ -414,37 +411,6 @@
 #alCustom {
   margin-top: 6px;
 }
-#alTrim {
-  border: 0;
-  margin: 14px 0 12px;
-  padding: 0;
-  min-width: 0;
-}
-#alTrim legend {
-  padding: 0 0 6px;
-}
-.swatches {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
-}
-.swatches button {
-  background: #fffef9;
-  border-radius: 10px;
-  border: 1px solid #d3d4cb;
-  gap: 7px;
-  min-height: 39px;
-  font-size: 13px;
-}
-.swatches button[aria-pressed='true'] {
-  background: #e3efe5;
-  box-shadow: 0 0 0 1px var(--sea) inset;
-  border-color: var(--sea);
-}
-.swatches button:hover {
-  border-color: var(--sea);
-}
-.swatches button i,
 .rankLabel i {
   width: 13px;
   height: 13px;
@@ -598,89 +564,6 @@
   width: 38px;
   height: 38px;
 }
-#coatFrame {
-  position: relative;
-  background: radial-gradient(ellipse at 48% 46%, #fbf9f1, #dddcd0);
-  border-radius: 15px;
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--edge);
-}
-#coatCanvas {
-  display: block;
-  touch-action: none;
-  cursor: grab;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 800/760;
-}
-#coatCanvas:active {
-  cursor: grabbing;
-}
-#coatSpin {
-  position: absolute;
-  top: 49%;
-  left: 10px;
-  right: 10px;
-  display: flex;
-  justify-content: space-between;
-  pointer-events: none;
-}
-#coatZoom {
-  position: absolute;
-  top: 11px;
-  right: 12px;
-  min-height: 34px;
-  background: #173a39e6;
-  color: white;
-  font-size: 13px;
-  border-radius: 99px;
-  padding: 0 13px;
-}
-#coatGuide {
-  background: #fffdf1bc;
-  border-radius: 10px;
-  width: max-content;
-  max-width: 90%;
-  margin: auto;
-  padding: 3px 8px;
-}
-@media (max-width: 700px) {
-  .hc #leaderLists .rankRow {
-    padding-block: 4px;
-    min-height: 31px;
-  }
-  .hc #leaderLists .hcLink {
-    min-height: 29px;
-    margin: 0 auto;
-  }
-}
-#coatSpin button {
-  pointer-events: auto;
-  width: 36px;
-  height: 36px;
-  background: #fff9;
-  border-radius: 50%;
-  font: 24px/1 Georgia;
-}
-#coatGuide {
-  position: absolute;
-  bottom: 8px;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-size: 12px;
-  color: #53635f;
-  pointer-events: none;
-}
-#wearChoice {
-  grid-template-columns: 1fr 1fr;
-  margin: 16px 0;
-}
-#wearChoice button {
-  min-height: 45px;
-}
-
 #tour .tourActions {
   display: flex;
   gap: 10px;
@@ -790,8 +673,7 @@
   #returns {
     --gap: 19px;
   }
-  #cardPane,
-  #uniformPane {
+  #cardPane {
     gap: 17px;
     grid-template-columns: 1fr 1fr;
   }
@@ -858,8 +740,7 @@
     width: 15px;
     height: 15px;
   }
-  #cardPane,
-  #uniformPane {
+  #cardPane {
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -888,12 +769,8 @@
     min-height: 40px;
     padding: 7px 8px;
   }
-  .hcFields :is(label, legend),
-  #alTrim legend {
+  .hcFields :is(label, legend) {
     font-size: 12px;
-  }
-  #alTrim {
-    margin: 10px 0;
   }
   .hc .fine {
     line-height: 1.58;
@@ -929,21 +806,6 @@
   #boardQueue {
     padding-top: 0;
   }
-  #coatFrame {
-    align-self: center;
-    width: min(100%, 40dvh);
-  }
-  #uniformPane h3 {
-    margin-bottom: 4px;
-    font-size: 18px;
-  }
-  #wearChoice {
-    margin: 11px 0;
-    gap: 6px;
-  }
-  #wearChoice button {
-    min-height: 39px;
-  }
   :lang(en) .hcHead small {
     display: none;
   }
@@ -976,13 +838,8 @@
   .hcHead {
     padding-bottom: 8px;
   }
-  #cardPane,
-  #uniformPane {
+  #cardPane {
     padding-top: 10px;
-  }
-  #coatFrame {
-    max-width: 265px;
-    justify-self: center;
   }
   #returns .close {
     top: 13px;
@@ -1110,9 +967,6 @@ button.rankRow:hover {
   #cardPane {
     gap: 5px;
   }
-  #alTrim {
-    margin: 6px 0;
-  }
   .hc .fine {
     margin-bottom: 7px;
     line-height: 1.47;
@@ -1131,9 +985,6 @@ button.rankRow:hover {
   #returnTabs {
     padding: 3px;
     margin-top: 4px;
-  }
-  .swatches button {
-    min-height: 35px;
   }
   .hc .hcPrimary {
     min-height: 41px;
@@ -1175,8 +1026,7 @@ button.rankRow:hover {
     font-size: 19px;
     margin: 0;
   }
-  #cardPane,
-  #uniformPane {
+  #cardPane {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(279px, 1fr);
     gap: 14px;
@@ -1212,31 +1062,8 @@ button.rankRow:hover {
   .hcFields small {
     font-size: 10px;
   }
-  #alTrim {
-    margin: 6px 0;
-  }
-  #alTrim legend {
-    padding-bottom: 4px;
-  }
-  .swatches button {
-    min-height: 32px;
-    font-size: 12px;
-  }
   .hc .hcPrimary {
     min-height: 37px;
-  }
-  #coatFrame {
-    width: min(100%, 69dvh);
-    justify-self: center;
-  }
-  #coatGuide {
-    font-size: 10px;
-  }
-  #coatZoom {
-    right: 6px;
-    top: 6px;
-    min-height: 28px;
-    font-size: 11px;
   }
   #leaderLists {
     display: grid;
@@ -1289,62 +1116,7 @@ button.rankRow:hover {
   }
 }
 
-#figureChoice {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  margin: 14px 0 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #375851;
-}
-#figureChoice > div {
-  display: flex;
-  flex: 1;
-  align-items: stretch;
-  border-radius: 10px;
-  background: #e5e9df;
-  padding: 3px;
-  gap: 3px;
-}
-#figureChoice button {
-  flex: 1;
-  min-height: 34px;
-  padding: 4px 12px;
-  font-size: 14px;
-  color: #315650;
-  border-radius: 8px;
-  font-weight: 550;
-}
-#figureChoice button[aria-pressed='true'] {
-  background: #275b52;
-  color: #fffefa;
-  box-shadow: 0 1px 3px #1e30262b;
-}
-#figureChoice + #wearChoice {
-  margin-top: 8px;
-}
-@media (max-width: 610px) and (min-height: 520px) {
-  #figureChoice {
-    margin-top: 9px;
-  }
-  #figureChoice button {
-    min-height: 33px;
-  }
-  #figureChoice + #wearChoice {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    margin-bottom: 10px;
-  }
-  #figureChoice + #wearChoice button {
-    padding-inline: 3px;
-    font-size: 12px;
-    gap: 4px;
-  }
-  #figureChoice + #wearChoice i {
-    height: 11px;
-    width: 11px;
-  }
-}
+
 
 #photoZone {
   display: flex;
@@ -1421,147 +1193,7 @@ button.rankRow:hover {
   }
 }
 
-#figureChoice #editFace {
-  flex: none;
-  background: #efe4ce;
-  border: 1px solid #d0b68a;
-  color: #7c5229;
-  border-radius: 10px;
-  padding: 4px 12px;
-  min-height: 39px;
-}
-#faceOptions {
-  color: #294b43;
-  min-width: 0;
-}
-#faceOptions .faceBar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-#faceOptions .faceBar h3 {
-  margin: 0 auto 0 0;
-}
-#faceOptions button {
-  font-size: 12px;
-  font-weight: 600;
-  color: #38564f;
-  background: #e6e9df;
-  min-height: 31px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  padding: 5px 9px;
-  line-height: 1.3;
-}
-#faceOptions button[aria-pressed='true'] {
-  background: #285c51;
-  color: #fff;
-}
-#faceOptions :is(.faceGroup, .faceRange) {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 13px;
-  font-weight: 550;
-  min-height: 32px;
-}
-#faceOptions .faceGroup {
-  margin: 8px 0;
-}
-#faceOptions :is(.faceGroup, .faceRange) > span {
-  width: 61px;
-  flex: none;
-}
-#faceOptions .faceGroup div {
-  display: flex;
-  gap: 4px;
-  flex: 1;
-}
-#faceOptions .faceGroup button {
-  flex: 1;
-  padding-inline: 3px;
-  white-space: nowrap;
-}
-#faceOptions #toneOptions button {
-  background: var(--sample);
-  border: 2px solid #fff9eb;
-  box-shadow: 0 0 0 1px #394f4119;
-}
-#faceOptions #toneOptions [aria-pressed='true'] {
-  outline: 2px solid #315e55;
-  outline-offset: -1px;
-}
-#faceOptions .faceRange input {
-  appearance: auto !important;
-  accent-color: #275849;
-  box-shadow: none;
-  min-width: 0;
-  background: none;
-  cursor: ew-resize;
-  height: 29px;
-  width: 100%;
-  flex: 1;
-  padding: 0;
-  border: 0;
-  touch-action: pan-y;
-  margin: 0;
-}
-#faceOptions .faceDone {
-  margin-top: 12px;
-}
-#faceOptions .faceDone button {
-  min-height: 40px;
-  margin: 0;
-}
-#faceOptions .faceDone #faceCancel {
-  width: 76px;
-}
-#faceOptions .faceDone #faceSave {
-  background: #27574c;
-  color: #fff;
-  font-size: 14px;
-  flex: 1;
-}
-#uniformPane.editingFace #coatGuide {
-  font-size: 11px;
-}
-@media (max-width: 610px) and (orientation: portrait) {
-  #figureChoice {
-    gap: 6px;
-  }
-  #figureChoice button {
-    padding-inline: 10px;
-  }
-  #uniformPane.editingFace {
-    gap: 11px;
-  }
-  #uniformPane.editingFace #coatFrame {
-    width: min(100%, 30dvh);
-    max-width: 240px;
-  }
-  #faceOptions .faceGroup {
-    margin: 6px 0;
-  }
-  #faceOptions .faceRange {
-    min-height: 29px;
-    font-size: 12px;
-  }
-  #faceOptions .faceDone {
-    margin-top: 6px;
-  }
-  #faceOptions .faceBar h3 {
-    font-size: 18px;
-  }
-}
-@media (max-height: 550px) and (orientation: landscape) {
-  #uniformPane.editingFace {
-    align-items: start;
-  }
-  #uniformPane.editingFace #coatFrame {
-    position: sticky;
-    top: 4px;
-  }
-}
+
 
 /* Keep the three card actions in the width of the ticket on small screens. */
 #ticketTools button {
@@ -1595,4 +1227,189 @@ button.rankRow:hover {
   -webkit-touch-callout: default;
   -webkit-user-select: auto;
   user-select: auto;
+}
+
+/* Persistent name and number, including compact in-app browsers. */
+#returnForm .hcFields select {
+  appearance:none;-webkit-appearance:none;
+  height:clamp(35px,5.4dvh,43px);padding-right:25px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--sea) 50%),linear-gradient(135deg,var(--sea) 50%,transparent 50%);
+  background-position:calc(100% - 15px) center,calc(100% - 10px) center;
+  background-repeat:no-repeat;background-size:5px 5px;
+}
+#returnForm .cardIdentity{margin:13px 0 16px}
+#returnForm .cardIdentity label{white-space:nowrap}
+#returnForm .cardIdentity small{margin-left:5px;font-weight:400}
+@media(max-width:385px) {
+  #returnForm .cardIdentity small{font-size:10px;margin-left:3px}
+  #returnForm .cardIdentity{gap:7px;margin:10px 0}
+}
+
+/* The same editor opens from the book and the standing mirror. */
+#returns[data-studio]{--space:16px;--stage:390px}
+#uniformPane {
+  padding-top:19px;border-top:1px solid var(--edge);
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);gap:24px;
+}
+#coatFrame {
+  position:relative;overflow:hidden;isolation:isolate;border-radius:17px;
+  color:#20473f;background:linear-gradient(152deg,#d0e5df 3%,#e3eddf 52%,#f1deb2);
+  border:1px solid #153e3521;min-width:0;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+}
+#coatFrame:before {
+  content:"";position:absolute;left:50%;top:57%;width:min(86%,var(--stage));aspect-ratio:1;
+  border:1px solid #fff9e4ad;box-shadow:0 0 0 9px #fff9eb2e;
+  border-radius:50%;background:#fffdf45c;transform:translate(-50%,-50%);z-index:-1;
+}
+#coatFrame .studioBar,.photoCaption,.studioTools,.faceDone,.designTabs,
+#coatFrame [role=group],#faceOptions .faceGroup div {
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+}
+#coatFrame .studioBar{padding:12px 12px 0;z-index:2}
+#coatFrame [role=group]{gap:2px;background:#fffcf5c9;border:1px solid #33524b19;padding:3px;border-radius:22px}
+#coatFrame .studioBar button {
+  font-size:13px;color:#284b43;min-height:30px;min-width:46px;padding:5px 10px;border-radius:18px;
+}
+#coatFrame button[aria-pressed=true]{color:#fffdfa;background:#1b5148;box-shadow:0 2px 4px #20453a24}
+#coatFrame .portraitStage{position:relative;min-height:0;height:auto;overflow:hidden}
+#coatCanvas{display:block;width:100%;height:100%;position:absolute;object-fit:contain;touch-action:none;cursor:grab}
+#coatCanvas:active{cursor:grabbing}
+#coatSpin{position:absolute;inset:0 11px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+#coatSpin button{
+  pointer-events:auto;border-radius:50%;background:#fffdf1d4;width:36px;height:36px;
+  color:var(--sea);font:25px/1 Georgia;box-shadow:0 2px 9px #37493212;
+}
+.photoCaption{padding:8px 15px;border-top:1px solid #ffffff94;background:#fffdf0a6;gap:7px;min-height:37px}
+.photoCaption i{width:10px;height:10px;border-radius:50%;background:var(--band);box-shadow:0 0 0 1px #17231214 inset}
+#coatTitle{font-size:13px;font-weight:600}
+.photoCaption small{letter-spacing:.15em;color:#667067;margin-left:auto;font:600 11px Georgia}
+#faceOptions{min-width:0;display:flex;flex-direction:column;gap:14px}
+.designTabs{padding:4px;background:#e8eadf;border-radius:12px}
+.designTabs button,.faceGroup button,#wearChoice button {
+  color:#37564e;font-size:14px;min-height:35px;padding:6px;flex:1;min-width:0;border-radius:9px;
+}
+.designTabs button[aria-pressed=true]{color:var(--sea);background:#fffefa;box-shadow:0 2px 5px #18382c17}
+.studioBody{flex:1;display:grid;align-content:stretch;min-height:205px}
+.studioBody>[data-design]{display:grid;gap:10px;align-content:center}
+#faceOptions .faceGroup,.faceRange{
+  display:grid;grid-template-columns:4.15em minmax(0,1fr);align-items:center;
+  font-size:14px;font-weight:600;line-height:1.3;
+}
+#faceOptions .faceGroup button,#wearChoice button {
+  display:flex;gap:5px;background:#fffcf5;border:1px solid #d8dbce;
+  min-height:43px;color:#27443d;white-space:nowrap;font-size:13px;
+}
+#faceOptions .faceGroup button[aria-pressed=true],#wearChoice button[aria-pressed=true]{
+  background:#e0eee4;border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea);
+}
+#faceOptions button:focus-visible,#coatFrame button:focus-visible {
+  outline:3px solid #b35a28;outline-offset:2px;
+}
+#faceOptions .faceGroup svg{width:23px;height:23px;stroke-width:1.65}
+#faceOptions #hairOptions button{flex-direction:column;gap:4px;padding:6px;min-height:64px}
+#faceOptions #hairOptions svg{width:26px;height:26px}
+#faceOptions #toneOptions i{width:25px;height:25px;border-radius:50%;box-shadow:inset 0 0 0 1px #86593825}
+#faceOptions #toneOptions button[aria-pressed=true] i:before {
+  content:'';width:10px;height:6px;transform:translateY(-1px) rotate(-45deg);border:solid #432e22;border-width:0 0 2px 2px;
+}
+.faceRange{min-height:31px;gap:15px}
+#faceOptions .faceRange input{
+  -webkit-appearance:none;appearance:none;width:100%;height:32px;background:none;border:0;outline-offset:2px;
+  min-height:0;cursor:pointer;padding:0;margin:0;accent-color:var(--sea);touch-action:pan-y;
+}
+.faceRange input::-webkit-slider-runnable-track{
+  height:5px;border-radius:4px;background:linear-gradient(to right,var(--sea) var(--progress),#dcdfd2 var(--progress));
+}
+.faceRange input::-webkit-slider-thumb{
+  -webkit-appearance:none;width:19px;height:19px;background:#fffef6;
+  border:3px solid var(--sea);border-radius:50%;margin-top:-7px;box-shadow:0 1px 4px #14362320;
+}
+#wearChoice{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#wearChoice button{flex-direction:column;gap:5px;padding:9px 2px;font-weight:600}
+#wearChoice canvas{width:100%;max-width:97px;aspect-ratio:188/170;height:auto;pointer-events:none}
+#faceOptions #outfitHint{font-size:13px;margin:3px 0 0;text-align:center}
+.studioTools{gap:15px;border-top:1px solid var(--edge);padding-top:10px}
+#faceOptions .studioTools button{font-size:13px;min-height:32px;color:var(--sea);gap:5px;white-space:nowrap}
+.studioTools small{font-size:12px;color:var(--quiet);margin-left:auto}
+#faceOptions .studioTools svg{width:15px;height:15px}
+#faceOptions .faceDone{gap:11px}
+#faceOptions .faceDone button{margin:0;height:48px;font-size:16px;border-radius:13px;white-space:nowrap}
+#faceCancel{width:26%;background:#e7eadf;color:var(--sea)}
+#faceOptions #faceSave{flex:1}
+@media(max-width:760px) and (orientation:portrait) {
+  #returns[data-studio]{--gap:14px;--stage:min(345px,36dvh);max-height:calc(100dvh - 14px);width:min(520px,96vw)}
+  #returns[data-studio] .hcHead{padding-bottom:10px}
+  #uniformPane{grid-template-columns:1fr;gap:12px;border-top:0;padding-top:0}
+  #coatFrame{height:var(--stage);min-height:195px}
+  #coatFrame .studioBar{padding:8px 9px 0}
+  #coatFrame .studioBar button{min-height:28px;font-size:12px;padding:3px 10px}
+  #faceOptions{gap:9px}
+  .studioBody{min-height:166px}
+  .studioBody>[data-design]{gap:6px}
+  #faceOptions .faceGroup button{min-height:40px}
+  #faceOptions #hairOptions button{min-height:59px}
+  .studioBody>[data-design=features]{gap:2px}
+  #coatTitle{font-size:12px}
+  .photoCaption{min-height:29px;padding:4px 11px}
+  .studioTools{padding-top:5px}
+  #faceOptions .faceDone button{height:44px;font-size:15px}
+}
+@media(max-width:369px),(max-height:690px) and (orientation:portrait) {
+  #returns[data-studio]{--gap:10px}
+  #returns[data-studio] .hcHead{padding-bottom:7px}
+  #coatFrame{height:31dvh;min-height:171px}
+  #coatFrame [role=group]{padding:2px}
+  #coatFrame .studioBar button{min-width:40px;padding:3px 6px;font-size:12px}
+  #faceOptions,#uniformPane{gap:6px}
+  #faceOptions .faceGroup,.faceRange{font-size:12px;grid-template-columns:3.7em minmax(0,1fr)}
+  #faceOptions .faceGroup button,#wearChoice button{font-size:12px;min-height:34px;gap:2px;padding:3px 1px}
+  #faceOptions #hairOptions button{min-height:52px}
+  #faceOptions .faceGroup svg{width:17px;height:17px}
+  .faceRange{min-height:25px}
+  #faceOptions .faceRange input{height:25px}
+  .studioBody{min-height:133px}
+  .studioTools small{font-size:10.5px}
+  #faceOptions .faceDone button{height:39px;min-height:39px}
+}
+@media(max-height:589px) and (orientation:portrait) {
+  #returns[data-studio] .hcHead{padding:6px 0 5px}
+  #returns[data-studio] .hcHead .close{top:4px}
+  #returns[data-studio] #returnTabs{margin-top:6px}
+  #coatFrame{height:29.5dvh;min-height:158px}
+  #faceOptions{gap:5px}
+}
+@media(max-height:560px) and (orientation:landscape) {
+  #returns[data-studio]{--gap:10px;--stage:226px;max-height:calc(100dvh - 8px);width:min(930px,98vw)}
+  #returns[data-studio] .hcHead{position:static;display:flex;padding:0 39px 7px 0;gap:10px;justify-content:space-between}
+  #returns[data-studio] .hcHead small{display:none}
+  #returns[data-studio] .hcHead h2{font-size:18px}
+  #returns[data-studio] #returnTabs{padding:2px;flex:auto;width:auto;max-width:420px}
+  #returns[data-studio] #returnTabs button{min-height:29px;padding:3px 8px;font-size:13px}
+  #returns[data-studio] .close{top:9px;right:10px;width:28px;height:28px}
+  #uniformPane{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,1.22fr);gap:12px;padding-top:0;border:0}
+  #faceOptions{gap:6px}
+  #coatFrame{height:100%;min-height:211px}
+  #coatFrame .studioBar{padding:6px 7px 0;gap:2px}
+  #coatFrame [role=group]{padding:2px}
+  #coatFrame .studioBar button{min-height:24px;min-width:0;font-size:12px;padding:3px 6px}
+  .photoCaption{min-height:22px;padding:4px 9px}
+  #coatTitle{font-size:11px}
+  .photoCaption small{font-size:9px}
+  .designTabs{padding:2px}
+  #faceOptions .designTabs button{min-height:25px;font-size:12px;padding:3px}
+  .studioBody{min-height:123px}
+  .studioBody>[data-design]{gap:3px}
+  .studioBody>[data-design=features]{gap:0}
+  #faceOptions .faceGroup,.faceRange{font-size:12px;grid-template-columns:4em minmax(0,1fr)}
+  #faceOptions .faceGroup button,#wearChoice button{font-size:12px;min-height:34px;padding:2px 0;gap:3px}
+  #faceOptions #hairOptions button{min-height:48px;padding:3px}
+  #faceOptions #hairOptions svg{width:21px;height:21px}
+  #faceOptions .faceRange input{height:24px}
+  .faceRange{min-height:24px}
+  #wearChoice canvas{max-width:67px}
+  .studioTools{padding-top:3px}
+  .studioTools small{font-size:11px}
+  #faceOptions .studioTools button{min-height:26px;font-size:12px}
+  #faceOptions .faceDone button{min-height:34px;height:34px;font-size:14px}
 }

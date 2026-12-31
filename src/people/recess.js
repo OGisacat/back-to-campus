@@ -613,6 +613,9 @@ export function recess(scene, kit) {
   };
   return {
     update,
+    // The mirror borrows only immutable garment geometry. Personal face
+    // parts are separate and are never assigned to background pupils.
+    clothing: geometry,
     wear(code, model = null, face = null) {
       portraitModel = face ? model : null;
       if (face)

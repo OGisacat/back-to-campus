@@ -1,3 +1,5 @@
+import { mirrorFrame, lobbyMirror } from '../min/lobby-mirror.js';
+import { sideDoors } from '../min/side-room.js';
 import { recess } from '../people/recess.js';
 import { createCubicles } from '../rooms/cubicles.js';
 import { classroomDoors } from '../rooms/classroom-doors.js';
@@ -177,6 +179,7 @@ export async function world(canvas, checkpoint) {
   wenhuaStreet(kit);
   kit.greenDesks ??= true;
   connectingGallery(kit);
+  mirrorFrame(kit);
   if (checkpoint) await checkpoint(6);
   kit.bake();
   kit.setLayer('cementPits',true);
@@ -189,6 +192,8 @@ export async function world(canvas, checkpoint) {
   const animate = motion(kit),
     traffic = streetTraffic(scene);
   const coarse = matchMedia('(pointer:coarse)').matches;
+  const mirror=lobbyMirror(kit,renderer,classmates.clothing,coarse);
+  const utility=sideDoors(kit);
   let normalFov,
     zoom = 1;
   let defaultDpr, viewportW, viewportH, pixels,
@@ -221,10 +226,11 @@ export async function world(canvas, checkpoint) {
     weather.lightTime(timeOfDay, p);
     if (kit.streetFocus(p)) renderer.shadowMap.needsUpdate = true;
     kit.westVehicles(p);
-    kit.fieldRoll.refreshDay();
+    kit.fieldRoll.refreshDay(p, sec);
     updateRooms(p, dt);
     kit.minLift.update(p, dt);
     cubicles.update(p, dt);
+    utility.update(p,dt);
     camera.position.set(p.x, p.y, p.z);
     // Moderate lens rise at the matching photograph: keep the horizon
     // steady and reduce convergence on the tall corner windows. Fade this
@@ -256,6 +262,7 @@ export async function world(canvas, checkpoint) {
     classmates.update(p, actorTime, dusk, camera, timeOfDay >= 1.5);
     const viewChanged = kit.visibility.update(camera, renderer.shadowMap.needsUpdate, viewportH);
     moveDoors(p, dt, kit.visibility.frustum, viewChanged);
+    mirror.update(p,kit.visibility.frustum,timeOfDay);
     paper(scene, camera, poster, timeOfDay < 1.38 ? weather.sunVector : null, dusk);
   }
   function bank(on) {
@@ -264,6 +271,8 @@ export async function world(canvas, checkpoint) {
   }
   return {
     render,
+    mirror,
+    utility,
     cubicles,
     resize,
     lens(factor) {

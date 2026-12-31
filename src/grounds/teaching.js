@@ -1,6 +1,6 @@
 import { classroomMarker, signSize } from '../rooms/class-sign.js';
 import { innerPassage, doorTransom, schoolDisplay, wallTile } from '../rooms/inner-passage.js';
-import { galleryBoard, minPassage } from '../min/min-gallery.js';
+import { galleryBoard, minPassage, pierNotice } from '../min/min-gallery.js';
 import { buildCounter } from './snack-window.js';
 import { washroomBuilder, serviceRuns } from '../rooms/washrooms.js';
 import { pairedSashes } from '../rooms/sash.js';
@@ -82,6 +82,8 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
     const west = b.key==='mw' && n===3;
     const enclosed=west || (b.key==='mn' && n===2);
     const bottom=enclosed ? GARAGE.upper-b.y : 0;
+    const hasLower=b.key==='mn' && n===2;
+    const foot=hasLower ? GARAGE.lower-b.y : bottom;
     const title = (n ? n + ' 号' : '') + '楼梯';
     const bounds = k.footprint(x, (lip + back) / 2, width, length);
     const item = { ...bounds, title, run, enclosed, landingOffset:enclosed?MIN_SECOND.turn:.84, risers: Math.round(b.step / .334), levelPoses: [], paths: [], number: n };
@@ -90,8 +92,9 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
     local(x, 0, lip, 0, () => {
       for (const side of [-1, 1]) {
         const v = side * (halfW + 0.054);
-        box(v, b.height / 2, -length / 2, 0.135, b.height, length + 0.04, 0xebe7d7);
-        wall(v, -length / 2, 0.135, length, 0, b.height);
+        const start = Math.min(0,foot);
+        box(v, (b.height+start)/2, -length/2, .135, b.height-start, length+.04, 0xebe7d7);
+        wall(v, -length/2, .135, length, start, b.height);
         for (let i = 0; i < b.floors; i++) {
           box(v - side * 0.084, i * b.step + 0.57, -length / 2, 0.044, 1.14, length, 0xacc3b2, mat.tile, false);
           box(v - side * 0.084, i * b.step + 1.16, -length / 2, 0.07, 0.057, length, 0x66827d, mat.base, false);
@@ -200,12 +203,15 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
         put('cyl',u+.16,.927,.181,.071,.075,.071,0x95865e,mat.base,[half,0,0],false);
         for(const h of [.18,.26])box(u-.22,h,.136,.6,.017,.013,0xaaa58e,mat.base,false);
       }
-      wall(0, -run / 2, 0.115, run - 0.03, bottom+.01, b.step * (b.floors - 1) + 1);
-      for (let i = 0; i < b.floors; i++) {
-        const base=i ? i*b.step : bottom;
-        const top=(i+1)*b.step;
-        const r=(top-base)/2, lowHeader=enclosed && i===0;
-        item.levelPoses.push(
+      k.railing(0, -run / 2, 0.115, run - 0.03, foot+.01, b.step * (b.floors - 1) + 1);
+      // Extend the same two runs into the e-bike level. Keep the six
+      // public floors and their indexes stable in the picker and map.
+      for (let i = hasLower ? -1 : 0; i < b.floors; i++) {
+        const basement=i<0;
+        const base=basement ? foot : i ? i*b.step : bottom;
+        const top=basement ? bottom : (i+1)*b.step;
+        const r=(top-base)/2, lowHeader=enclosed && i<=0;
+        if(!basement)item.levelPoses.push(
           pose(
             at(
               west ? 2.894 : enclosed ? (i === b.floors - 1 ? -.045 : .045) : i === b.floors - 1 ? offset : i === 0 && b.name === '诚苑' && b.key !== 'cc' ? -1.78 : -offset,
@@ -218,15 +224,18 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
               : 0.085,
           ),
         );
-        const no = i + 1 + ' F';
+        const no = basement ? '电动车棚' : i + 1 + ' F';
         // One double door opens onto a shared landing. The rail and both
         // flights start behind it. Keep the whole turn free of door posts.
         if (enclosed) {
-          const { front, opening } = MIN_SECOND;
+          const { opening } = MIN_SECOND;
+          // Keep the bike-deck door where it is. Up on the north wing
+          // the jambs stay behind the red runner, all the way to its end.
+          const front = !west && i>0 ? MIN_SECOND.turn + .364 : MIN_SECOND.front;
           const jamb=opening/2, wallWidth=halfW-jamb;
           // The West parking door has a shorter head. Its jambs and
           // lintel end at the soffit, not in the floor above.
-          const height=top-base-(lowHeader?.238:.08);
+          const height=top-base-(lowHeader?.225:.08);
           for (const side of [-1,1]) {
             const u=side*(halfW+jamb)/2, edge=side*(halfW+.054);
             box(edge,base+height/2,front/2,.135,height,front+.1,0xebe7d7);
@@ -258,7 +267,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
               openAngle:-side*(PI-.064), leafScale:(jamb-.043)/1.225, approach:1.36,
             });
           }
-          board(0,base+(lowHeader?2.532:3.359),front+.15,lowHeader?1.306:2.42,lowHeader?.221:.417,
+          board(0,base+(basement?2.475:lowHeader?2.532:3.359),front+.15,lowHeader?1.306:2.42,basement?.145:lowHeader?.221:.417,
             lettering(no+'　'+n+' 号楼梯',490,90,54,'#245278'));
           box(0,base+.033,front,opening,.026,.357,0xb9b2a5,mat.granite,false);
         }
@@ -279,18 +288,18 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
         } else {
           board(-halfW + 0.08, base + 1.98, -0.76, 0.92, 0.85, lettering(no, 176, 168, 94, '#91382c'), half);
         }
-        if(lowHeader){
-          // This arm has no downward stairs to the yard. Close the
-          // underside so the bicycle deck ends at the stair threshold.
+        if(lowHeader && (!hasLower || basement)){
+          // Only the lowest doorway has a blind return. The bicycle
+          // level at stair 2 opens both up to 2F and down to the e-bikes.
           box(offset,base+1.297,-.082,halfW,2.598,.142,0xf1ebdd,mat.facade);
           box(offset,base+.529,.004,halfW,1.059,.045,0xc1d3c5,mat.tile);
           wall(offset,-.083,halfW,.136,base,base+2.598).pad=.129;
-          board(offset,base+1.691,.024,1.357,.36,lettering('自行车棚',346,103,67,'#235c51'));
+          board(offset,base+1.691,.024,1.357,.36,lettering(basement?'电动车棚':'自行车棚',346,103,67,basement?'#2c526e':'#235c51'));
         }
         if (i === b.floors - 1) {
           for (let h of [0.2, 0.6, 1.06]) box(-offset, base + h, 0, halfW, 0.06, 0.066, rail);
           for (let j = 0; j <= 7; j++) box(-halfW + (halfW * j) / 7, base + 0.51, 0, 0.045, 1.08, 0.051, rail);
-          wall(-offset, 0, halfW, 0.11, base, base + 1.1);
+          k.railing(-offset, 0, halfW, 0.11, base, base + 1.1);
           break;
         }
         const rise=base+r;
@@ -325,15 +334,17 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
           -land,
           1.39,
           0.459,
-          lettering('下楼　' + (i + 1) + ' F　→', 414, 136, 75, '#21615d'),
+          lettering(basement?'下楼　电动车棚 →':'下楼　' + (i + 1) + ' F　→', 414, 136, 75, '#21615d'),
           half,
         );
-        item.paths.push([
+        const flight=[
           at(-offset, base, item.landingOffset),
           at(-offset, rise, -land),
           at(offset, rise, -land),
           at(offset, top, item.landingOffset),
-        ]);
+        ];
+        if(basement)item.lowerPath=flight;
+        else item.paths.push(flight);
         for (let side of [-1, 1]) {
           let start = side === -1 ? 0 : -run,
             end = side === -1 ? -run : 0;
@@ -452,7 +463,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
     if (b - a < 0.01) return;
     const x = (a + b) / 2,
       wid = b - a;
-    wall(x, z, wid, 0.23, y, y + 1.28);
+    k.railing(x, z, wid, 0.23, y, y + 1.28);
     // The lower grey sill is one course shorter. Both bands have a cap,
     // with only short iron posts visible above it. Keep the exterior face
     // proud of the piers so their colours cannot bleed into the bands.
@@ -797,9 +808,8 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
       } else floorPad(0, 0, w, d, baseOffset, true);
       deck(0, setback/2, w, upperDepth, height + 0.24);
       if (!frontage) cornice(0, height, setback/2, w, upperDepth);
-      // Recess the north teaching wing but leave the portico, the west
-      // offices and the locked link on their original axes. Two short
-      // returns close the ends of the gallery without a detour at class 4.
+      // The west offices and stair landing project into the courtyard.
+      // The other end is flush with the north gallery at stair 2.
       if (key==='mn') {
         const returns = [];
         const a=MIN_ATRIUM;
@@ -813,7 +823,6 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
           cornice(cx,height,cz,w,depth);
         };
         addReturn(x-halfWidth,a.right);
-        addReturn(MIN_NORTH.linkStart,x+halfWidth);
         b.returns=returns;
       }
       const slices = cores.slice();
@@ -849,7 +858,6 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
           pad(MIN_TURN.x+MIN_TURN.width/2,c.left,a.back,a.front);
           pad(c.left,c.right,c.upperFront,a.back);
           pad(c.right,a.right,front,a.back);
-          pad(MIN_NORTH.linkStart,x+halfWidth,front,a.back);
         }
       }
       for (const a of cores) stairwell(b, a);
@@ -869,7 +877,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
             // cap is outside the second-floor parapet, not walkable gallery.
             const overhang = GARAGE.door - MIN_NORTH.front;
             arcade(MIN_PIERS.filter(v=>v>=MIN_HALL.right),overhang);
-            const length = MIN_NORTH.linkStart - MIN_HALL.right;
+            const length = MIN_LINK.left - MIN_HALL.right;
             const centre = MIN_HALL.right - x + length/2;
             b.apron = k.footprint(centre, overhang/2, length, overhang);
             box(centre,step-.128,overhang/2,length,.258,overhang+.016,0xe1d8c4,mat.base,false);
@@ -1000,7 +1008,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
                 wall(0, z - 0.82, 0.535, 2.39, y, y + step);
                 wall(s * unit, z - 0.82, 0.362, 2.7, y, y + step);
                 wall(1.5 * s * unit, halfDepth + 0.25, unit + 0.52, 0.59, y, y + step);
-                wall((s * unit) / 2, z, unit, 0.212, y, y + 1.16);
+                k.railing((s * unit) / 2, z, unit, 0.212, y, y + 1.16);
                 box(0, y + step / 2, z - 0.82, 0.535, step, 2.39, col, finish);
                 box(s * unit, y + step / 2, z - 0.82, 0.362, step, 2.7, col, finish);
                 box((s * unit) / 2, y + 0.446, z + 0.047, unit - 0.083, 0.919, 0.395, col, finish);
@@ -1049,17 +1057,13 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
             const minWing=key==='mn'||key==='mw';
             if(key==='mn'){
               const a=MIN_ATRIUM, north=MIN_NORTH;
-              const projection=a.back-north.front, right=x+halfWidth;
-              // A continuous red guard along classrooms 4–6. The east
-              // landing reaches the old locked bridge next to stair 2.
-              const rail=(lo,hi)=>balustrade(lo,hi,halfDepth,y,step,col,finish,true,true);
-              rail(a.right-x,north.linkStart-x);
-              const sideRail = (edge,from,to,sign) => local(edge-x,0,(from+to)/2-z,
-                sign*half,()=>balustrade((from-to)/2,(to-from)/2,0,y,step,col,finish,true,true));
-              sideRail(north.linkStart,north.front,a.back,-1);
-              sideRail(right,north.lip,MIN_LINK.rear,1);
-              sideRail(right,MIN_LINK.front,a.back,1);
-              balustrade(north.linkStart-x,halfWidth,a.back-z,y,step,col,finish,true,true);
+              // Continue the classroom parapet past stair 2. The red
+              // runner meets the forward-facing portal, not a return bay.
+              balustrade(a.right-x, halfWidth, halfDepth, y,step,col,finish,true,true);
+              const h = y===4 ? .668 : .925;
+              const length=halfWidth-(a.right-x), cx=halfWidth-length/2;
+              box(cx,y+h/2,halfDepth-.05,length,h,.064,0xf1ebde,mat.tile,false);
+              box(cx,y+.046,halfDepth-.091,length,.092,.027,0x958c7c,mat.granite,false);
               const face=(cx,from,to,c)=>{
                 box(cx-x,y+step/2,(from+to)/2-z,.17,step,to-from,c,finish);
                 wall(cx-x,(from+to)/2-z,.17,to-from,y,y+step).pad=.123;
@@ -1070,7 +1074,6 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
               box((x-halfWidth+staffRight)/2-x,y+step/2,a.back-z,staffRight-x+halfWidth,step,.15,col,finish);
               wall((x-halfWidth+staffRight)/2-x,a.back-z,staffRight-x+halfWidth,.15,y,y+step);
               floorPad(MIN_TURN.x-x,a.back-z+.11,MIN_TURN.width,.22,y);
-              light((north.linkStart+right)/2-x,y+step-.41,halfDepth+projection*.57);
             } else {
               let last = -halfWidth;
               if (cfg.cross) {
@@ -1092,8 +1095,12 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
               if (cfg.cross && a > cfg.cross[0] - 0.33 && a < cfg.cross[1] + 0.33) continue;
               if ((j === 0 && (cfg.joint === -1||key==='mw')) || (j === piers.length-1 && cfg.joint === 1)) continue;
               // Stop the pier behind the outer skin of the spandrel.
-              box(a, y + step / 2, halfDepth-(minWing?.021:0), 0.429, step, 0.47, col, finish);
-              wall(a, halfDepth, 0.43, 0.47, y, y + step);
+              const firstPier = key==='mn' && piers[j]===MIN_HALL.right-x;
+              const depth = firstPier ? .919 : .47;
+              const offset = (depth-.47)/2 + (minWing ? .021 : 0);
+              box(a, y+step/2, halfDepth-offset, .429, step, depth, col, finish);
+              wall(a, halfDepth-offset, .43, depth, y, y+step);
+              if(firstPier) pierNotice(k,a,y,halfDepth);
             }
           }
         }
@@ -1340,7 +1347,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
         joint: 1,
         // Stair 1 is the glazed portico stair, created in corner-stair.js.
         stairs: [[MIN_SECOND.x + 30, 2]],
-        row: [MIN_NORTH.rooms + 30, MIN_NORTH.wc0 + 30, 3],
+        row: [MIN_NORTH.rooms + 30, MIN_NORTH.roomsEnd + 30, 3],
         assign: (f,i) => [4+i,minClass(f,4+i)],
       });
       wing({

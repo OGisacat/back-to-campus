@@ -43,6 +43,11 @@ export function updateGuide(owner, state) {
   const moments = menuAvailable(state?.timeline);
   const pending = state?.phase === 'loading';
   const status = $('guideStatus');
+  if (state?.phase === 'native') {
+    status.hidden = false;
+    status.textContent = tr('微信原生预览 · 校门口', 'WeChat webpage preview · Gate');
+    return;
+  }
   if (state?.diagnostic && state.phase === 'verified') {
     status.hidden = false;
     status.textContent = '纯旧版测试 · 请以手机实际出图为准\n' + menuReport(state);

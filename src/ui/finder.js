@@ -504,8 +504,8 @@ export function finder({ kit, move, jump, lang, notify, initialClass, walkFloor,
           )
         : b.key === 'mn'
           ? tr(
-              '2、3 号梯只通自行车棚。去院子走单车坡，去电动车层从坡口换到旁边的下坡。',
-              'Stairs 2 and 3 serve only the bicycle deck. The e-bike ramp starts in the courtyard.',
+              '2 号楼梯连着上下两层车棚。自行车层可以向西去 3 号楼梯，也可以沿坡道回院子。',
+              'Stair 2 serves both parking levels. From the upper deck walk west to Stair 3 or take the ramp back to the court.',
             )
           : tr(
               '一楼是架空层。去楼梯口，沿左边的台阶上半层，在平台右转再折返上楼。',

@@ -162,11 +162,11 @@ const firstX = two.x - two.width / 4,
   secondX = two.x + two.width / 4;
 const bend = two.lip - (two.length + two.run) / 2;
 const back = two.lip - two.run;
-function fromParking() {
+function fromParking(motor=false) {
   const z=g.stairZ, x=join.laneX;
   const route = [
-    [0,g.cycleX,z,1.573,-.067],
-    [3.98,-17.42,z,1.572,-.044],
+    [0,motor?g.motorX:g.cycleX,z,1.573,-.067],
+    [3.98,motor?-18.95:-20.43,z,1.572,-.044],
     [6.816,x-.823,z,1.916,-.081],
     [7.38,x,z+.416,2.808,-.068],
     [8.39,x,g.lip,3.11,-.022],
@@ -184,7 +184,7 @@ function fromParking() {
     [20.04, secondX, insideDoor, 3.946, .073],
     [20.54, two.x, insideDoor, 4.028, .044],
     [21.18, two.x, join.lobby, 3.96, 0.016],
-    [21.64, -5.864, join.lobby, 4.739, -0.031],
+    [21.64, two.x-1.274, join.lobby, 4.739, -0.031],
     [27.07, -22.305, join.lobby, 4.582, -0.052],
     [31.511,-35.704,join.lobby,4.562,-.047],
     ...elbow.slice().reverse().map(([t,x,z,a,v])=>[45.34-t,x,z,a+Math.PI,v]),
@@ -222,19 +222,27 @@ function stairWalk(offset = 0) {
   };
 }
 const viaCycle=stairWalk();
+// Walk the same landing twice at different elevations. At the bicycle
+// level cross from the arriving flight to the next one, inside the doors.
+const motorKeys = fromParking(true).filter(k=>k[0]<=20.04);
+motorKeys.push([20.71,two.x,insideDoor,4.712,.028],
+  [21.45,firstX,insideDoor,2*Math.PI-.308,.096]);
+const nextFlight=21.45-12.882;
 const fromMotor={
-  end:13+viaCycle.end,
+  end:viaCycle.end+nextFlight,
   pose(t){
-    // The e-bike level has no stair access. Use the two adjacent
-    // ramps, crossing on the court side before entering the bike store.
-    if(t>=13)return viaCycle.pose(t-13);
-    const pose=minPose(36.472+(49.516-36.472)*t/13);
-    const s=clamp(t/13,0,1);
-    pose[2]+= (1.573+2*Math.PI-5.752)*s*s;
-    return pose;
+    if(t>=21.45)return viaCycle.pose(t-nextFlight);
+    const [x,z,yaw,pitch]=smoothRoute(motorKeys,t);
+    const q=t<12.882 ? 0 : clamp((two.lip-z)/two.run,0,1);
+    const progress=t<16.45 ? .5*q : 1-.5*q;
+    return [x,z,yaw,pitch,g.lower+(g.upper-g.lower)*progress-level(x,z)+.016];
   },
   phase(t){
-    return t<13?minPhase(36.472+(49.516-36.472)*t/13):viaCycle.phase(t-13);
+    if(t<7)return ['电动车棚 · 向东走','E-bike deck · East'];
+    if(t<12.38)return ['下层 · 2 号楼梯口','E-bike deck · Stair 2'];
+    if(t<19.75)return ['2 号楼梯 · 上到自行车层','Stair 2 · Up to the bicycle deck'];
+    if(t<21.45)return ['转身，继续上二楼','Turn and continue to 2F'];
+    return viaCycle.phase(t-nextFlight);
   },
 };
 const wX=west.laneX,wZ=west.stairZ, insideX=-48.68+two.turn;
@@ -480,10 +488,11 @@ export function minFloorWalk(requested, directory) {
       [t+.893,sign-1.313,z,.777,.19],
       [t+2.31,sign+1.59,z,1.344,.064]);
   }
-  keys.push([47.992,-11.782,z,1.013,.164],
-    [50.154,-9.934,z+.176,1.19,.151],
-    [51.678,-9.059,z+.433,1.128,.215],
-    [53,-8.933,z+.499,1.106,.222]);
+  keys.push([47.992,two.x-1.58,z,.943,.224],
+    [49.418,two.x+.302,z+.152,1.279,.164],
+    [50.71,two.x+2.45,z+.236,.968,.198],
+    [52.036,two.x+4.715,z+.046,1.03,.139],
+    [53.523,-4.389,alongZ,1.569,.015]);
   return {
     end: keys[keys.length-1][0],
     pose(t) {
@@ -497,8 +506,9 @@ export function minFloorWalk(requested, directory) {
       if(t>18.46 && t<20.4)return [prefix+'外廊转角',prefix+'Gallery corner'];
       if(t>=20.4 && t<24.65)return [prefix+'书架与洗手台',prefix+'Book corner and washbasin'];
       if(t>=24.65 && t<33.05)return [prefix+'右转，直走到北楼',prefix+'Right into the north gallery'];
-      if(t>49.27)return [prefix+'北楼 · 2 号楼梯',prefix+'North · Stair 2'];
-      if(t>46.968)return [prefix+'北楼卫生间',prefix+'North · Restrooms'];
+      if(t>52.39)return [prefix+'北楼 · 短廊',prefix+'North · Passage'];
+      if(t>49.27)return [prefix+'北楼卫生间',prefix+'North · Restrooms'];
+      if(t>46.968)return [prefix+'北楼 · 2 号楼梯',prefix+'North · Stair 2'];
       const j=t<18.5 ? (t<9.585?0:t<14.05?1:2) : (t<37.681?3:t<42.223?4:5);
       const r=rooms[j];
       return [prefix+r.block.wing+' · '+r.label,

@@ -52,7 +52,9 @@ async function check(browser, mode) {
         reads++;
         return r.fulfill({ json: { ok: true, stats } });
       }
-      if (u.pathname.startsWith(schoolPath + '/tour/') || u.pathname.startsWith(schoolPath + '/assets/') || u.pathname === schoolPath + '/campus-steps.jpg' || u.pathname === schoolPath + '/apple-touch-icon.png')
+      if (wx && u.href === schoolBase() + '/classroom-thumb.jpg')
+        return r.fulfill({ path: 'dist' + u.pathname });
+      if (u.pathname.startsWith(schoolPath + '/tour/') || u.pathname.startsWith(schoolPath + '/assets/') || u.pathname === schoolPath + '/campus-entry.jpg' || u.pathname === schoolPath + '/apple-touch-icon.png')
         return r.fulfill({ path: 'dist' + u.pathname });
     }
     if (wx && u.origin === hub && u.pathname === '/api/wechat' && q.method() === 'POST') {
@@ -248,6 +250,8 @@ async function check(browser, mode) {
       assert.deepEqual((await fields()).copies, [verse, '百年云附，风过一二一，又是少年时。']);
       assert.equal((await fields()).shares.length, 0);
       assert.deepEqual(await p.evaluate(() => [menu.link, moments.link]), [link, link]);
+      assert.equal(await p.locator('#openingPhoto').evaluate(el=>el.src),schoolBase()+'/classroom-thumb.jpg');
+      assert.equal(await p.locator('link[rel=icon]').evaluate(el=>el.href),schoolBase()+'/classroom-thumb.jpg');
       await click('#guidePoster');
       await p.waitForFunction(() => document.getElementById('posterImage').naturalWidth === 1080);
       assert.doesNotMatch(await p.getAttribute('#posterImage', 'alt'), /Private nickname|02121008|receipt/);

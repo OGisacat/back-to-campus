@@ -238,7 +238,7 @@ test('All three invitations have matching social metadata and offline posters', 
     assert.ok(head.includes('property="og:description" content="' + c.desc + '"'));
     assert.ok(head.includes('property="og:url" content="' + inviteURL(c) + '"'));
     assert.ok(head.includes('data-invite="' + c.id + '"'));
-    for (const key of ['og:image','og:image:secure_url'])
+    for (const key of ['og:image','og:image:url','og:image:secure_url'])
       assert.ok(head.includes('property="' + key + '" content="' + thumb + '"'));
     assert.ok(head.includes('property="og:image:width" content="360"'));
     assert.ok(head.includes('property="og:image:height" content="360"'));
@@ -419,4 +419,24 @@ test('An egress failure closes the connection and does not fall back to a differ
   }
   assert.deepEqual(lines,['[wechat-share] egress code=403']);
   assert.deepEqual([attempts,closed],[1,1]);
+});
+
+test('Legacy image URLs and the root favicon remain readable without a script',()=>{
+  const jpeg = readFileSync('assets/cards/campus-thumb.jpg');
+  for (const root of ['dist','dist'+schoolPath]) {
+    for(const name of ['campus-steps.jpg',thumbnailName('campus')])
+      assert.deepEqual(readFileSync(root+'/'+name),jpeg);
+    const icon=readFileSync(root+'/favicon.ico');
+    assert.equal(icon.readUInt16LE(2),1);
+    assert.equal(icon.readUInt16LE(4),2);
+    assert.ok(icon.length < 32768);
+    for (const [i,side] of [32,64].entries()) {
+      const offset=6+16*i;
+      const first=icon.readUInt32LE(offset+12);
+      assert.equal(icon[offset],side);
+      assert.equal(icon.toString('ascii',first+1,first+4),'PNG');
+      assert.equal(icon.readUInt32BE(first+16),side);
+      assert.equal(icon.readUInt32BE(first+20),side);
+    }
+  }
 });

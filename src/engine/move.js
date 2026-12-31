@@ -127,7 +127,7 @@ export function movement(
           (a.annex && Math.abs(x-a.annex.x)<a.annex.w/2 && Math.abs(z-a.annex.z)<a.annex.d/2)),
     );
   }
-  function limits(x, z, y) {
+  function limits(x, z, y, flyingNow = flying) {
     if (!withinBounds(x, z)) return null;
     let floor = level(x, z),
       ceil = 116;
@@ -152,15 +152,17 @@ export function movement(
       const pad = v.pad ?? 0.31;
       if (Math.abs(x - v.x) > v.w * 0.5 + pad || Math.abs(z - v.z) > v.d * 0.5 + pad) continue;
       if (v.blocks && !v.blocks(x, z)) continue;
-      if (v.top <= y - EYE + 0.26) {
-        floor = Math.max(floor, v.top + 0.014);
+      const top = flyingNow && v.railing ? v.footing : v.top;
+      if (top === undefined) continue;
+      if (top <= y - EYE + 0.26) {
+        floor = Math.max(floor, top + 0.014);
       } else if (v.bottom >= y + 0.14) {
         ceil = Math.min(ceil, v.bottom - 0.19);
       } else return null;
     }
     // The rail runs level between the two flights, even when approached
     // from the shop pavement or while landing from flight.
-    if (z >= GATE.upper.start && z < GATE.lower.end && Math.abs(Math.abs(x) - GATE.railX) < 0.34) {
+    if (!flyingNow && z >= GATE.upper.start && z < GATE.lower.end && Math.abs(Math.abs(x) - GATE.railX) < 0.34) {
       const rail = gateHeight(z) + 0.96;
       if (y - EYE + 0.26 < rail) return null;
       floor = Math.max(floor, rail + 0.016);
@@ -219,6 +221,7 @@ export function movement(
     if (exactHeight !== null) lift = exactHeight - level(x, z) - EYE;
     autoLook = exactHeight === null && lift < 10;
     basePitch = pitch;
+    flying = lift > 90;
     const dest = seek(x, z, level(x, z) + EYE + lift);
     Object.assign(p, dest, { yaw, pitch });
     clearance = Math.max(0, p.y - (limits(p.x, p.z, p.y)?.min ?? p.y));
@@ -229,7 +232,6 @@ export function movement(
     impact = 0;
     // Explicit aerial views remain at their photographic vantage until taken
     // over. Ground-level waypoints never silently switch to flying.
-    flying = lift > 90;
     photoHold = !flying && clearance > 0.031;
     airborne = false;
     approach.south = p.z >= 116.7;
@@ -257,8 +259,34 @@ export function movement(
       changed(m);
     }
   }
+  function clearRailing() {
+    const air = limits(p.x,p.z,p.y,true);
+    const ground = limits(p.x,p.z,p.y,false);
+    if (ground && (!air || ground.min <= air.min+.03)) return true;
+    // If the player lands in a railing, favour the adjacent deck over a
+    // drop into the yard. Never snap to a remote ground-level spawn.
+    let best = null, score = Infinity;
+    for (let r=.1; r<=1.4; r+=.1) {
+      for (let j=0; j<16; j++) {
+        const a=j*PI/8, x=p.x+r*Math.cos(a), z=p.z+r*Math.sin(a);
+        const q=limits(x,z,p.y,false);
+        if (!q || q.max<p.y || q.min>p.y+.06) continue;
+        const open=limits(x,z,p.y,true);
+        if (!open || q.min>open.min+.03) continue;
+        // A narrow exterior cornice can be just as level as the
+        // corridor. Prefer the interior when both sides support a foot.
+        const cost = r + Math.min(2,Math.max(0,p.y-q.min)) + (indoors(x,z,p.y) ? 0 : .65);
+        if (cost<score) {score=cost;best={x,z};}
+      }
+      if (score <= r+.09) break;
+    }
+    if (!best) return false;
+    p.x=best.x; p.z=best.z;
+    return true;
+  }
   function setFlight(value) {
     if (returning || value === flying) return;
+    if (!value && !clearRailing()) return;
     flying = value;
     photoHold = false;
     up = down = 0;
@@ -573,8 +601,9 @@ export function movement(
       const safe = (xx, zz) => {
         const l = limits(xx, zz, p.y);
         if (!l || l.max + 0.001 < p.y) return false;
-        // While airborne, never use stair snapping to climb a solid obstacle.
-        return l.min - p.y <= (flying || airborne ? 0.029 : MAX_STEP);
+        // The thin coping beyond the 2F rail is 5 cm above the paving.
+        // Flight clears that seam without using the walker's stair snap.
+        return l.min - p.y <= (flying ? .07 : airborne ? .029 : MAX_STEP);
       };
       if (x !== p.x && safe(x, p.z)) p.x = x;
       if (z !== p.z && safe(p.x, z)) p.z = z;

@@ -105,6 +105,30 @@ function paint(c, data) {
 export function fieldRoll(k, center, width, height, hostWall) {
   const texture = surface(W, H, (c) => paint(c, null));
   const material = paintMat(texture, { emissiveMap: texture, emissive: 0xfff2dd, emissiveIntensity: 0.34 });
+  // A single sweep across the actual board, with a softer, longer
+  // highlight at the arrow. Leave the count texture cached between edits.
+  const sweep = { value: -1 };
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  material.onBeforeCompile = shader => {
+    shader.uniforms.rollSweep = sweep;
+    shader.fragmentShader = 'uniform float rollSweep;\n' +
+      shader.fragmentShader.replace('#include <opaque_fragment>', `
+        if (rollSweep >= 0.) {
+          vec2 uv = vMapUv;
+          float x = uv.x + .13 * (uv.y - .5);
+          float distanceToBand = abs(x - (rollSweep * 1.35 - .16));
+          float band = (1. - smoothstep(0., .118, distanceToBand)) * .24;
+          float glint = 1. - smoothstep(.025, .375, abs(rollSweep - .82));
+          vec2 p = (uv - vec2(.669, .195)) * vec2(2.857, 1.);
+          p.x = max(abs(p.x) - .333, 0.);
+          float ring = 1. - smoothstep(0., .025, abs(length(p) - .108 - .038 * glint));
+          float rim = min(min(uv.x, 1.-uv.x) * 2.857, min(uv.y, 1.-uv.y));
+          float edge = 1. - smoothstep(.008, .05, rim);
+          outgoingLight += vec3(1.,.73,.32) * (band * (1.+edge) + glint * (.55*ring+.19*edge));
+        }
+        #include <opaque_fragment>
+      `);
+  };
   const caster = new Raycaster(),
     point = new Vector3();
   const maxRange = 16;
@@ -125,7 +149,14 @@ export function fieldRoll(k, center, width, height, hostWall) {
   // Let an already open walk cross midnight in Kunming without reloading
   // the count or keeping any visitor information besides the summary.
   let day = Math.floor((Date.now()+28800000)/86400000);
-  function refreshDay() {
+  function refreshDay(eye, seconds = 0) {
+    if (eye && !reduced) {
+      const dx=eye.x-center.x, dy=eye.y-center.y, dz=eye.z-center.z;
+      // No glint beyond the interaction range or behind the board.
+      sweep.value = dz>0 && dx*dx+dy*dy+dz*dz < maxRange*maxRange
+        ? (seconds % 5.6) / 1.64 : -1;
+      if (sweep.value > 1.2) sweep.value = -1;
+    }
     const today = Math.floor((Date.now()+28800000)/86400000);
     if (today===day) return;
     day = today;

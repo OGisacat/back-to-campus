@@ -1,3 +1,4 @@
+import { sideRoom } from './side-room.js';
 import { half, PI, labelTexture, surface, paintMat } from '../engine/kit.js';
 import {
   MIN_HALL as hall, MIN_FIRST as stair, MIN_ATRIUM as bay,
@@ -159,7 +160,7 @@ function passageFinish(k,base) {
   }
   const sign=text=>labelTexture(text,{w:420,h:105,size:62,bg:'#215760',ink:'#fffbea',brush:false});
   board(path.westX,base+2.079,north.lip+.112,1.228,.314,sign('北楼  →'));
-  board(stair.right+.189,base+2.517,(end+stair.back)/2,1.102,.282,sign('←  西楼'),half);
+
 }
 function landingBins(k,base) {
   const {box,board,wall,mat,local}=k;
@@ -184,6 +185,7 @@ function landingBins(k,base) {
 export function upperLanding(k,i,base,cap) {
   const {box,wall,mat} = k;
   panels(k,i,base,cap);
+  sideRoom(k,base,cap);
   const pad=(x,z,w,d,col,h=.009)=>box(x,base+h,z,w,.01,d,col,mat.granite,false);
   const stone=0xe1ccaa, stripe=0xb97762;
   const left=hall.left;
@@ -203,8 +205,8 @@ export function upperLanding(k,i,base,cap) {
   // Continue the terrazzo runner in the same line from the first
   // right turn by the bookcase all the way to stair 2.
   const start=path.westX+1.081;
-  pad((start+hall.right)/2,path.alongZ,hall.right-start,1.952,stripe,.016);
-  for (const d of [-.976,.976])pad((start+hall.right)/2,path.alongZ+d,hall.right-start,.025,0x98765f,.023);
+  pad((start+hall.right)/2,path.alongZ,hall.right-start,path.band,path.terrazzo,.016);
+  for (const d of [-path.band/2,path.band/2])pad((start+hall.right)/2,path.alongZ+d,hall.right-start,.025,0x98765f,.023);
   for (const [x,z] of [[path.westX,-81.565],[path.westX,path.alongZ],[-43.095,path.alongZ],
     [-38.714,path.alongZ],[-42.453,-78.246],[-37.54,-78.51]]) {
     box(x,cap-.333,z,1.166,.072,.29,0xc4beb6,mat.base,false);

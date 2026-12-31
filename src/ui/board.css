@@ -152,18 +152,12 @@
 #boardPane .roll-visits{margin-top:9px}
 #boardPane .roll-visits b{color:var(--hot)}
 #returns .rollPrompt{margin:0 0 14px;font:650 19px/1.32 var(--serif);color:var(--sea)}
-#extraFields{padding:7px 0 2px;border-bottom:1px solid var(--edge)}
-#extraFields summary{font-size:13px;cursor:pointer;padding:7px 0;color:var(--sea);font-weight:550}
-#extraFields summary small{font-size:11px;color:var(--quiet);font-weight:400;padding-left:8px}
-#extraFields .hcFields{margin:4px 0 11px}
 #returnForm .fine{font-size:12px;line-height:1.5;color:var(--quiet)}
 @media(max-width:700px),(max-height:520px){
   #returns #arrivalLine,#boardPane .roll-visits{padding:7px 10px;font-size:12px}
   #returns #arrivalLine{margin-bottom:0}
   #returns #arrivalLine span,#boardPane .roll-visits b{font-size:12px}
   #returns .rollPrompt{font-size:16px;margin:0 0 9px}
-  #extraFields{padding:3px 0}
-  #extraFields summary{padding-block:6px}
   #returnForm .fine{font-size:11px}
 }
 @media(max-width:390px) and (max-height:692px),(max-height:414px) and (orientation:landscape){

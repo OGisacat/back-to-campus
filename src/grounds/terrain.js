@@ -253,15 +253,25 @@ export const MIN_ATRIUM = Object.freeze({
 // wall, clear corner behind stair 1 and the two parking levels below.
 const northLip = MIN_FIRST.back - 2.66;
 const northFront = northLip + 3.18;
+// From the offices walk east past three rooms, stair 2, then the two
+// washroom entrances. Keep the classroom length independent of the end bays.
+const northRooms = -37.93, northEnd = northRooms + 3 * MIN_ROOM.length;
+const stairWidth = 4.36, eastStair = northEnd + .21 + stairWidth/2;
 export const MIN_NORTH = Object.freeze({
-  rooms: -37.93, wc0: -37.93 + 3 * MIN_ROOM.length, wc1: -6.97,
+  rooms: northRooms, roomsEnd: northEnd, wc0: eastStair + stairWidth/2 + .2, wc1: -2.2,
   lip: northLip, front: northFront, rear: northLip - MIN_ROOM.depth,
   hall: northFront - northLip,
   shift: northLip - MIN_HALL.back,
-  linkStart: -5.69,
+});
+// White single door on the courtyard side, between stair 1 and the
+// first open bay. It uses the pocket behind the two lift shafts.
+export const MIN_SIDE_ROOM = Object.freeze({
+  left: MIN_FIRST.right + .138, right: MIN_HALL.right - .086,
+  front: northFront - .155, back: MIN_HALL.back - MIN_HALL.liftDepth - .16,
+  door: -36.53, width: 1.08,
 });
 export const MIN_PASSAGE = Object.freeze({
-  westX: -47.09, alongZ: northLip + 1.58,
+  westX: -47.09, alongZ: northLip + 1.58, band: 1.565, terrazzo: 0xcf927f,
 });
 // The two west-end workrooms open east into the same short passage.
 // The first opens opposite the doorway on the left of the glass hall.
@@ -271,16 +281,20 @@ export const MIN_STAFF = Object.freeze({
 export const minStaff = r => r?.kind === 'office' && r.block.key === 'mn';
 export const mainStaff = r => minStaff(r) && r.number % 100 === 7;
 export const MIN_TURN = { x: -47.09, z: -76.93, width: 3.18 };
-// White locked screen across the short, open inter-building landing.
-// The west/north corner at MIN_TURN stays open.
-export const MIN_LINK = { left:-2, right:2.012, gateX:0, front:-77.802, rear:-80.262, step:4 };
+// The gate in the ground arcade is independent of the upper link.
+// From class 4 the runner goes straight through the end portal by stair 2.
+const linkZ = MIN_PASSAGE.alongZ;
+export const MIN_LINK = Object.freeze({
+  left: -2, right: 2.012, gateX: 0, front: linkZ+1.23, rear: linkZ-1.23, step: 4,
+});
+export const ARCADE_LINK = Object.freeze({ ...MIN_LINK, front:-77.802, rear:-80.262 });
 // The open-sided strip runs along the court, then turns at the dark glass.
 export const YI_RETURN = {x:5.25, back:-77.2, bend:-72.023, radius:3.238};
 export const MIN_WEST = {stair:-9.67, wc0:-17.96, wc1:-12.022, rooms:18-3*MIN_ROOM.length};
 // The two flights meet behind a single entrance. Keep a clear strip
 // between the end of the middle rail and the inside of its wall.
 export const MIN_SECOND = {
-  x: -4.59, lip: MIN_NORTH.lip, width: 4.36, run: 4.24, length: 6.14,
+  x: eastStair, lip: MIN_NORTH.lip, width: stairWidth, run: 4.24, length: 6.14,
   front: 1.065, turn: .535, opening: 2.16,
 };
 // The two parking decks occupy the same footprint. Terrain is the bottom
@@ -366,8 +380,8 @@ const cuts = [
   [WEST_STORE.left, WEST_STORE.front, MIN_ATRIUM.back, WEST_STORE.end],
   [MIN_HALL.left, MIN_HALL.right, GARAGE.door, MIN_HALL.entrance],
 ];
-// On the bicycle level a short level return passes the left-hand
-// wall of stair 2. There are no steps from this landing to the yard.
+// Both decks reach stair 2 through this lane. The stair is internal,
+// with no opening from its landings into the courtyard.
 const divider = MIN_SECOND.x - MIN_SECOND.width / 2 - .12;
 export const garageJoin = Object.freeze({
   left: divider-2.534, divider, laneX:divider-1.267, lobby:MIN_SECOND.lip+1.959,
@@ -414,8 +428,11 @@ export function parkingPart(p) {
   if(onBikeDeck && westCycleAisle(p.x,p.z) && p.x<g.l &&
     (p.z < -51.69 || p.x > WEST_BIKES.doorX-.12))return 'west';
   if(p.x<g.l || p.x>g.r || p.z<g.back || p.z>g.door+.09 || p.y>LOW+3.888)return '';
-  if(p.x>=garageJoin.left && p.z>g.lip && onBikeDeck &&
-    (p.x<garageJoin.divider || p.z>=MIN_SECOND.lip+MIN_SECOND.front-.25))return 'turn';
+  if(p.x>=garageJoin.left && p.z>g.lip &&
+    (p.x<garageJoin.divider || p.z>=MIN_SECOND.lip+MIN_SECOND.front-.25)) {
+    if(onBikeDeck)return 'turn';
+    if(p.y<g.upper+.211)return 'electric';
+  }
   if(p.z>g.lip){
     if(Math.abs(p.x-g.motorX)<g.lane*.524)return 'down';
     if(Math.abs(p.x-g.cycleX)<g.lane*.524)return 'up';

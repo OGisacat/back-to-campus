@@ -183,7 +183,9 @@ async function main() {
     await page.waitForSelector('#returns[open]');
     assert.equal(await page.inputValue('#alYear'),'2015');
     assert.equal(await page.inputValue('#alClass'),'8');
-    assert.equal(await page.inputValue('#alName'),'');
+    assert.ok((await page.inputValue('#alName')).length>=2);
+    assert.equal(await page.locator('#extraFields,#alTrim').count(),0);
+    assert.equal(await page.getAttribute('#passCanvas','data-trim'),'blue');
     assert.equal(await page.inputValue('#alNumber'),'');
     await open(schoolBase() + '?share=track');
     await page.tap('#introBells');

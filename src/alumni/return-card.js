@@ -17,7 +17,7 @@ export function cardPainter(canvas, refresh) {
     const tr = (cn, en) => (english ? en : cn);
     const dark = '#153e3c',
       red = '#b44732';
-    const line = trimColors[trim] || trimColors[uniform] || '#28343b';
+    const line = trimColors[uniform] || '#28343b';
     g.save();
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = '#faf4e3';

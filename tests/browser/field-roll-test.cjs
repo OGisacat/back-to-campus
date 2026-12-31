@@ -131,6 +131,13 @@ async function check(b, mobile) {
     assert.equal(await p.evaluate(() => window.firstFrameTarget), 'main', 'opening layer intercepted the scene');
     await p.waitForFunction(() => document.getElementById('rollCount')?.textContent === '87');
     await p.waitForTimeout(570);
+    const glow = () => p.locator('#rankDoor').evaluate(el=>{
+      const css=getComputedStyle(el,'::after');
+      return [css.animationName,css.animationDelay];
+    });
+    assert.equal((await glow())[0],'none');
+    await p.emulateMedia({reducedMotion:'no-preference'});
+    assert.deepEqual(await glow(),['rollGlint','36s']);
     await take('wall');
     const click = (x, y) => (mobile ? p.touchscreen.tap(x, y) : p.mouse.click(x, y));
     const board = p.locator('#returns[open] #boardPane:not([hidden])');
@@ -158,6 +165,7 @@ async function check(b, mobile) {
     }
     await click(x, y);
     await verifyOpen();
+    assert.equal((await glow())[0],'none');
     await click(width * (mobile ? 0.275 : 0.36), height * (mobile ? 0.548 : 0.603));
     await verifyOpen();
     if (!mobile) {

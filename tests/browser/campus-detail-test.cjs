@@ -146,6 +146,32 @@ async function exercise(browser, mobile) {
       await press('#liftPanel [data-close]');
       if(side<0)await go('view=-37.44,-76.32,1.54,0,0&life=0');
     }
+    const mirror='view=-39.6,-75.86,1.536,1.571,-0.092&life=0';
+    await go(mirror);
+    await shot('mirror');
+    await poke(width*.5,height*.55);
+    await p.waitForSelector('#returns[open] #faceOptions');
+    await press('#figureChoice [value=boy]');
+    await press('#framesOptions [value=round]');
+    await press('[data-detail=clothes]');
+    await press('#wearChoice [value=yellow]');
+    await shot('full-length');
+    await press('#faceSave');
+    await p.waitForSelector('#returns',{state:'hidden'});
+    assert.equal(new URL(p.url()).search,'?'+mirror);
+    await shot('mirror-saved');
+    await press('#returnBook');
+    await p.waitForSelector('#passCanvas');
+    assert.equal(await p.getAttribute('#passCanvas','data-figure'),'boy');
+    assert.equal(await p.getAttribute('#passCanvas','data-outfit'),'yellow');
+    await press('#returns .close');
+    await go(mirror);
+    if(mobile)await poke(width*.5,height*.55);
+    else {await p.locator('#main').focus();await p.keyboard.press('Enter');}
+    await p.waitForSelector('#returns[open] #faceOptions');
+    assert.equal(await p.getAttribute('#figureChoice [value=boy]','aria-pressed'),'true');
+    assert.equal(await p.getAttribute('#framesOptions [value=round]','aria-pressed'),'true');
+    await press('#faceCancel');
     await go('spot=eastgate');
     await here('东门');
     await shot('eastgate');

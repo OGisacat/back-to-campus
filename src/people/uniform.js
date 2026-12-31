@@ -437,3 +437,31 @@ export function makeUniformParts() {
   for (const [i, c] of [0x304368, 0x873c47, 0x345358].entries()) parts['bag' + i] = build(backpack(c));
   return parts;
 }
+
+// Shared, standing pose for the editor, return card and lobby mirror.
+// All three use the same garment meshes and profile measurements.
+export function dressPortrait(put, code, girl, profile, editing = false) {
+  const suit = code === 'black';
+  const hip = 0.884,
+    cut = suit && girl ? 'blackGirl' : code;
+  put(profile ? 'avatarBody' : 'under', 0, hip, 0);
+  put('jacket' + cut, 0, hip, 0);
+  put(
+    profile ? 'avatarHead' : girl ? 'tie' : 'head',
+    0,
+    hip + 0.538,
+    0.011,
+    0,
+    editing ? 0 : girl ? 0.136 : -0.04,
+  );
+  for (const side of [-1, 1]) {
+    const arm = put('sleeve' + side + code, side * 0.183, hip + 0.436, 0, -0.022, 0, side * 0.13);
+    const hand = put(profile ? (side < 0 ? 'avatarLeft' : 'avatarRight') : 'hand' + side, 0, 0, 0);
+    arm.add(hand);
+    hand.position.set(0, -0.272, 0);
+    const leg = put('leg' + side + (suit ? cut : ''), side * 0.089, hip, 0, side * 0.048, 0, side * 0.058);
+    const foot = put(suit ? 'trainer' : 'trainerWhite', 0, 0, 0);
+    foot.position.set(0, -0.81, 0).applyEuler(leg.rotation).add(leg.position);
+    foot.rotation.y = 0.107 * side;
+  }
+}

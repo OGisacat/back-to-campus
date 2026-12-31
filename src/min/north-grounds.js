@@ -117,7 +117,7 @@ export function northTerraces(k, plants) {
     stick([N.lowerX, LOW + h, N.northWall], [N.upperX, h, N.northWall], 0.034, rail, false);
   for (let i = 0; i <= 10; i++)
     pole(N.lowerX + (i * dx) / 10, LOW + 0.476 + (i / 10) * drop, N.northWall, 0.04, 0.993, rail);
-  wall(N.lowerX + dx / 2, N.northWall, dx, 0.223, LOW, 1);
+  k.railing(N.lowerX + dx / 2, N.northWall, dx, 0.223, LOW, 1, LOW);
   // Turn the retaining face and its handrail with the higher paved court.
   // The far side of the upper pad previously ended in a free-floating plane.
   const edgeZ = (N.northWall + N.north) / 2,
@@ -126,7 +126,7 @@ export function northTerraces(k, plants) {
   box(N.upperX, 0.021, edgeZ, 0.344, 0.117, span, 0xddcdb8, mat.granite);
   for (const h of [0.385, 0.965]) box(N.upperX, h, edgeZ, 0.056, 0.046, span, rail);
   for (let i = 0; i <= 17; i++) pole(N.upperX, 0.51, N.northWall - (i * span) / 17, 0.038, 0.974, rail);
-  wall(N.upperX, edgeZ, 0.255, span, LOW - 0.044, 1.036);
+  k.railing(N.upperX, edgeZ, 0.255, span, LOW - 0.044, 1.036, 0);
   for (let i = 0; i <= 12; i++) {
     const x = N.lowerX + (i * dx) / 12;
     const y = LOW + (i * drop) / 12;

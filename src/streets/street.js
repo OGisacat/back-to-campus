@@ -377,7 +377,7 @@ export function avenue(k, plants) {
     const x = side < 0 ? -67.5 : -51.75;
     let len = side < 0 ? 4.55 : 5.5;
     box(x - (side * len) / 2, -0.836, 94.21, len, 0.293, 0.496, 0xadacab);
-    wall(x - (side * len) / 2, 94.21, len, 0.496, -1.081, -0.067);
+    k.railing(x - (side * len) / 2, 94.21, len, 0.496, -1.081, -0.067, -.69);
     for (let n = 0; n < 9; n++) {
       const u = x - side * (0.2 + (n * len) / 9);
       for (let q of [-1, 1]) pole(u + 0.187 * q, -0.417, 94.21, 0.021, 0.651, 0xe9e8df);

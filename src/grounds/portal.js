@@ -174,10 +174,10 @@ const nameStrokes = [
 function raisedStrokes(k) {
   const parts = [];
   const metrics = [
-    [-3.62, 12.415, 1.855, 2.583],
-    [-0.882, 12.339, 1.985, 2.395],
-    [1.907, 12.393, 1.864, 2.274],
-    [4.307, 12.46, 1.719, 2.669],
+    [-3.62, 11.675, 1.707, 2.376],
+    [-0.882, 11.605, 1.826, 2.203],
+    [1.907, 11.655, 1.715, 2.092],
+    [4.307, 11.716, 1.581, 2.455],
   ];
   for (const [i, glyph] of nameStrokes.entries()) {
     const [cx, cy, w, h] = metrics[i];
@@ -217,10 +217,10 @@ function raisedStrokes(k) {
   k.put('schoolInscription', 0, 0, 94.792, 1, 1, 1, 0x514937, k.mat.base);
   k.board(
     5.985,
-    12.151,
+    11.432,
     94.811,
-    0.543,
-    1.906,
+    0.5,
+    1.754,
     labelTexture('楚圖南', {
       w: 202,
       h: 644,
@@ -235,27 +235,28 @@ function raisedStrokes(k) {
 }
 export function portal(k) {
   const { box, wall, mat, local, put, stick, pole, contact } = k;
-  // A setback above the entablature leaves the light top storey visible.
+  // In the front photo, the whole name panel including its cornices
+  // measures just over a quarter of the span. Keep the soffit at 9.42 m.
   const extra = GATE.signExtension;
-  box(0, 12.564, 92.314 + extra / 2, 17.481, 5.778, 4.904 + extra, 0xead599, mat.facade);
-  wall(0, 92.35 + extra / 2, 17.521, 4.96 + extra, 9.436, 15.792);
+  box(0, 11.745, 92.314 + extra / 2, 17.481, 4.26, 4.904 + extra, 0xead599, mat.facade);
+  wall(0, 92.35 + extra / 2, 17.521, 4.96 + extra, 9.414, 14.149);
   for (const [y, ht, w, d, color] of [
-    [9.526, 0.213, 17.805, 5.242, 0xbaa785],
-    [9.743, 0.28, 17.764, 5.207, 0xe3c58e],
-    [9.937, 0.137, 17.943, 5.331, 0xf1d89b],
-    [10.044, 0.099, 17.594, 5.149, 0xc4a66f],
-    [10.173, 0.14, 17.756, 5.209, 0xf7e3ae],
-    [14.633, 0.086, 17.597, 5.059, 0xb59c72],
-    [14.827, 0.339, 17.751, 5.229, 0xe9d197],
-    [15.022, 0.106, 17.836, 5.367, 0xf8e4aa],
-    [15.238, 0.277, 17.81, 5.282, 0xd2b87f],
-    [15.453, 0.188, 18.001, 5.538, 0xf0d699],
-    [15.624, 0.156, 18.166, 5.76, 0xf7e2ad],
-    [15.739, 0.084, 18.128, 5.685, 0x8b7a5d],
+    [9.502, 0.166, 17.805, 5.242, 0xbaa785],
+    [9.668, 0.193, 17.764, 5.207, 0xe3c58e],
+    [9.806, 0.089, 17.943, 5.331, 0xf1d89b],
+    [9.888, 0.075, 17.594, 5.149, 0xc4a66f],
+    [9.967, 0.094, 17.756, 5.209, 0xf7e3ae],
+    [13.324, 0.071, 17.597, 5.059, 0xb59c72],
+    [13.459, 0.207, 17.751, 5.229, 0xe9d197],
+    [13.594, 0.075, 17.836, 5.367, 0xf8e4aa],
+    [13.729, 0.203, 17.81, 5.282, 0xd2b87f],
+    [13.894, 0.143, 18.001, 5.538, 0xf0d699],
+    [14.024, 0.126, 18.166, 5.76, 0xf7e2ad],
+    [14.113, 0.072, 18.128, 5.685, 0x8b7a5d],
   ])
     box(0, y, 92.32 + extra / 2, w, ht, d + extra, color, mat.facade);
   for (let j = 0; j < 8; j++) {
-    box((j - 3.5) * 2.08, 15.34, 94.984 + extra, 0.021, 0.366, 0.024, 0xb7a076, mat.base, false);
+    box((j - 3.5) * 2.08, 13.817, 94.984 + extra, 0.021, 0.249, 0.024, 0xb7a076, mat.base, false);
   }
   local(0, 0, extra, 0, () => raisedStrokes(k));
   // The ceiling is supported by paired columns. Broad shadow reveals, joint
@@ -272,7 +273,7 @@ export function portal(k) {
   // Boarded back of the LED sign in the 85th anniversary group picture.
   for (let j = -3; j <= 3; j++) box(j * 1.328, 6.237, 88.241, 0.042, 1.24, 0.03, 0x151719, mat.base, false);
   for (let n = -12; n < 13; n++) {
-    box(n * 0.672, 10.286, 94.943 + extra, 0.044, 0.059, 0.098, 0x746245, mat.base, false);
+    box(n * 0.672, 10.041, 94.943 + extra, 0.044, 0.059, 0.098, 0x746245, mat.base, false);
   }
   for (const s of [-1, 1]) {
     for (const y of [5.604, 6.857]) box(0, y, 88.223, 9.695, 0.038, 0.049, 0x151919);

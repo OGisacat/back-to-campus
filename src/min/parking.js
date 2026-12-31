@@ -89,7 +89,10 @@ export function splitParking(k, bike) {
   // the frontage is a retained, raised bicycle deck behind the arches.
   dry(ur, dl, g.lip, g.door, g.court, 0xcfc9bb);
   dry(g.l, g.r, g.back, g.lip, lower, 0xa8a595);
-  // An uninterrupted bicycle deck covers the entire lower aisle.
+  // The slab wraps around stair 2. Leave the complete flight and its
+  // intermediate landing open, with a solid landing at the entrance.
+  const westWall=two.x-two.width/2, eastWall=two.x+two.width/2;
+  dry(join.left,g.r,g.lip,g.door,lower,0xa8a595);
   function slab(a, b, z0, z1) {
     if (b <= a || z1 <= z0) return;
     const x = (a + b) / 2,
@@ -100,8 +103,11 @@ export function splitParking(k, bike) {
     box(x, upper - 0.216, z, w, 0.023, d, 0xe6ded2, mat.base, false);
     deck(x, z, w, d, upper);
   }
-  slab(g.l,g.r,g.back,g.lip);
-  slab(dr,g.r,g.lip,g.door);
+  slab(g.l,westWall,g.back,g.lip);
+  slab(dr,westWall,g.lip,g.door);
+  slab(westWall,eastWall,g.back,two.lip-two.length);
+  slab(westWall,eastWall,two.lip,g.door);
+  slab(eastWall,g.r,g.back,g.door);
   function masonry(x0, x1, z0, z1, a, b, tone) {
     const x = (x0 + x1) / 2,
       z = (z0 + z1) / 2,
@@ -121,7 +127,7 @@ export function splitParking(k, bike) {
     for (let z=g.back+.46; z<g.lip; z+=.765)
       pole(x + s * 0.03, upper + 1.421, z, 0.022, 1.047, tin, 7);
     box(x, upper + 1.896, (g.back + g.lip) / 2, 0.055, 0.055, g.lip - g.back, iron);
-    wall(x, (g.back + g.lip) / 2, 0.082, g.lip - g.back, upper + 0.877, upper + 1.926);
+    k.railing(x, (g.back + g.lip) / 2, 0.082, g.lip - g.back, upper + 0.877, upper + 1.926);
   }
   for (const y of [lower, upper]) {
     const motor = y === lower,
@@ -135,7 +141,7 @@ export function splitParking(k, bike) {
       for (let i = 0; i < 65; i++)
         box(g.l + 0.273 + (i * (width - 0.546)) / 64, y + 1.354, u, 0.034, 0.781, 0.036, iron, mat.base, false);
       box(center, y + 1.771, u, width, 0.065, 0.071, iron);
-      wall(center, u, width, 0.078, y + 0.758, y + 1.8);
+      k.railing(center, u, width, 0.078, y + 0.758, y + 1.8);
     } else {
       for (let j = 0; j < 8; j++) {
         const x = g.l + 1.956 + j * 3.526;
@@ -149,7 +155,8 @@ export function splitParking(k, bike) {
   // parapet instead stops at the bicycle ramp.
   for (const [a, b] of [
     [ul, dl],
-    [dr, g.r],
+    [dr, join.left],
+    [eastWall, g.r],
   ]) {
     masonry(a, b, g.lip - 0.05, g.lip + 0.136, lower - 0.091, upper - 0.241, 0xc2beae);
     box((a + b) / 2, lower + 0.611, g.lip - 0.061, b - a, 1.17, 0.067, 0x8d9d9c, mat.tile);
@@ -163,13 +170,13 @@ export function splitParking(k, bike) {
       box(x, y + 0.049, z, 0.13, 0.084, 0.144, 0x877a69);
     }
     for (const h of [0.168, 0.585, 1.021]) box((a + b) / 2, y + h, z, b - a, 0.052, 0.056, iron);
-    wall((a + b) / 2, z, b - a, 0.088, y - 0.018, y + 1.06);
+    k.railing((a + b) / 2, z, b - a, 0.088, y - 0.018, y + 1.06);
   }
   seededLayout(9553, () => westStore(k, bike));
   guard(ur, dr, g.lip - 0.066, upper);
   masonry(ur,dl,g.lip,g.lip+.158,lower,upper-.135,0xb9b19a);
   masonry(dr,dr+.102,g.lip,g.door,lower,upper,0xb1aaa1);
-  wall(dr+.068,(g.lip+g.door)/2,.135,rampLen,lower,upper+1.029).pad=.085;
+  k.railing(dr+.068,(g.lip+g.door)/2,.135,rampLen,lower,upper+1.029, upper).pad=.085;
 
   // Carry the same low stone sill and brown rail past the old outside
   // doorway. The latch side of both stair doors is inside this barrier.
@@ -179,25 +186,38 @@ export function splitParking(k, bike) {
   guard(dr,g.r,g.door-.184,upper+.034);
   for(let i=1;i<=(g.r-dr)/.571;i++)box(dr+i*.571,LOW+.476,g.door-.072,.012,.803,.018,0x817e75,mat.base,false);
   masonry(g.r-.069,g.r+.069,g.lip,g.door,lower,upper+1.11,0xa09c95);
-  // Dense upper racks across the north bays; the access lane stays
-  // clear along the side of stair 2. Below, the retaining wall is solid.
+  // On both decks, the aisle turns alongside the same stair enclosure.
   const widthRack=join.left-dr;
   wall((dr+join.left)/2,(g.door+g.lip)/2,widthRack,rampLen,lower-.09,upper+1.36).pad=.16;
   for(const [j,z]of [g.door-1.389,g.door-3.983,g.door-6.79].entries()){
-    for(let i=0;i<15;i++){
-      const x=dr+.674+i*.86;
+    for(let i=0;i<Math.floor(widthRack/.86);i++){
+      const x=dr+.5+i*.86;
       bike(x,z,(j%2?-half:half)+Math.sin(i*4.36)*.087,upper);
     }
   }
-  for(const z of [g.stairZ,g.lip+1.02,join.lobby,join.lobby+1.55]) {
-    const x=join.laneX;
-    box(x,upper+.008,z,.047,.01,.96,0xe2d5b1,mat.base,false);
+  for(const y of [upper,lower]){
+    for(const z of [g.stairZ,g.lip+1.02,join.lobby,join.lobby+1.55])
+      box(join.laneX,y+.008,z,.047,.01,.96,0xe2d5b1,mat.base,false);
+    box((join.laneX+two.x)/2,y+.009,join.lobby,two.x-join.laneX,.012,.048,0xe2d5b1,mat.base,false);
+    local(join.divider-.045,y+1.975,two.lip+.136,-half,()=>{
+      box(0,0,0,1.937,.415,.083,0xe0dbcf,mat.base,false);
+      board(0,0,.054,1.839,.335,parkingSign('2 号楼梯',y===lower,-half,true));
+    });
+    if(y===lower) for(const [x,z] of [[join.laneX,two.lip-1.08],[two.x,join.lobby]]) {
+      box(x,upper-.274,z,1.303,.074,.22,0xc5bfb0,mat.base,false);
+      box(x,upper-.321,z,1.17,.027,.116,0xfff6d0,light,false);
+    }
   }
-  box((join.laneX+two.x)/2,upper+.009,join.lobby,two.x-join.laneX,.012,.048,0xe2d5b1,mat.base,false);
-  // Fill the formerly exposed side of the stair. Close each seam under
-  // the stairs without a second stair or passage below the return.
-  masonry(join.divider,g.r,two.lip-two.length-.054,two.lip-two.length+.054,upper-.16,minBase+3.655,0xc5c3b9);
-  masonry(two.x+two.width/2,g.r,two.lip-two.length,two.lip+two.front,upper-.075,minBase+3.685,0xb4b3ab);
+  masonry(join.divider,g.r,two.lip-two.length-.054,two.lip-two.length+.054,lower-.16,minBase+3.655,0xc5c3b9);
+  masonry(eastWall,g.r,two.lip-two.length,two.lip+two.front,lower-.075,minBase+3.685,0xb4b3ab);
+  // The lower landing ends at the retaining wall below the court windows.
+  masonry(eastWall,g.r,two.lip+two.front,g.door-.25,lower-.051,upper-.17,0xb4b3ab);
+  masonry(dr,join.left,g.lip+.125,g.door-.283,lower-.05,upper-.22,0xbfbcb2);
+  for (const [x,s] of [[join.left,1],[eastWall,-1]]) {
+    box(x+s*.028,lower+.957,(g.lip+g.door)/2,.067,.179,rampLen-.6,blue,mat.base,false);
+  }
+  for (let i=0;i<4;i++) bike(eastWall+1.081+i*.956,g.door-1.467,-half,upper);
+  wall((eastWall+g.r)/2,g.door-1.467,g.r-eastWall-.31,1.831,upper,upper+1.39).pad=.152;
   // Handrail returns, poured curbs, slope grooves and labelled fixed signs.
   function sign(x, y, z, w, h, label, motor, arrow, rot = 0, plain = false) {
     local(x, y, z, rot, () => {
@@ -277,7 +297,7 @@ export function splitParking(k, bike) {
             );
           }
         }
-        wall(xx, z, 0.133, rampLen - 0.044, Math.min(lower, g.court) - 0.031, Math.max(y1, g.court) + 1.06);
+        k.railing(xx, z, 0.133, rampLen - 0.044, Math.min(lower, g.court) - 0.031, Math.max(y1, g.court) + 1.06);
       }
       for (let j = 0; j < 38; j++) {
         const t = (j + 0.5) / 38;
@@ -326,7 +346,7 @@ export function splitParking(k, bike) {
   }));
   // Perimeter support piers continue to the lower storey. The inside row
   // clears both entries and lets the visitor see along the central aisle.
-  for (const x of [-41.15, -35.56, -30.217, -26.53, -22.963, -18.82, -14.35, join.left, join.divider, g.r]) {
+  for (const x of [-41.15, -35.56, -30.217, -26.53, -22.963, -18.82, join.left, join.divider, g.r]) {
     for (const z of [g.back + 0.36, g.lip - 0.301]) {
       box(x, (lower + minBase + 3.69) / 2, z, 0.313, minBase + 3.69 - lower, 0.376, 0xaeaaa1, mat.gray);
       wall(x, z, 0.337, 0.369, lower - 0.03, minBase + 3.692);
@@ -369,22 +389,20 @@ export function splitParking(k, bike) {
       }
     }
     for (const z of [g.stairZ-.846,g.stairZ+.846]) box(-27.77, y + 0.009, z, 28.412, 0.015, 0.05, 0xe0c990, mat.base, false);
-    for (let j = 0; j < 12; j++)
+    for (let j = 0; -40.404 + 2.453*j < join.laneX-.56; j++)
       box(-40.404 + 2.453 * j, y + 0.011, g.stairZ, 0.891, 0.017, 0.027, 0xe1dcc7, mat.base, false);
     const lightY = eaves(y);
-    for (let i = 0; i < (motor ? 13 : 11); i++) {
+    for (let i = 0; -40.223+2.849*i < join.divider-.712; i++) {
       const x = -40.223 + 2.849 * i;
       box(x, lightY + 0.068, g.stairZ, 1.42, 0.094, 0.22, 0xaaa79e);
       for (const s of [-1, 1]) box(x, lightY, g.stairZ + s * 0.047, 1.346, 0.045, 0.04, 0xffffe7, light, false);
     }
-    // Both lower exits lead back up the e-bike inclines.
-    const label=motor ? labelTexture('电动车坡口　↩',{w:584,h:122,size:72,bg:'#2c526e',ink:'#fff9e5',brush:false})
-      :parkingSign('2 号楼梯',false,half,true);
-    local((motor?g.r:join.divider)-.19,y+1.45,g.stairZ,-half,()=>{
+    const label=parkingSign('2 号楼梯',motor,half,true);
+    local(join.divider-.044,y+1.45,g.stairZ,-half,()=>{
       box(0,0,0,2.196,.5,.088,0xd9d3c1,mat.base,false);
       board(0,0,.048,2.148,.453,label);
     });
-    const dx=motor?g.motorX:join.laneX;
+    const dx=join.laneX;
     for (let side of [-1, 1]) {
       put(
         'box',
@@ -406,10 +424,7 @@ export function splitParking(k, bike) {
     box(x, minBase + 3.506, g.door-4.018, 1.266, 0.078, 0.192, 0xbec2bb);
     box(x, minBase + 3.448, g.door-4.018, 1.162, 0.033, 0.154, 0xffffff, light, false);
   }
-  local(join.divider-.11,upper+2.104,two.lip+.396,-half,()=>{
-    box(0,0,0,1.937,.415,.083,0xe0dbcf,mat.base,false);
-    board(0,0,.054,1.839,.335,parkingSign('2 号楼梯',false,-half,true));
-  });
+
 }
 
 // The west and north aisles meet on both decks. The sloped cut-out
@@ -460,7 +475,7 @@ function westStore(k, bike) {
   bay(left,front,south,end);
   const rail=(x,z,yaw,width)=>{
     local(x,0,z,yaw,()=>{
-      wall(0,0,width,.13,lower-.053,upper+1.08).pad=.167;
+      k.railing(0,0,width,.13,lower-.053,upper+1.08, upper).pad=.167;
       block(0,(lower+upper)/2-.093,0,width,upper-lower-.107,.172,0x9c9b94,mat.gray);
       block(0,LOW+.442,.112,width,.808,.081,0xd0c8b5,mat.tile);
       block(0,LOW+.081,.138,width,.116,.035,0x878079);
