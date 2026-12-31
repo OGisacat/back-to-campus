@@ -22,8 +22,8 @@ const server = http.createServer(async (req, res) => {
     res.end(fs.readFileSync('dist' + url.pathname));
     return;
   }
-  if (req.method === 'GET' && req.url === '/campus-thumb.jpg') {
-    res.writeHead(200, { 'Content-Type': 'image/jpeg' });
+  if (req.method === 'GET' && ['/campus-steps.jpg', '/yuss121/campus-steps.jpg', '/yuss121/apple-touch-icon.png'].includes(req.url)) {
+    res.writeHead(200, { 'Content-Type': req.url.endsWith('.png') ? 'image/png' : 'image/jpeg' });
     res.end(fs.readFileSync('dist' + req.url));
     return;
   }

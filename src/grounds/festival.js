@@ -1,5 +1,5 @@
 import { GARAGE, MIN_PIERS, MIN_RISE, MIN_NORTH } from './terrain.js';
-import { SOUTH, upperTread, upperRise } from './south-grade.mjs';
+import { SOUTH, GATE, gateHeight, upperTread, upperRise } from './south-grade.mjs';
 // Temporary decorations live in one reversible layer. No new audio, people,
 // textures fetched from the network or permanent obstacles in the courtyard.
 import * as T from 'three';
@@ -204,9 +204,9 @@ export function festival(k) {
     });
   }
   // Follow the real tread profile, including both the risers and the treads.
-  function carpet(start, count, run, rise, dir) {
+  function carpet(start, count, run, rise, dir, top = SOUTH.hall) {
     for (let i = 0; i < count; i++) {
-      const y = 1.78 - (i + 1) * rise,
+      const y = top - (i + 1) * rise,
         z = start + (i + 0.5) * run * dir;
       for (const [x, w, c] of [
         [0, 4.68, 0xc51f2c],
@@ -230,32 +230,36 @@ export function festival(k) {
   }
   seededLayout(1927101, () =>
     k.detailLayer('festival', () => {
-      carpet(94.07, 17, 0.351, 2.82 / 17, 1);
+      for (const f of [GATE.upper, GATE.lower]) carpet(f.start, f.count, f.run, f.rise, 1, f.top);
       carpet(SOUTH.gateTop, SOUTH.upperCount, upperTread, upperRise, -1);
       for (const [x, w, c] of [
         [0, 4.68, 0xc51f2c],
         [-2.21, 0.055, gold],
         [2.21, 0.055, gold],
-      ])
-        box(x, x ? 1.819 : 1.811, 84.64, w, 0.011, x ? 18.94 : 18.928, c, undefined, false);
+      ]) {
+        box(x, x ? 1.819 : 1.811, GATE.hallZ, w, 0.011, GATE.hallDepth + 0.086, c, undefined, false);
+        box(x, GATE.platformY + (x ? 0.029 : 0.021), GATE.frontZ + 0.025, w, 0.011,
+          GATE.platformDepth + 0.028, c, undefined, false);
+      }
       for (const side of [-1, 1]) {
         // Clear both the lintel above the outer steps and the lower
         // crossbeam inside the gate. The front rods span a pair of columns.
-        panel(side * 6.16, 94.04, 0, 2.17, 7.08, null, 0.84, 0.39);
-        lantern(side * 4.05, 9.41, 94.11, 0.79);
+        panel(side * 6.01, GATE.frontZ + 0.83, 0, 1.42, 7.79, null, 0.84, 0.39);
+        lantern(side * 4.05, 9.41, GATE.frontZ + 0.34, 0.79);
         lantern(side * 3.28, 9.19, 79.24, 0.58);
         for (let j = 0; j < 6; j++) {
-          flowers(side * 7.4, 1.8 - (3 * j * 2.82) / 17, 94.024 + 3 * j * 0.351, 0.92);
+          const z = GATE.lower.start + (2 * j + 0.5) * GATE.lower.run;
+          flowers(side * 6.55, gateHeight(z, true) + 0.009, z, 0.78);
         }
         for (const [index, x] of [1.4, 3.6, 5.83, 8.02].entries()) {
           const pos = side * x;
-          pole(pos, 16.94, 93.71, 0.034, 2.46, 0xe6ceb1);
-          put('ball', pos, 18.219, 93.71, 0.075, 0.075, 0.075, gold);
+          pole(pos, 16.94, 93.71 + GATE.signExtension, 0.034, 2.46, 0xe6ceb1);
+          put('ball', pos, 18.219, 93.71 + GATE.signExtension, 0.075, 0.075, 0.075, gold);
           put(
             'plane',
             pos + 0.763,
             17.56,
-            93.71,
+            93.71 + GATE.signExtension,
             1.53,
             1.007,
             1,
@@ -268,7 +272,7 @@ export function festival(k) {
         const s = side < 0 ? 0 : 1;
         panel(
           side * 15.85,
-          side < 0 ? 93.87 : 91.09,
+          side < 0 ? GATE.west.face + 0.79 : 91.09,
           0,
           3.81,
           10.76,
@@ -278,12 +282,14 @@ export function festival(k) {
         );
         panel(side * 6.81, 75.18, PI, 2.45, 6.48, null, 0.63, 0.20);
         // Keep the flags above shop signs and below the school name.
-        flags(11.56 * side, 9.37, 94, 0, 6.70, 0.92, 10);
-        stick([14.91 * side, 9.37, 94], [14.91 * side, 9.37, side < 0 ? 93 : 90], 0.032, 0xaaa091, false);
+        const lineZ = side < 0 ? GATE.west.face + 0.82 : 94;
+        flags(11.56 * side, 9.37, lineZ, 0, 6.70, 0.92, 10);
+        stick([14.91 * side, 9.37, lineZ], [14.91 * side, 9.37, side < 0 ? GATE.west.face : 90], 0.032, 0xaaa091, false);
+        if (side < 0) stick([-8.21, 9.37, lineZ], [-8.21, 9.37, GATE.frontZ + 0.62], 0.032, 0xaaa091, false);
         stick([5.76 * side, 8.97, 75.4], [5.76 * side, 9.56, 75.4], 0.025, 0xaaa091, false);
-        stick([8.21 * side, 9.37, 94], [7.15 * side, 9.48, 93.24], 0.032, 0xaaa091, false);
+        stick([8.21 * side, 9.37, lineZ], [7.15 * side, 9.48, GATE.frontZ], 0.032, 0xaaa091, false);
       }
-      flags(0, 9.31, 94, 0, 8.17, 0.883, 13, 0.85);
+      flags(0, 9.31, GATE.frontZ + 0.62, 0, 8.17, 0.883, 13, 0.85);
       flags(0, 8.97, 75.4, 0, 11.52, 1.04, 17);
       // Streamers on the piers of Min and Cheng Yuan. Keep the view through
       // the arched ground-floor arcade and the signs on each landing clear.

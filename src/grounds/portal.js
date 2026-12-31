@@ -1,3 +1,4 @@
+import { GATE } from './south-grade.mjs';
 // A raised, painted metal school name. These are hand-shaped strokes, so the
 // proportions, side faces and cast shadow can be seen from below the stairs.
 // Horizontal positions were estimated against the 00:15 portico view.
@@ -213,7 +214,7 @@ function raisedStrokes(k) {
   }
   k.shapes.schoolInscription = mergeGeometries(parts, false);
   for (const part of parts) part.dispose();
-  k.put('schoolInscription', 0, 0, 94.792, 1, 1, 1, 0x342325, k.mat.base);
+  k.put('schoolInscription', 0, 0, 94.792, 1, 1, 1, 0x514937, k.mat.base);
   k.board(
     5.985,
     12.151,
@@ -227,7 +228,7 @@ function raisedStrokes(k) {
       size: 173,
       margin: 0.025,
       relief: true,
-      ink: '#241919',
+      ink: '#3d3628',
       font: 'bold 171px "Kaiti SC",STKaiti,serif',
     }),
   );
@@ -235,8 +236,9 @@ function raisedStrokes(k) {
 export function portal(k) {
   const { box, wall, mat, local, put, stick, pole, contact } = k;
   // A setback above the entablature leaves the light top storey visible.
-  box(0, 12.564, 92.314, 17.481, 5.778, 4.904, 0xead599, mat.facade);
-  wall(0, 92.35, 17.521, 4.96, 9.436, 15.792);
+  const extra = GATE.signExtension;
+  box(0, 12.564, 92.314 + extra / 2, 17.481, 5.778, 4.904 + extra, 0xead599, mat.facade);
+  wall(0, 92.35 + extra / 2, 17.521, 4.96 + extra, 9.436, 15.792);
   for (const [y, ht, w, d, color] of [
     [9.526, 0.213, 17.805, 5.242, 0xbaa785],
     [9.743, 0.28, 17.764, 5.207, 0xe3c58e],
@@ -251,14 +253,14 @@ export function portal(k) {
     [15.624, 0.156, 18.166, 5.76, 0xf7e2ad],
     [15.739, 0.084, 18.128, 5.685, 0x8b7a5d],
   ])
-    box(0, y, 92.32, w, ht, d, color, mat.facade);
+    box(0, y, 92.32 + extra / 2, w, ht, d + extra, color, mat.facade);
   for (let j = 0; j < 8; j++) {
-    box((j - 3.5) * 2.08, 15.34, 94.984, 0.021, 0.366, 0.024, 0xb7a076, mat.base, false);
+    box((j - 3.5) * 2.08, 15.34, 94.984 + extra, 0.021, 0.366, 0.024, 0xb7a076, mat.base, false);
   }
-  raisedStrokes(k);
+  local(0, 0, extra, 0, () => raisedStrokes(k));
   // The ceiling is supported by paired columns. Broad shadow reveals, joint
   // strips and coffer mouldings give the dark hall depth from the street.
-  for (let j = 0; j < 4; j++)
+  for (let j = 0; j < 3; j++)
     for (let i = -2; i < 2; i++) {
       const cx = (i + 0.5) * 3.77,
         cz = 77.29 + j * 4.635;
@@ -270,7 +272,7 @@ export function portal(k) {
   // Boarded back of the LED sign in the 85th anniversary group picture.
   for (let j = -3; j <= 3; j++) box(j * 1.328, 6.237, 88.241, 0.042, 1.24, 0.03, 0x151719, mat.base, false);
   for (let n = -12; n < 13; n++) {
-    box(n * 0.672, 10.286, 94.943, 0.044, 0.059, 0.098, 0x746245, mat.base, false);
+    box(n * 0.672, 10.286, 94.943 + extra, 0.044, 0.059, 0.098, 0x746245, mat.base, false);
   }
   for (const s of [-1, 1]) {
     for (const y of [5.604, 6.857]) box(0, y, 88.223, 9.695, 0.038, 0.049, 0x151919);

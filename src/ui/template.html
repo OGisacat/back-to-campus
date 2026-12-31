@@ -7,22 +7,22 @@
 <meta name="description" content="{{desc}}">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="canonical" href="{{public}}{{path}}">
-<link rel="image_src" href="{{public}}/{{base}}-thumb.jpg">
+<link rel="image_src" href="{{public}}/{{thumb}}">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:site_name" content="重回云大附中">
 <meta property="og:url" content="{{public}}{{path}}">
 <meta property="og:title" content="{{title}}">
 <meta property="og:description" content="{{desc}}">
-<meta property="og:image" content="{{public}}/{{base}}-thumb.jpg">
-<meta property="og:image:secure_url" content="{{public}}/{{base}}-thumb.jpg">
+<meta property="og:image" content="{{public}}/{{thumb}}">
+<meta property="og:image:secure_url" content="{{public}}/{{thumb}}">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="360">
 <meta property="og:image:height" content="360">
 <meta property="og:image:alt" content="{{alt}}">
 <meta itemprop="name" content="{{title}}">
 <meta itemprop="description" content="{{desc}}">
-<meta itemprop="image" content="{{public}}/{{base}}-thumb.jpg">
+<meta itemprop="image" content="{{public}}/{{thumb}}">
 <meta name="twitter:title" content="{{title}}">
 <meta name="twitter:description" content="{{desc}}">
 <meta name="twitter:card" content="summary_large_image">
@@ -35,7 +35,7 @@
 </head>
 <body>
 <div id="loading">
- <img id="openingPhoto" src="CARD_THUMB_URL" CARD_LOCAL_IMAGE alt="" width="360" height="360" decoding="async" referrerpolicy="no-referrer">
+ <img id="openingPhoto" src="CARD_THUMB_URL" CARD_LOCAL_IMAGE alt="" width="360" height="360" loading="eager" fetchpriority="high" decoding="async" referrerpolicy="no-referrer">
  <div id="frontHaze"></div><div id="grain"></div>
  <div class="openingBrand">
   <svg viewBox="0 0 48 45" aria-hidden="true"><path d="M4 7h40v5H4zm3 9h5v20H7zm9 0h3v20h-3zm13 0h3v20h-3zm7 0h5v20h-5zM2 38h44v2H2zM10 4h28"/></svg>

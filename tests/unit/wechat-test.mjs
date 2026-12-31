@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createSigner } from '../../src/server/wechat-service.mjs';
-import { hub, schoolPath, schoolBase, inviteURL } from '../../src/shared/school-address.cjs';
+import { timelineTitle } from '../../src/shared/centennial.cjs';
+import { hub, schoolPath, schoolBase, inviteURL, thumbnailName } from '../../src/shared/school-address.cjs';
 const campus = hub;
 const retired = 'https://yuss121.back-to-campus.acegamers.top';
 const endpoint = campus + '/api/wechat';
@@ -209,8 +210,8 @@ test('All three invitations have matching social metadata and offline posters', 
   const doc = readFileSync('offline/云大附中-2012.html', 'utf8');
   const embedded = JSON.parse(doc.match(/id="shareMedia">(.+?)<\/script>/s)[1]);
   assert.equal(cards.length, 3);
-  const title = '云大附中 · 百年校庆';
-  const poem = '还记得一二一大街226号吗？风吹过校门，又是少年时。';
+  const title = timelineTitle();
+  const summary = '还记得一二一大街226号吗？校门开了，回来走走吧。';
   assert.equal(new Set(cards.map((c) => c.base)).size, 3);
   for (const c of cards) {
     const html = readFileSync('dist' + c.path + 'index.html', 'utf8');
@@ -218,23 +219,22 @@ test('All three invitations have matching social metadata and offline posters', 
     const scoped = readFileSync('dist'+schoolPath+c.path+'index.html', 'utf8');
     assert.equal(scoped.slice(0,scoped.indexOf('</head>')),head);
     assert(!html.includes(retired));
-    assert.equal(c.title, title);
-    assert.equal(c.desc, poem);
+    assert.equal(c.desc, summary);
     assert.ok(head.includes('<title>' + title + '</title>'));
     for (const tag of ['name="description"', 'property="og:description"',
       'itemprop="description"', 'name="twitter:description"'])
-      assert.ok(head.includes('<meta ' + tag + ' content="' + poem + '">'));
+      assert.ok(head.includes('<meta ' + tag + ' content="' + summary + '">'));
     for (const file of [html, scoped, doc]) {
-      assert(!file.includes('校门开了，回来走走吧。'));
+      assert(!file.includes('风吹过校门，又是少年时。'));
       assert(!file.includes('updateAppMessageShareData'));
       assert(!file.includes('updateTimelineShareData'));
     }
-    const thumb=schoolBase()+'/'+c.base+'-thumb.jpg';
+    const thumb=schoolBase()+'/'+thumbnailName(c.base);
     assert.equal(scoped.match(/<img [^>]*?src="([^"]+)"/)?.[1],thumb);
-    assert.ok(scoped.includes('srcset="'+schoolPath+'/'+c.base+'-thumb.jpg 1x"'));
+    assert.ok(scoped.includes('srcset="'+schoolPath+'/'+thumbnailName(c.base)+' 1x"'));
     assert.match(doc, /id="openingPhoto" src="data:image\/jpeg;base64,/);
     assert(!scoped.includes('CARD_THUMB_URL'));
-    assert.ok(head.includes('property="og:title" content="' + c.title + '"'));
+    assert.ok(head.includes('property="og:title" content="' + title + '"'));
     assert.ok(head.includes('property="og:description" content="' + c.desc + '"'));
     assert.ok(head.includes('property="og:url" content="' + inviteURL(c) + '"'));
     assert.ok(head.includes('data-invite="' + c.id + '"'));
@@ -243,8 +243,16 @@ test('All three invitations have matching social metadata and offline posters', 
     assert.ok(head.includes('property="og:image:width" content="360"'));
     assert.ok(head.includes('property="og:image:height" content="360"'));
     assert.ok(head.includes('name="twitter:image" content="' + schoolBase() + '/' + c.base + '-cover.jpg"'));
-    assert.ok(head.includes('itemprop="image" content="' + schoolBase() + '/' + c.base + '-thumb.jpg"'));
-    assert.ok(readFileSync('dist/' + c.base + '-thumb.jpg').byteLength <= 32 * 1024);
+    assert.ok(head.includes('itemprop="image" content="' + thumb + '"'));
+    assert.ok(head.includes('rel="icon" type="image/jpeg" href="'+schoolPath+'/'+thumbnailName(c.base)+'"'));
+    assert.ok(head.includes('rel="apple-touch-icon" sizes="180x180"'));
+    const jpeg = readFileSync('dist/' + thumbnailName(c.base));
+    assert.ok(jpeg.byteLength <= 32 * 1024);
+    assert.deepEqual(jpeg, readFileSync('dist'+schoolPath+'/'+thumbnailName(c.base)));
+    assert.deepEqual(jpeg, readFileSync('dist/' + c.base + '-thumb.jpg'));
+    const icon = readFileSync('dist'+schoolPath+'/apple-touch-icon.png');
+    assert.equal(icon.toString('ascii',1,4),'PNG');
+    assert.deepEqual([icon.readUInt32BE(16),icon.readUInt32BE(20)],[180,180]);
     for (const kind of ['thumb', 'poster']) {
       const name = c.base + '-' + kind + '.jpg';
       assert.equal(embedded[name], 'data:image/jpeg;base64,' + readFileSync('dist/' + name).toString('base64'));

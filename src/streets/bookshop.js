@@ -31,7 +31,13 @@ function bookMap() {
       }
   });
 }
-export function shopfront(k, xc, front, width) {
+export function shopfront(k, { left, right, back, front }) {
+  const width = right - left, xc = (right + left) / 2;
+  const depth = front - back;
+  // The books stand under the striped fabric, in front of the recessed
+  // lintel. Keep the granite pad and the clear aisle through both displays.
+  const glass = depth - 0.45;
+  const aisle = 12.242 - xc;
   const { box, board, mat, put, wall, deck, local, pole, contact, stick } = k;
   const h = width / 2,
     clear = 0xf5efe0,
@@ -160,31 +166,33 @@ export function shopfront(k, xc, front, width) {
       wall(0, 0.035, width, 0.751, 0, 1.081);
     });
   }
-  local(xc, -1.05, front, 0, () => {
+  local(xc, -1.05, back, 0, () => {
     // Historic street level floor, offered as an alcove outside the Zheng wing.
     box(0, 0.056, 1.897, width, 0.112, 3.622, 0xd3bfab, mat.tile);
     deck(0, 1.897, width, 3.622, 0.112);
-    for (let i = -6; i <= 6; i++) box(i * 0.545, 0.114, 1.875, 0.006, 0.006, 3.531, 0x948474, mat.base, false);
+    for (let i = -5; i <= 5; i++) box(i * 0.545, 0.114, 1.875, 0.006, 0.006, 3.531, 0x948474, mat.base, false);
     for (let j = 0; j < 7; j++) box(0, 0.115, 0.208 + j * 0.546, width, 0.006, 0.006, 0x97866f, mat.base, false);
     box(0, 0.091, 3.738, width + 0.019, 0.137, 0.225, 0xccc0b3, mat.granite);
-    box(0, 2.795, 1.889, width, 0.283, 3.613, 0xd9d6c4);
-    wall(0, 1.889, width, 3.61, 2.635, 3.482);
+    box(0, 2.795, depth / 2, width, 0.283, depth, 0xd9d6c4);
+    wall(0, depth / 2, width, depth, 2.635, 3.779);
     box(0, 1.407, 0.223, width, 2.629, 0.211, 0x6c584a);
-    for (let s of [-1, 1]) {
-      box(s * (h - 0.135), 1.635, 1.922, 0.282, 3.27, 3.624, clear, mat.facade);
-      wall(s * (h - 0.135), 1.922, 0.282, 3.624, 0, 3.41);
-      box(s * (h - 0.229), 1.515, 3.641, 0.478, 3.054, 0.292, trim);
-      box(s * (h - 0.229), 0.289, 3.766, 0.479, 0.494, 0.089, 0x867965, mat.granite);
-      box(s * (h - 0.229), 2.214, 3.801, 0.462, 0.236, 0.047, blue);
-      shelf(s * (h - 0.492), 1.924, 2.282, -s * half, 5);
+    for (const s of [-1, 1]) {
+      const jamb = s * (h - 0.229);
+      box(s * (h - 0.135), 1.635, depth / 2, 0.282, 3.27, depth, clear, mat.facade);
+      wall(s * (h - 0.135), depth / 2, 0.282, depth, 0, 3.41);
+      box(jamb, 1.515, glass, 0.478, 3.054, 0.292, trim);
+      box(jamb, 0.289, glass + 0.125, 0.479, 0.494, 0.089, 0x867965, mat.granite);
+      box(jamb, 2.214, glass + 0.16, 0.462, 0.236, 0.047, blue);
+      shelf(s * (h - 0.47), 1.417, 1.286, -s * half, 5);
     }
+    const bookWidth = (width - 1.51) / 3;
     for (let i = -1; i <= 1; i++) {
-      shelf(i * 2.238, 0.437, 2.224, 0, 5);
+      shelf(i * bookWidth, 0.437, bookWidth - 0.01, 0, 5);
       board(
-        i * 2.238,
+        i * bookWidth,
         2.268,
         0.48,
-        1.87,
+        bookWidth - 0.07,
         0.308,
         labelTexture(['同步教辅', '教材与工具书', '练习本  ·  文具'][i + 1], {
           w: 588,
@@ -195,24 +203,24 @@ export function shopfront(k, xc, front, width) {
           size: 67,
         }),
       );
-      box(i * 2.238, 2.613, 1.923, 1.305, 0.052, 0.22, 0xc6c5bd);
+      box(i * bookWidth, 2.613, 1.52, 1.305, 0.052, 0.22, 0xc6c5bd);
       for (const a of [-1, 1])
-        box(i * 2.238, 2.57, 1.925 + 0.061 * a, 1.258, 0.034, 0.041, 0xffffff, lamp, false);
+        box(i * bookWidth, 2.57, 1.52 + 0.061 * a, 1.258, 0.034, 0.041, 0xffffff, lamp, false);
     }
-    box(0, 3.099, 2.006, width, 1.177, 3.821, 0xe7dfc6);
-    box(0, 3.142, 3.954, width - 0.074, 1.101, 0.139, 0xebe5d6);
-    board(0, 3.151, 4.038, width - 0.171, 1.035, manual);
-    box(0, 3.749, 3.949, width + 0.089, 0.098, 0.429, 0xece0c5);
+    box(0, 3.099, depth / 2, width, 1.177, depth, 0xe7dfc6);
+    box(0, 3.142, depth + 0.037, width - 0.074, 1.101, 0.139, 0xebe5d6);
+    board(0, 3.151, depth + 0.121, width - 0.171, 1.035, manual);
+    box(0, 3.749, depth + 0.032, width + 0.089, 0.098, 0.429, 0xece0c5);
     for (let i = 0; i < 54; i++) {
       const x = ((i - 26.5) * (width - 0.489)) / 54;
       const shade = i % 2 ? 0x507c9b : 0xf4e9d7;
-      put('box', x, 2.471, 4.546, (width - 0.489) / 54 + 0.004, 0.039, 1.231, shade, mat.base, [0.283, 0, 0]);
-      box(x, 2.234, 5.129, (width - 0.489) / 54 + 0.003, 0.178, 0.026, shade, mat.base, false);
+      put('box', x, 2.471, depth + 0.629, (width - 0.489) / 54 + 0.004, 0.039, 1.231, shade, mat.base, [0.283, 0, 0]);
+      box(x, 2.234, depth + 1.212, (width - 0.489) / 54 + 0.003, 0.178, 0.026, shade, mat.base, false);
       put(
         'cyl',
         x,
         2.148,
-        5.13,
+        depth + 1.213,
         (width - 0.489) / 54,
         0.03,
         (width - 0.489) / 54,
@@ -223,16 +231,16 @@ export function shopfront(k, xc, front, width) {
       );
     }
     for (const s of [-1, 1]) {
-      stick([s * (h - 0.245), 2.213, 5.11], [s * (h - 0.245), 1.712, 3.772], 0.019, 0xe5dfd1, false);
-      box(s * (h - 0.245), 2.243, 4.499, 0.039, 0.041, 1.384, 0x585a54);
+      stick([s * (h - 0.245), 2.213, depth + 1.194], [s * (h - 0.245), 1.712, depth - 0.145], 0.019, 0xe5dfd1, false);
+      box(s * (h - 0.245), 2.243, depth + 0.582, 0.039, 0.041, 1.384, 0x585a54);
     }
     for (const [x, z, w] of [
-      [-1.582, 3.992, 1.525],
-      [2.039, 3.74, 1.849],
-      [0.754, 1.536, 1.559],
+      [aisle - 1.504, 3.795, 1.46],
+      [aisle + 1.737, 3.74, 1.579],
+      [0.952, 1.429, 1.553],
     ])
       bin(x, z, w);
-    local(-2.842, 0.017, 3.626, 0, () => {
+    local(h - 0.543, 0.117, 2.979, 0, () => {
       box(0, 0.957, 0, 0.811, 1.881, 0.711, 0xb63128);
       box(0, 0.913, 0.351, 0.667, 1.467, 0.041, 0x3f4242);
       box(0, 1.658, 0.359, 0.664, 0.095, 0.06, 0xd6cdb6);
@@ -246,13 +254,12 @@ export function shopfront(k, xc, front, width) {
       box(0.292, 0.946, 0.419, 0.041, 0.272, 0.055, clear);
       wall(0, 0, 0.823, 0.741, 0, 1.91);
     });
-    for (const x of [-0.584, 1.014]) {
-      box(x, 1.31, 3.449, 0.053, 2.451, 0.052, 0xd8d3c3);
-      box(x + 0.024, 1.201, 3.517, 0.041, 0.55, 0.052, 0x867a5c);
+    for (const x of [aisle - 0.84, aisle + 0.84]) {
+      box(x, 1.31, glass, 0.053, 2.451, 0.052, 0xd8d3c3);
+      box(x + 0.024, 1.201, glass + 0.068, 0.041, 0.55, 0.052, 0x867a5c);
+      wall(x, glass, 0.055, 0.067, 0, 2.5);
     }
-    box(0, 2.579, 3.628, width - 0.339, 0.096, 0.368, 0x575347);
-    wall(-0.584, 3.449, 0.055, 0.067, 0, 2.5);
-    wall(1.014, 3.449, 0.055, 0.067, 0, 2.5);
-    contact(0.015, 3.994, 7.389, 1.481, 0.026);
+    box(0, 2.579, glass, width - 0.339, 0.096, 0.368, 0x575347);
+    contact(0, 3.994, width - 0.32, 1.481, 0.026);
   });
 }

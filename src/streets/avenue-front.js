@@ -1,4 +1,4 @@
-import { SOUTH } from '../grounds/south-grade.mjs';
+import { SOUTH, GATE } from '../grounds/south-grade.mjs';
 import { shopfront } from './bookshop.js';
 // Street elevations use the 2017 school film (00:51 and 01:32), the historical
 // portico photo and 2020 footage (00:14) as proportional references.
@@ -36,7 +36,8 @@ export function frontage(k, windowBay, cornice, wings) {
   }
   const leftX = -29.08,
     leftW = 41.9,
-    zA = 93.04,
+    bay = GATE.west,
+    zA = bay.back + 0.01,
     frontZ = 90.15;
   const low = 15.02,
     high = 19.66;
@@ -150,52 +151,11 @@ export function frontage(k, windowBay, cornice, wings) {
           return;
         }
         const span = leftW / 7;
-        box(0, 14.05, 0.146, leftW, 1.427, 0.41, 0xf1e4c6, mat.facade);
-        for (let j = 0; j < 7; j++) {
-          const x = (j - 3) * span;
-          const w = span - 1.78;
-          box(x, 8.07, 0.013, w + 0.37, 10.74, 0.49, 0x6f655a);
-          for (let n = 0; n < 4; n++) {
-            let ax = x + (n - 1.5) * w * 0.25;
-            box(ax, 8.03, 0.277, w / 4 - 0.026, 10.62, 0.085, pick(windowColors), mat.glass, false);
-          }
-          for (let n = 0; n < 5; n++)
-            box(
-              x + (n - 2) * w * 0.25,
-              8.145,
-              0.413,
-              n % 4 === 0 ? 0.089 : 0.041,
-              10.91,
-              0.128,
-              frame,
-              mat.base,
-              false,
-            );
-          for (let h of [2.6, 5.13, 6.77, 8.17, 9.56, 11.29, 13.54])
-            box(x, h, 0.402, w + 0.139, 0.069, 0.145, frame, mat.base, false);
-          box(x, 5.976, 0.34, w - 0.04, 1.57, 0.118, 0xd4c7a3);
-          if (side > 0) {
-            for (let n = 0; n < 23; n++)
-              put(
-                'box',
-                x,
-                6.907 + n * 0.19,
-                0.405,
-                w - 0.11,
-                0.105,
-                0.133,
-                pick([0x9e866c, 0x927960, 0xa08367]),
-                mat.base,
-                [-0.176, 0, 0],
-                false,
-              );
-            for (let n = 0; n < 11; n++)
-              box(x, 5.182 + n * 0.14, 0.411, w - 0.032, 0.036, 0.08, 0xeee2c6, mat.base, false);
-          }
-          for (let n of [-1, 1])
-            box(x + n * (w / 2 + 0.209), 8.04, 0.412, 0.382, 10.77, 0.33, 0xc17d66, mat.brick);
-        }
-        box(0, 2.54, 0.415, leftW + 0.23, 0.225, 0.81, corn);
+        // The last two bays turn out towards the pavement. Leave the west
+        // reading room and courtyard door in place behind the older wall.
+        box(-span, 14.05, 0.146, 5 * span, 1.427, 0.41, 0xf1e4c6, mat.facade);
+        for (let j = 0; j < 5; j++) louvres((j - 3) * span, span - 1.78);
+        box(-span, 2.54, 0.415, 5 * span, 0.225, 0.81, corn);
       });
     for (let side of [-1, 1])
       local((side * leftW) / 2, 0, 0, half * side, () => {
@@ -203,6 +163,54 @@ export function frontage(k, windowBay, cornice, wings) {
           for (let j = -1; j <= 1; j++) windowBay(j * 5.13, 2.1 + 3.4 * n, 0.04, 3.21, 2.01, 3, false);
       });
   });
+  function louvres(x, w) {
+    const y = 8.07;
+    box(x, y, 0.013, w + 0.37, 10.74, 0.49, 0x504f49);
+    for (let n = 0; n < 4; n++)
+      box(x + (n - 1.5) * w / 4, 8.03, 0.277, w / 4 - 0.026, 10.62, 0.085, pick(windowColors), mat.glass, false);
+    for (let n = 0; n < 5; n++)
+      box(x + (n - 2) * w / 4, 8.145, 0.413, n % 4 === 0 ? 0.089 : 0.046, 10.91, 0.128, frame, mat.base, false);
+    for (const h of [2.6, 5.13, 6.77, 8.17, 9.56, 11.29, 13.54])
+      box(x, h, 0.402, w + 0.139, 0.069, 0.145, frame, mat.base, false);
+    box(x, 5.976, 0.34, w - 0.04, 1.57, 0.118, 0xc2c0ad);
+    for (let n = 0; n < 23; n++)
+      put('box', x, 6.907 + n * 0.19, 0.405, w - 0.11, 0.098, 0.133,
+        pick([0x928b7a, 0x857f72, 0x9d9889]), mat.base, [-0.176, 0, 0], false);
+    for (let n = 0; n < 11; n++)
+      box(x, 5.182 + n * 0.14, 0.411, w - 0.032, 0.036, 0.08, 0xeee2c6, mat.base, false);
+    for (const n of [-1, 1])
+      box(x + n * (w / 2 + 0.209), 8.04, 0.412, 0.382, 10.77, 0.33, 0xc17d66, mat.brick);
+  }
+
+  const wingW = bay.right - bay.left, wingD = bay.face - bay.back;
+  const wingX = (bay.right + bay.left) / 2, wingZ = (bay.back + bay.face) / 2;
+  const floorY = 2.54, eaveY = SOUTH.westFloor + low;
+  // Carry the upper floor past the recessed shop. The east return is
+  // visible from the bookshop, even when the front is almost edge-on.
+  box(wingX, (floorY + eaveY) / 2, wingZ, wingW, eaveY - floorY, wingD, brick, mat.brick);
+  wall(wingX, wingZ, wingW, wingD, floorY, eaveY + 0.2, true);
+  const lowerD = bay.shops - bay.back;
+  box(wingX, 0.731, bay.back + lowerD / 2, wingW, 3.617, lowerD, brick, mat.brick);
+  wall(wingX, bay.back + lowerD / 2, wingW, lowerD, -1.09, floorY);
+  box(wingX, floorY, wingZ, wingW + 0.29, 0.2, wingD + 0.22, sill, mat.facade);
+  box(wingX, floorY + 0.19, wingZ, wingW + 0.08, 0.19, wingD, 0x6d706e);
+  cornice(wingX, eaveY + 0.033, wingZ, wingW + 0.08, wingD + 0.22);
+  local(wingX, SOUTH.westFloor, bay.face, 0, () => {
+    for (const side of [-1, 1]) louvres(side * wingW / 4, wingW / 2 - 1.41);
+    box(0, 14.05, 0.136, wingW, 1.25, 0.35, 0xf2e9d7, mat.facade);
+    box(0, 2.54, 0.364, wingW + 0.22, 0.18, 0.65, corn);
+  });
+  seededLayout(121226, () => {
+    for (const side of [-1, 1]) {
+      local(wingX + side * wingW / 2, SOUTH.westFloor, wingZ, half * side, () => {
+        louvres(0, wingD - 1.63);
+        box(0, 14.03, 0.127, wingD, 1.27, 0.32, 0xeee6d3, mat.facade);
+        box(0, 2.54, 0.346, wingD + 0.15, 0.18, 0.62, corn);
+        for (const s of [-1, 1]) box(s * (wingD / 2 - 0.19), 8.01, 0.13, 0.38, 12.11, 0.257, 0xb36d56, mat.brick);
+      });
+    }
+  });
+
   // A common upper storey extends over the entrance and along the east wing.
   const right = 62.92,
     opening = 8.13;
@@ -368,9 +376,11 @@ export function frontage(k, windowBay, cornice, wings) {
     ['文具用品', '#a02926', '#ffedbe', 'store'],
     ['文具书刊', '#802522', '#ffedbe', 'store'],
   ];
-  const borders = [-50.03, -41, -25, -17.2, -8.13];
-  for (let i = 0; i < west.length; i++)
-    shop((borders[i] + borders[i + 1]) / 2, zA, borders[i + 1] - borders[i], ...west[i]);
+  const borders = [SOUTH.west, -41, -25, bay.left, bay.right];
+  for (let i = 0; i < west.length; i++) {
+    const depth = i === west.length - 1 ? bay.shops : zA;
+    shop((borders[i] + borders[i + 1]) / 2, depth, borders[i + 1] - borders[i], ...west[i]);
+  }
   const east = [
     ['强林书店', '#f1ecda', '#375e83', 'book'],
     ['眼 镜', '#155d74', '#fcf6e4', ''],
@@ -380,6 +390,6 @@ export function frontage(k, windowBay, cornice, wings) {
     ['文具店', '#44664e', '#fff8ef', 'store'],
     ['办公用品', '#775442', '#fbefd9', ''],
   ];
-  shopfront(k, opening + span * 0.5, frontZ, span);
+  shopfront(k, GATE.shop);
   for (let i = 1; i < 7; i++) shop(opening + span * (i + 0.5), frontZ, span, ...east[i]);
 }

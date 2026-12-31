@@ -1,6 +1,6 @@
-import { publicOrigin, scopedPath, schoolBase, inviteURL } from '../shared/school-address.cjs';
+import { publicOrigin, scopedPath, schoolBase, inviteURL, thumbnailName } from '../shared/school-address.cjs';
 import { inWeChat, showGuide, showPoster, updateGuide, menuReport, menuAvailable } from './share-sheet.js';
-import { syncTitle, syncDescription } from '../shared/centennial.cjs';
+import { timelineTitle, onMilestone, syncTitle, syncDescription } from '../shared/centennial.cjs';
 import invites from '../shared/invites.json';
 const $ = (id) => document.getElementById(id);
 
@@ -85,7 +85,7 @@ export function initShare(language, query) {
   function setImages(c) {
     const file = getAsset(c, 'poster'),
       src = asset(file);
-    thumb.src = asset(getAsset(c, 'thumb'));
+    thumb.src = production ? campus + '/' + thumbnailName(c.base) : asset(getAsset(c, 'thumb'));
     thumb.alt = c.alt;
     poster.alt = '重回云大附中 · ' + c.label + '。' + c.headline.join('');
     enlarge.disabled = false;
@@ -139,7 +139,7 @@ export function initShare(language, query) {
     for (const b of choices) b.setAttribute('aria-pressed', String(b.dataset.inviteChoice === c.id));
     dialog.style.setProperty('--postInk', c.color);
     menu?.select(c.id);
-    const title = c.title;
+    const title = timelineTitle();
     $('inviteTitle').textContent = title;
     $('inviteText').textContent = c.desc;
     const demo = $('tryInvitation');
@@ -147,7 +147,7 @@ export function initShare(language, query) {
     if (!menu) {
       syncTitle(title);
       syncDescription(c.desc);
-      const image = campus + '/' + getAsset(c, 'thumb');
+      const image = campus + '/' + thumbnailName(c.base);
       document.querySelector('meta[itemprop="image"]')?.setAttribute('content', image);
       document.querySelector('link[rel="image_src"]')?.setAttribute('href', image);
     }
@@ -195,7 +195,7 @@ export function initShare(language, query) {
         owner: native,
         cover: c.id,
         tr,
-        title: c.title,
+        title: timelineTitle(),
         thumb: thumb.src,
         state: registration,
         subtitle: tr('云大附中 · 一二一校区', 'YUSS · 121 Campus'),
@@ -203,7 +203,7 @@ export function initShare(language, query) {
       });
       return;
     }
-    const payload = { title: c.title, text: c.desc, url: hostedUrl(c) };
+    const payload = { title: timelineTitle(), text: c.desc, url: hostedUrl(c) };
     if (native.hasAttribute('aria-busy')) return;
     try {
       if (!navigator.share || (navigator.canShare && !navigator.canShare(payload))) return offerLink();
@@ -229,7 +229,11 @@ export function initShare(language, query) {
     }
   };
   instructions();
-  $('inviteTitle').textContent = current.title;
+  const refreshTitle = () => { $('inviteTitle').textContent = timelineTitle(); };
+  refreshTitle();
+  onMilestone(refreshTitle);
+  window.addEventListener('pageshow', refreshTitle);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshTitle(); });
   // A test opens only the local panel. No OS share, clipboard or message.
   if (diagnostic && !['book', 'feedback', 'bells'].some(k => query.has(k))) $('shareCampus').click();
 }

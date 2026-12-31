@@ -23,6 +23,7 @@ async function paths() {
    import {westPose,westSeconds,wallView,laneView} from '../../src/walks/west-walk.js';
    import {routesAtSchool,atTime} from '../../src/people/recess.js';
    import {wenhua} from '../../src/streets/wenhua-path.mjs';
+   import {SOUTH,GATE,gateHeight} from '../../src/grounds/south-grade.mjs';
    import {footing} from '../../src/audio/foot-surface.js';
    import {treadFoot} from '../../src/engine/stair-gait.js';
    import {sweepVehicles} from '../../src/streets/traffic.js';
@@ -250,6 +251,37 @@ async function paths() {
     out.push({name:'garden-replaces-hall',actual:[st.kit.rooms.length,st.kit.blocks.length],ok: !st.kit.blocks.some(b=>b.key==='d')&&st.kit.rooms.length===191&&st.kit.directory.index.size===72});
     m.place([-49,-38.36,-Math.PI/2,0,0]);walk('KeyW',14);
     record('little-gate',-63,-38.36,-1.26);
+    // Walk up and back, with a lateral traverse between the two front pairs.
+    const {upper,lower,frontZ,platformY,railX,columns,west} = GATE;
+    m.place([0,102,0,0,0]);
+    faceAndWalk(0,frontZ);record('gate-half-landing',0,frontZ,platformY);
+    for (const x of [-3.72,3.72,0]) {
+      faceAndWalk(x,frontZ);record('gate-flat-'+x,x,frontZ,platformY);
+    }
+    faceAndWalk(0,upper.start-.62);record('gate-top',0,upper.start-.62,SOUTH.hall);
+    faceAndWalk(0,frontZ);record('gate-back-to-landing',0,frontZ,platformY);
+    faceAndWalk(0,102);record('gate-down-to-street',0,102,-1.05);
+    const piers=st.kit.walls.filter(w=>Math.abs(w.x)<8 && Math.abs(w.x)>4.2 &&
+      w.z>89.8 && w.z<96.5 && w.top>8.8 && w.w>1 && w.w<1.6 && w.d>1 && w.d<1.6);
+    const pair=columns.filter(c=>c.z===frontZ && c.y===platformY);
+    const rear=columns.find(c=>c.z<upper.start && c.y===SOUTH.hall);
+    out.push({name:'two-long-one-short-per-side',actual:[piers.length,pair.length,platformY],
+      ok:piers.length===6 && pair.length===2 && !!rear && rear.x>pair[0].x && rear.x<pair[1].x &&
+        lower.start-upper.end>1.5 && platformY>lower.bottom && platformY<upper.top-.55 &&
+        [-1,1].every(side=>columns.every(c=>piers.some(w=>Math.abs(w.x-c.x*side)<.001 &&
+          Math.abs(w.z-c.z)<.001) && !m.limits(c.x*side,c.z,c.y+1.69)))});
+    const sections=[upper,lower];
+    const onStep=(z)=>footing({x:0,y:1.69+level(0,z),z},st.kit);
+    out.push({name:'gate-steps-rail-and-shoes',actual:sections.map(r=>r.count),
+      ok:sections.every(f=>Array.from({length:f.count},(_,i)=>{
+        const z=f.start+f.run*(i+.5), y=f.top-f.rise*(i+1);
+        return Math.abs(gateHeight(z,true)-y)<.001 && Math.abs(level(0,z)-y)<f.rise &&
+          !m.limits(railX,z,y+1.69) && !m.limits(-railX,z,y+1.69) && onStep(z)==='granite';
+      }).every(Boolean)) && onStep(frontZ)==='granite' && onStep(upper.start-.15)==='tile' &&
+        [-.79,0,.79].every(d=>level(0,frontZ+d)===platformY)});
+    out.push({name:'gate-west-bay-and-bookshop-setback',actual:[west.face,GATE.shop.front],
+      ok:west.face>lower.start && GATE.shop.front<upper.end &&
+      !m.limits(west.right-.5,west.face-1,7.5) && m.limits(8.83,upper.end,.74)!=null});
     m.place([0,104,0,0,0]);walk('KeyW',18);record('street-to-portico',0,86,1.78);walk('KeyW',20);record('portico-to-campus',0,66,0);
     m.place(spots[0].pose);m.kd({code:"KeyW",preventDefault(){}});for(let i=0;i<1038;i++)m.tick(1/60);m.reset();
     out.push({name:'opening-straight-walk',actual:[m.p.x,m.p.z,m.p.y].map(v=>v.toFixed(2)),ok:m.p.z<70&&m.p.y<2.31});
@@ -382,7 +414,9 @@ async function paths() {
     m.place([12.242,99.8,0,0,0]);
     walk('KeyW',7.113);record('enter-bookshop',12.242,92.687,-.938);
     walk('KeyA',1.57);record('browse-shelves',10.672,92.687,-.938);
-    walk('KeyD',1.57);walk('KeyS',7.113);record('leave-bookshop',12.242,99.8,-1.05);
+    walk('KeyD',1.57);
+    walk('KeyW',1.18);record('inside-recessed-bookshop',12.242,91.507,-.938);
+    walk('KeyS',8.293);record('leave-bookshop',12.242,99.8,-1.05);
     // Sample the paths of the background schoolmates using the same
     // walls, play equipment and bridge supports as the walkable scene.
     const actors=routesAtSchool(st.kit),errors=[];

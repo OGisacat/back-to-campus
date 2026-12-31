@@ -1,6 +1,7 @@
 // Diffuse surfaces: public-domain, measured photographs. Convert each map back to
 // a neutral luminance texture so the scene palette can be set in daylight.
 import * as T from 'three';
+import { GATE } from '../grounds/south-grade.mjs';
 export const textures = {};
 export const entranceLights = {value:0};
 // The online build fetches a content-addressed pack concurrently with the
@@ -105,15 +106,15 @@ export function masonry(name, scale, weight = 0.75) {
       s.fragmentShader = 'uniform float entranceLights;\n' + s.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
-        if (entranceLights > 0. && abs(wallP.x)<9.12 && wallP.z>74.9 && wallP.z<95.18) {
+        if (entranceLights > 0. && abs(wallP.x)<9.12 && wallP.z>74.9 && wallP.z<${(95.42 + GATE.signExtension).toFixed(2)}) {
           float x=abs(wallP.x);
           float between=abs(mod(wallP.z-77.29+2.3175,4.635)-2.3175);
           float edge=1.-smoothstep(7.2,9.1,x);
           float wash=0.;
-          if(wallP.y>9.9 && wallP.y<15.85 && wallP.z>94.6){
+          if(wallP.y>9.9 && wallP.y<15.85 && wallP.z>${(94.57 + GATE.signExtension).toFixed(2)}){
             float ledge=abs(wallP.y-11.6);
             wash=(.48+.08*cos(1.54*wallP.x))*exp(-.082*ledge*ledge);
-          }else if(wallP.y>1.7 && wallP.y<=9.9){
+          }else if(wallP.y>0.7 && wallP.y<=9.9){
             vec3 delta=vec3(x-3.89,wallP.y-8.7,between);
             wash=.68/(1.+dot(delta,delta)*.104);
             vec2 pool=vec2(x-3.89,between);

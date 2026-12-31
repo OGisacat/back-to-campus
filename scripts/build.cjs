@@ -8,7 +8,10 @@ fs.mkdirSync('offline', { recursive: true });
 // Serve only this file, byte-for-byte. Credentials stay in the Node runtime.
 const wechatProof = 'MP_verify_W2Lxuv7FCRXYXTdw.txt';
 fs.copyFileSync(path.join('assets/public', wechatProof), path.join('dist', wechatProof));
-// Static previews are evergreen. The early title script selects the current date.
+// A non-script reader gets the title for this build. The head script
+// refreshes it before the 3D bundle and on each Kunming date boundary.
+const { timelineTitle } = require('../src/shared/centennial.cjs');
+const shareTitle = timelineTitle();
 const invites = require('../src/shared/invites.json');
 const cardMedia = {};
 for (const { base } of invites) {
@@ -50,8 +53,13 @@ esbuild.buildSync({
   legalComments: 'none',
 });
 const { createHash } = require('node:crypto');
-const { schoolBase, schoolPath } = require('../src/shared/school-address.cjs');
+const { schoolBase, schoolPath, thumbnailName } = require('../src/shared/school-address.cjs');
 const schoolDir = path.join('dist', schoolPath.slice(1));
+fs.mkdirSync(schoolDir, { recursive: true });
+for (const folder of ['dist', schoolDir]) {
+  fs.copyFileSync('assets/cards/campus-thumb.jpg', path.join(folder, thumbnailName('campus')));
+  fs.copyFileSync('assets/cards/apple-touch-icon.png', path.join(folder, 'apple-touch-icon.png'));
+}
 const assetDir = path.join(schoolDir, 'assets');
 fs.mkdirSync(assetDir, { recursive: true });
 const files = new Set();
@@ -169,6 +177,8 @@ const online = entryMarkup(true);
 function invitation(card, scoped = false, shell = online) {
   const metadata = {
     ...card,
+    title: shareTitle,
+    thumb: thumbnailName(card.base),
     public: schoolBase(),
     path: card.path === '/' ? '' : card.path,
   };
@@ -176,7 +186,7 @@ function invitation(card, scoped = false, shell = online) {
     v.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
   const headEnd = shell.indexOf('</head>');
   const thumb = card.base + '-thumb.jpg';
-  const localThumb = (scoped ? schoolPath : '') + '/' + thumb;
+  const localThumb = (scoped ? schoolPath : '') + '/' + metadata.thumb;
   // Use the same absolute square JPEG as the social card. The matching
   // local candidate keeps development previews independent of the site.
   const offline = shell !== online;
@@ -184,11 +194,14 @@ function invitation(card, scoped = false, shell = online) {
     shell
       .slice(0, headEnd)
       .replace('data-invite="gate"', 'data-invite="' + card.id + '"')
-      .replace(/\{\{(title|desc|public|path|base|alt)\}\}/g, (_, key) => escape(metadata[key])) +
+      .replace(/<link rel="icon" [^>]+>/, (localIcon) => offline ? localIcon :
+        '<link rel="icon" type="image/jpeg" href="' + schoolPath + '/{{thumb}}">\n' +
+        '<link rel="apple-touch-icon" sizes="180x180" href="' + schoolPath + '/apple-touch-icon.png">')
+      .replace(/\{\{(title|desc|public|path|base|thumb|alt)\}\}/g, (_, key) => escape(metadata[key])) +
     (scoped
       ? shell.slice(headEnd).replace('href="/notes.html"', 'href="' + schoolPath + '/notes.html"')
       : shell.slice(headEnd)
-    ).replace('CARD_THUMB_URL', () => offline ? cardMedia[thumb] : schoolBase() + '/' + thumb)
+    ).replace('CARD_THUMB_URL', () => offline ? cardMedia[thumb] : schoolBase() + '/' + metadata.thumb)
       .replace('CARD_LOCAL_IMAGE', () => offline ? '' : 'srcset="' + localThumb + ' 1x"')
   );
 }
@@ -242,7 +255,6 @@ const makeNotes = require('./references.cjs');
 fs.writeFileSync('dist/notes.html', makeNotes(false));
 // Help pages, images and invitation paths also work under the school directory.
 // Preserve the exact query string that WeChat signed on entry.
-fs.mkdirSync(schoolDir, { recursive: true });
 fs.cpSync('dist/tour', path.join(schoolDir, 'tour'), { recursive: true });
 for (const card of invites) {
   const dir = path.join(schoolDir, card.path);

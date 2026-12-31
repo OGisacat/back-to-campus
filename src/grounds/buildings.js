@@ -1,4 +1,4 @@
-import { SOUTH, upperTread, upperRise } from './south-grade.mjs';
+import { GATE, SOUTH, upperTread, upperRise } from './south-grade.mjs';
 import { kunming, gateMessage } from '../shared/campus-time.js';
 import { sashMaterial } from '../rooms/sash.js';
 import { portal } from './portal.js';
@@ -152,61 +152,69 @@ export function buildings(k) {
   const limestone = 0xeee4cf,
     trim = 0xf5ebd8,
     steel = 0x333436,
-    bronze = 0xa27940,
-    baseStone = 0xc1b6a5;
+    bronze = 0xa27940;
   frontage(k, windowBay, cornice, wings);
   wings.finish();
-  const at = 1.78;
-  box(0, 0.795, 84.64, 16.36, 1.968, 18.86, 0xd2c3ad, mat.facade);
-  ground(0, 84.62, 16.32, 18.88, 0xd2c7b3, 1.796, mat.paving);
-  box(0, 9.89, 84.34, 16.27, 0.681, 19.96, 0xc9bdab, mat.facade);
-  wall(0, 84.44, 16.25, 20.12, 9.12, 10.24);
-  for (let i = -2; i <= 2; i++) box(i * 3.77, 9.35, 84.43, 0.286, 0.471, 19.91, 0xe5decd);
-  for (let j = 0; j < 5; j++) {
-    const z = 74.98 + j * 4.63;
-    box(0, 9.43, z, 16.33, 0.49, 0.295, 0xe3dbc9);
-    if (j < 4)
-      for (let s of [-1, 1]) {
-        pole(s * 3.89, 9.21, z + 2.36, 0.041, 0.82, 0x454239);
-        pole(s * 3.89, 8.81, z + 2.36, 0.28, 0.133, 0x463c30, 16);
-        pole(s * 3.89, 8.68, z + 2.36, 0.19, 0.156, 0xf8edce, 16);
+  const at = SOUTH.hall;
+  const { upper, lower, platformY, frontZ, platformDepth, hallDepth, hallZ } = GATE;
+  box(0, (at - 1.17) / 2, hallZ, 16.36, at + 1.17, hallDepth, 0xd2c3ad, mat.facade);
+  ground(0, hallZ, 16.32, hallDepth, 0xd2c7b3, at + 0.016, mat.paving);
+  const lip = 94.766 + GATE.signExtension;
+  const soffit = (74.36 + lip) / 2, length = lip - 74.36;
+  box(0, 9.89, soffit, 16.27, 0.681, length, 0xd9d0c0, mat.facade);
+  wall(0, soffit, 16.25, length, 9.12, 10.24);
+  for (let i = -2; i <= 2; i++) box(i * 3.77, 9.39, soffit, 0.273, 0.42, length - 0.36, 0xe5decd);
+  const beams = [74.98, 79.61, 84.24, 88.87, GATE.columns[2].z, frontZ];
+  for (const [j, z] of beams.entries()) {
+    const outer = j >= 4;
+    box(0, 9.36, z, 16.25, 0.49, outer ? 0.49 : 0.295, 0xe5dece, mat.facade);
+    if (j < 4) {
+      const line = (z + beams[j + 1]) / 2;
+      for (const side of [-1, 1]) {
+        pole(side * 3.89, 9.21, line, 0.041, 0.82, 0x454239);
+        pole(side * 3.89, 8.81, line, 0.28, 0.133, 0x463c30, 16);
+        pole(side * 3.89, 8.68, line, 0.19, 0.156, 0xf8edce, 16);
       }
-  }
-  function pillar(x, z) {
-    wall(x, z, 1.24, 1.24, 1.47, 10.12);
-    box(x, at + 0.17, z, 1.41, 0.355, 1.41, 0xd1c5b5, mat.granite);
-    pole(x, 5.83, z, 0.539, 7.24, 0xf0e7d8, 22, mat.facade);
-    for (let n = 1; n < 8; n++) {
-      const h = at + 0.65 + n * 0.842;
-      pole(x, h, z, 0.546, 0.021, 0xb4a99a, 18);
-      pole(x, h + 0.016, z, 0.547, 0.012, 0xfff6e6, 18);
     }
-    for (let [h, r, d, col] of [
-      [2.2, 0.675, 0.13, stone],
-      [2.32, 0.598, 0.12, white],
-      [2.42, 0.556, 0.094, light],
-      [8.84, 0.543, 0.079, light],
-      [9.06, 0.576, 0.065, stone],
-      [9.15, 0.608, 0.12, white],
-      [9.255, 0.689, 0.14, light],
-      [9.379, 0.73, 0.14, white],
-      [9.493, 0.783, 0.142, light],
-    ])
-      pole(x, h, z, r, d, col, 18);
-    box(x, 9.67, z, 1.63, 0.241, 1.63, trim);
-    contact(x, z, 3.26, 3.22, 1.824);
   }
-  for (let side of [-1, 1]) {
-    for (let [x, z] of [
-      [5.198, 93.06],
-      [7.124, 93.06],
-      [5.198, 90.78],
-      [7.124, 90.78],
-      [7.26, 80.8],
-      [7.26, 78.81],
-      [6.81, 76.02],
-    ])
-      pillar(x * side, z);
+  function pillar(x, z, foot = at, outside = false) {
+    // The capitals meet one beam. Grow only the shaft above each plinth.
+    const head = outside ? 9.12 : 9.55;
+    const base = foot + 0.405;
+    const width = outside ? 1.39 : 1.41;
+    wall(x, z, width, width, foot - 0.31, 10.12);
+    box(x, foot + 0.134, z, width, 0.27, width, 0xd1c5b5, mat.granite);
+    box(x, foot + 0.26, z, width + 0.035, 0.063, width + 0.035, stone, mat.granite);
+    pole(x, (head + base) / 2, z, 0.535, head - base, 0xeee7da, 24, mat.facade);
+    const neck = head - 0.56;
+    const courses = Math.round((neck - base) / 0.95);
+    for (let n = 1; n < courses; n++) {
+      const h = base + n * (neck - base) / courses;
+      pole(x, h, z, 0.54, 0.019, 0x857f76, 24);
+      pole(x, h + 0.015, z, 0.54, 0.01, 0xfff8e9, 24);
+    }
+    for (const [h, r, d, col] of [
+      [foot + 0.325, 0.643, 0.087, stone],
+      [foot + 0.382, 0.67, 0.06, white],
+      [foot + 0.445, 0.63, 0.074, light],
+      [foot + 0.513, 0.572, 0.076, white],
+      [neck - 0.041, 0.545, 0.045, 0x968e7d],
+      [neck + 0.016, 0.57, 0.08, stone],
+      [neck + 0.107, 0.593, 0.12, white],
+      [neck + 0.217, 0.665, 0.112, light],
+      [neck + 0.311, 0.723, 0.092, stone],
+      [neck + 0.4, 0.753, 0.112, white],
+      [neck + 0.508, 0.759, 0.112, light],
+    ]) pole(x, h, z, r, d, col, 24);
+    if (!outside) box(x, 9.67, z, 1.63, 0.241, 1.63, trim);
+    contact(x, z, 2.63, outside ? 1.9 : 2.95, foot + 0.024);
+  }
+  for (const side of [-1, 1]) {
+    for (const column of GATE.columns) {
+      pillar(side * column.x, column.z, column.y, true);
+    }
+    // Separate colonnade on the field side of the iron gates.
+    for (const [x, z] of [[7.26, 80.8], [7.26, 78.81], [6.81, 76.02]]) pillar(side * x, z);
   }
   portal(k);
   // Wrought iron scrolls and the two open leaves of the gate.
@@ -316,58 +324,73 @@ export function buildings(k) {
         { emissive: 0xbc2311 },
       );
   });
-  // The street is below the hall, and the courtyard has a second lower landing.
-  function steps(n, start, run, rise, width, inside) {
+  // Each run begins at its own elevation. The street approach and the
+  // independent playground steps share the same granite nosing detail.
+  function steps({ count, start, run, rise, top, bottom }, inside = false) {
     const sign = inside ? -1 : 1;
-    let end = at - n * rise;
-    for (let i = 0; i < n; i++) {
-      const x = 0,
-        z = start + sign * (i + 0.5) * run,
-        y = at - (i + 1) * rise;
-      box(x, (y + end - 0.19) * 0.5, z, width, y - end + 0.19, run + 0.002, 0xb3a796, mat.granite);
-      box(x, y - 0.024, z, width + 0.012, 0.052, run + 0.035, 0xd1c9ba, mat.granite);
+    const width = inside ? 16.38 : GATE.width;
+    const fill = inside ? bottom - 0.19 : -1.17;
+    for (let i = 0; i < count; i++) {
+      const z = start + sign * (i + 0.5) * run;
+      const y = top - (i + 1) * rise;
+      box(0, (y + fill) / 2, z, width - (inside ? 0 : 1.58), y - fill, run + 0.002, 0xafa696, mat.granite);
+      box(0, y - 0.071, z, width, 0.145, run + 0.002, 0xb4afa2, mat.granite);
+      box(0, y - 0.024, z, width + 0.012, 0.052, run + 0.035, 0xd1c9ba, mat.granite);
       for (let t = 0; t < 2; t++)
-        box(
-          x,
-          y + 0.006,
-          z + sign * (run * 0.5 - 0.058 - t * 0.029),
-          width - 0.04,
-          0.009,
-          0.012,
-          0x999284,
-          mat.base,
-          false,
-        );
+        box(0, y + 0.006, z + sign * (run / 2 - 0.058 - t * 0.029),
+          width - 0.04, 0.009, 0.012, 0x999284, mat.base, false);
       for (let j = -5; j <= 5; j++)
         box(j * 1.394 + (i % 2) * 0.28, y + 0.005, z, 0.011, 0.013, run - 0.024, 0x847969, mat.base, false);
     }
-    if (inside) return;
-    for (let side of [-1, 1]) {
-      const x = side * (width / 2 - 0.178);
-      const top = [x, at + 0.902, start],
-        bottom = [x, end + 0.926, start + run * n];
-      for (let v of [0, 0.16, 0.657, 0.788])
-        stick([x, top[1] - v, start], [x, bottom[1] - v, bottom[2]], v ? 0.022 : 0.047, steel, false);
-      for (let i = 0; i <= n * 2; i++) {
-        const y = at - i * rise * 0.5,
-          z = start + i * 0.5 * run;
-        box(x, y + 0.401, z, i % 6 === 0 ? 0.074 : 0.021, 1.035, i % 6 === 0 ? 0.076 : 0.025, steel);
-        if (i % 2 === 0) put('ring', x, y + 0.48, z, 0.121, 0.179, 0.12, steel, mat.base, half, false);
+  }
+  steps(upper);
+  steps(lower);
+  steps({ count: SOUTH.upperCount, start: SOUTH.gateTop, run: upperTread, rise: upperRise,
+    top: at, bottom: SOUTH.landing }, true);
+  box(0, (platformY - 1.17) / 2, frontZ, GATE.width - 1.58, platformY + 1.17, platformDepth, 0xc4b9a9, mat.facade);
+  ground(0, frontZ, GATE.width, platformDepth, 0xd3ccbf, platformY + 0.003, mat.granite);
+  for (let j = -5; j <= 5; j++)
+    box(j * 1.394, platformY + 0.005, frontZ, 0.012, 0.008, platformDepth, 0x968d80, mat.base, false);
+  for (const side of [-1, 1]) {
+    const x = side * GATE.railX;
+    // A pale stringer under the open edge. Stop its slope across the
+    // level section, including the ironwork in front of the double shafts.
+    for (const [a, b, top, bottom, bays] of [
+      [upper.start, upper.end, upper.top, upper.bottom, 7],
+      [upper.end, lower.start, platformY, platformY, 6],
+      [lower.start, lower.end, lower.top, lower.bottom, 14],
+    ]) {
+      const mid = (a + b) / 2;
+      const length = Math.hypot(b - a, top - bottom);
+      const angle = Math.atan2(top - bottom, b - a);
+      put('box', side * 7.79, (top + bottom) / 2 - 0.224, mid, 0.81, 0.32, length + 0.07,
+        limestone, mat.facade, [angle, 0, 0]);
+      for (const h of [0.96, 0.81, 0.177, 0.091]) {
+        stick([x, top + h, a], [x, bottom + h, b], h === 0.96 ? 0.046 : 0.019, steel, false);
+      }
+      for (let i = 0; i < 2 * bays; i++) {
+        const t = i / (2 * bays), y = top + (bottom - top) * t, z = a + (b - a) * t;
+        const post = i === 0 || i % 8 === 0;
+        const r = post ? 0.077 : 0.022;
+        box(x, y + 0.408, z, r, 1.101, r, steel);
+        if (post) put('ball2', x, y + 1.022, z, 0.064, 0.087, 0.064, bronze, mat.base);
+        if (i % 2 === 0) {
+          for (const offset of [0.322, 0.664])
+            put('ring', x, y + offset, z, 0.122, 0.142, 0.129, steel, mat.base, half, false);
+        }
       }
     }
-  }
-  steps(17, 94.07, 0.351, 2.82 / 17, 16.39, false);
-  steps(SOUTH.upperCount, SOUTH.gateTop, upperTread, upperRise, 16.38, true);
-  // Side planters, trim, and ironwork.
-  for (let side of [-1, 1]) {
-    box(side * 8.24, 0.229, 92.28, 0.31, 3.15, 5.96, limestone);
-    box(side * 8.24, 1.851, 92.29, 0.43, 0.168, 5.95, 0xc8b9a2, mat.granite);
-    // Include the iron handrail above the stone parapet. Otherwise its top
-    // is a walkable shortcut off the side of the entrance stairs.
-    wall(side * 8.24, 92.29, 0.43, 5.96, -1.1, 2.76);
-    for (let n = 0; n < 36; n++) box(side * 8.23, 2.28, 90 + n * 0.149, 0.028, 0.91, 0.03, iron, mat.base, false);
-    box(side * 8.23, 2.72, 92.6, 0.066, 0.079, 5.34, iron);
-    for (let i = 0; i < 5; i++) box(side * 8.31, 2.29, 90 + i * 1.293, 0.095, 0.912, 0.103, iron);
+    box(x, lower.bottom + 0.483, lower.end, 0.077, 0.983, 0.077, steel);
+    const cap = GATE.columns[2];
+    // Fill the first few risers directly beneath the rear plinth.
+    box(side * cap.x, at - 0.193, cap.z, 1.412, 0.393, 1.408, 0xc2b9a8, mat.granite);
+    const end = upper.start;
+    const depth = end - 88.42;
+    box(x, 0.306, end - depth / 2, 0.324, 3.09, depth, limestone, mat.facade);
+    for (const h of [0.96, 0.81, 0.177, 0.091])
+      box(x, at + h, end - depth / 2, 0.047, h === 0.96 ? 0.072 : 0.038, depth, steel);
+    for (let j = 0; j < 18; j++) box(x, at + 0.46, 88.42 + j * depth / 18, 0.035, 0.98, 0.03, steel);
+    wall(x, end - depth / 2, 0.31, depth, -1.1, at + 0.96);
     box(side * 7.94, 0.929, 74.26, 0.45, 2, 2.06, 0xe1dac8);
     wall(side * 8, 74.4, 0.45, 2.06, 0, 2.02);
   }

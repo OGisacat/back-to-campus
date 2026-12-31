@@ -1,5 +1,5 @@
 import {hardCourt} from '../grounds/court-finish.js';
-import { SOUTH, isLowerStep } from '../grounds/south-grade.mjs';
+import { SOUTH, GATE, isLowerStep } from '../grounds/south-grade.mjs';
 import { laneDistance } from '../streets/wenhua-path.mjs';
 import { insideHall } from '../grounds/staff-hall.js';
 import { onBridge, NORTH, CHENG, GARAGE, MIN_HALL as hall, parkingPart, onMinRamp } from '../grounds/terrain.js';
@@ -12,8 +12,8 @@ const inRect = (x, z, r) => Math.abs(x - r.x) <= r.w * 0.5 && Math.abs(z - r.z) 
 export function sheltered(p, k) {
   if (p.z > 100.1) return false;
   return (
-    (p.z > 75 && p.z <= 94.1 && Math.abs(p.x) < 8.2) ||
-    (Math.abs(p.x - 12.04) < 3.92 && p.z > 90.15 && p.z < 93.95) ||
+    (p.z > 75 && p.z <= GATE.frontZ + 1.5 && Math.abs(p.x) < 8.2) ||
+    (inSpan(p.x, GATE.shop.left, GATE.shop.right) && inSpan(p.z, GATE.shop.back, GATE.shop.front + 1.2)) ||
     (p.y < 4.3 && insideHall(p.x, p.z)) ||
     k.blocks.some((b) => p.y < b.y + b.height && (inRect(p.x,p.z,b) || b.returns?.some(r=>inRect(p.x,p.z,r)) || (b.annex && inRect(p.x,p.z,b.annex))))
   );
@@ -28,9 +28,9 @@ export function footing(p, k) {
   const deck = onBridge(x, z);
   if (deck !== null && Math.abs(sole - deck) < 0.31) return 'bridge';
   if (isLowerStep(x,z)) return 'granite';
-  if (Math.abs(x) < SOUTH.right && inSpan(z, SOUTH.gateFoot, 100.04)) {
+  if (Math.abs(x) < SOUTH.right && inSpan(z, SOUTH.gateFoot, GATE.lower.end)) {
     if (Math.abs(x) <= 2.34 && k.layers.get('festival')?.visible) return 'carpet';
-    return z < SOUTH.gateTop || z > 94.07 ? 'granite' : 'tile';
+    return z < SOUTH.gateTop || z >= GATE.upper.start ? 'granite' : 'tile';
   }
   if (z >= 104.12 && z <= 129.4) return 'asphalt';
   if (z > 137) return laneDistance(x, z) < 3.18 ? 'asphalt' : 'paving';

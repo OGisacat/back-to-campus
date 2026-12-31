@@ -1,6 +1,6 @@
 import { EAST } from '../grounds/east-gate.js';
 import { faceOfBend } from '../grounds/motto-bank.js';
-import { SOUTH,edgeRun } from '../grounds/south-grade.mjs';
+import { SOUTH, GATE, edgeRun } from '../grounds/south-grade.mjs';
 import { wenhua, lanePoint, lanes } from '../streets/wenhua-path.mjs';
 import { BED, benchX, benchZ } from '../grounds/flower-terrace.js';
 import { PRACTICE, APRON } from '../grounds/courtyard.js';
@@ -302,12 +302,22 @@ function baseMap(ctx, k) {
   rect(entryX,(atrium.back+atrium.front)/2,atrium.right-atrium.left,atrium.front-atrium.back,'#7f9eaa');
   rect(hall.entry,hall.entrance,hall.opening,.447,'#fff3d9');
   rect(-60, -38.1, 3.2, 3.2, '#f1c07f', 1.6);
-  rect(12.036, 92.565, 7.746, 4.664, '#ebdfb4', 0.114);
-  for (let i = 0; i < 13; i++) rect(8.517 + i * 0.593, 94.771, 0.483, 1.136, i % 2 ? '#477489' : '#fbf0d6');
-  rect(0, 91, 18, 8.5, '#ffeabd', 0.4);
+  const shop = GATE.shop, shopWidth = shop.right - shop.left;
+  rect((shop.left + shop.right) / 2, (shop.back + shop.front) / 2, shopWidth, shop.front - shop.back, '#ebdfb4', 0.114);
+  for (let i = 0; i < 13; i++)
+    rect(shop.left + (i + 0.5) * shopWidth / 13, shop.front + 0.61, shopWidth / 13, 1.19, i % 2 ? '#477489' : '#fbf0d6');
+  rect(0, 91 + GATE.signExtension / 2, 18, 8.5 + GATE.signExtension, '#ffeabd', 0.4);
   rect(0, 82, 9.3, 33, '#e9d6ac');
-  for (let d of [-6, -8, 6, 8]) rect(d, 94, 1.4, 1.6, '#966043', 0.6);
-  rect(0, 99, 15, 1, '#fff1cd');
+  const { west: wing, upper, lower } = GATE;
+  rect((wing.left + wing.right) / 2, (wing.back + wing.face) / 2,
+    wing.right - wing.left, wing.face - wing.back, '#c8825b', 0.15);
+  rect(0, GATE.frontZ, GATE.width, GATE.platformDepth, '#fff1cd');
+  for (const run of [upper, lower]) {
+    rect(0, (run.start + run.end) / 2, GATE.width, run.end - run.start, '#d6b790');
+    for (let i = 0; i < run.count; i += 2) rect(0, run.start + (i + 0.5) * run.run, GATE.width, 0.19, '#ffedcb');
+  }
+  for (const s of [-1, 1]) for (const { x, z } of GATE.columns)
+    rect(s * x, z, 1.34, 1.34, '#966043', 0.6);
   c.beginPath();
   c.moveTo(2.6, 6.11);
   c.lineTo(-2.61, 6.11);

@@ -1,4 +1,4 @@
-import {SOUTH,apronTop,upperTread,upperRise,isLowerStep} from "../grounds/south-grade.mjs";
+import { SOUTH, GATE, gateHeight, apronTop, upperTread, upperRise, isLowerStep } from "../grounds/south-grade.mjs";
 import { stairPose, stairRoute, treadFoot } from '../engine/stair-gait.js';
 import { cutMaterial } from './tailoring.js';
 import { pairPlayers, playPose, armSolver, TABLE } from './yard-play.js';
@@ -29,9 +29,9 @@ function sole(x, z, bridge, carpet = false) {
     const n=Math.round((z-SOUTH.field)/SOUTH.tread);
     return n ? n*SOUTH.landing/SOUTH.lowerCount+.012 : .027;
   }
-  if (Math.abs(x) < 8.17 && z >= SOUTH.gateFoot && z < 100.04) {
+  if (Math.abs(x) < 8.17 && z >= SOUTH.gateFoot && z < GATE.lower.end) {
     const runner = carpet && abs(x) < 2.34 ? 0.022 : 0;
-    if (z >= 94.07) return 1.78 - (2.82 * min(17, 1 + Math.floor((z - 94.07) / 0.351))) / 17 + 0.006 + runner;
+    if (z >= GATE.upper.start) return gateHeight(z, true) + 0.006 + runner;
     if(z<=SOUTH.gateTop)return SOUTH.hall - upperRise*min(SOUTH.upperCount,1+Math.floor((SOUTH.gateTop-z)/upperTread))+.006+runner;
     return 1.805 + runner * 0.8;
   }
@@ -47,7 +47,8 @@ function sole(x, z, bridge, carpet = false) {
 function entranceReceivers(carpet) {
   const out = [];
   for (const [start, dir, depth, count] of [
-    [94.07, 1, 0.351, 17],
+    ...[GATE.upper, GATE.lower].map(f => [f.start, 1, f.run, f.count]),
+    [GATE.upper.end, 1, GATE.platformDepth, 1],
     [SOUTH.gateTop,-1,upperTread,SOUTH.upperCount],
   ]) {
     for (let i = 0; i < count; i++) {
@@ -55,7 +56,7 @@ function entranceReceivers(carpet) {
       out.push({ x: 0, z, w: 16.36, d: depth, y: sole(0, z, false, carpet) });
     }
   }
-  out.push({ x: 0, z: 84.64, w: 16.31, d: 18.86, y: sole(0, 84.64, false, carpet) });
+  out.push({ x: 0, z: GATE.hallZ, w: 16.31, d: GATE.hallDepth, y: sole(0, GATE.hallZ, false, carpet) });
   out.push({ x: 0, z: 102.04, w: 16.36, d: 4, y: -1.036 });
   out.push({x:0,z:(SOUTH.gateFoot+apronTop)/2,w:16.36,d:SOUTH.gateFoot-apronTop+.1,y:SOUTH.landing+.022});
   for(let j=0;j<=SOUTH.lowerCount;j++){
@@ -115,8 +116,8 @@ export function routesAtSchool(kit) {
   add(10.35, 95.37, -PI + 0.065, 'rest', 2, false, 0.969);
   walk(3.16, 102.72, 3.16, 64.27, 2.16, 0, 0.973, true);
   walk(2.24, 102.72, 2.24, 64.27, 2.42, 1, 1.032, false);
-  walk(-39.69, 98.402, -12.58, 98.402, 10.1, 1, 1.03, false);
-  walk(-39.69, 97.501, -12.58, 97.501, 10.574, 0, 0.942, true);
+  walk(-39.69, 100.83, -12.58, 100.83, 10.1, 1, 1.03, false);
+  walk(-39.69, 99.99, -12.58, 99.99, 10.574, 0, 0.942, true);
   walk(17.39, 99.747, 51.34, 99.747, 33.832, 2, 0.991, true);
   pair(-3.717, 68.111, 0.132, 1.169, true);
   // The old photograph shows a group to the left of the movable goal.
@@ -401,7 +402,7 @@ export function recess(scene, kit) {
       const slopeX = height(x + 0.5, z, a.bridge) - height(x - 0.5, z, a.bridge);
       const slopeZ = height(x, z + 0.5, a.bridge) - height(x, z - 0.5, a.bridge);
       const sheltered =
-        (z > 74.74 && z < 93.7 && abs(x) < 8.28) || (x > 13 && x < 29 && z > -24 && z < 51) || z < -76;
+        (z > 74.74 && z < GATE.frontZ && abs(x) < 8.28) || (x > 13 && x < 29 && z > -24 && z < 51) || z < -76;
       castLight.start(x, z, ground, slopeX, slopeZ, sheltered || staircase, patches);
       const feet = [];
       let hip = 0.882 - 0.036 * walk * cos(cycle) ** 2 - (dribble ? 0.052 + 0.03 * (1 - bounce) : 0);

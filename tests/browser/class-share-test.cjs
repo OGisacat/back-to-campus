@@ -5,6 +5,7 @@ const fs = require('node:fs'),
   assert = require('node:assert/strict');
 const { chromium, webkit } = require('playwright');
 const { hub, schoolPath, schoolBase } = require('../../src/shared/school-address.cjs');
+const { timelineTitle } = require('../../src/shared/centennial.cjs');
 const html = fs.readFileSync('dist/yuss121/index.html');
 const link = schoolBase() + '?book=card&year=2012&group=7';
 const stats = {
@@ -51,7 +52,7 @@ async function check(browser, mode) {
         reads++;
         return r.fulfill({ json: { ok: true, stats } });
       }
-      if (u.pathname.startsWith(schoolPath + '/tour/') || u.pathname.startsWith(schoolPath + '/assets/') || u.pathname === schoolPath + '/campus-thumb.jpg')
+      if (u.pathname.startsWith(schoolPath + '/tour/') || u.pathname.startsWith(schoolPath + '/assets/') || u.pathname === schoolPath + '/campus-steps.jpg' || u.pathname === schoolPath + '/apple-touch-icon.png')
         return r.fulfill({ path: 'dist' + u.pathname });
     }
     if (wx && u.origin === hub && u.pathname === '/api/wechat' && q.method() === 'POST') {
@@ -257,8 +258,8 @@ async function check(browser, mode) {
     if (wx) await p.waitForFunction((url) => menu.link === url, schoolBase());
     if (wx) {
       assert.equal(await p.evaluate(()=>newCalls),0);
-      assert.equal(await p.evaluate(()=>menu.desc),'还记得一二一大街226号吗？风吹过校门，又是少年时。');
-      assert.equal(await p.title(),'云大附中 · 百年校庆');
+      assert.equal(await p.evaluate(()=>menu.desc),'还记得一二一大街226号吗？校门开了，回来走走吧。');
+      assert.equal(await p.title(),timelineTitle());
     }
     assert.equal(reads, 1);
     assert.equal(signatures, wx ? 1 : 0);

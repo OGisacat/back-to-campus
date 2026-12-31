@@ -1,5 +1,5 @@
 import { eastGate } from './east-gate.js';
-import { pavementY } from "./south-grade.mjs";
+import { pavementY, GATE, gateHeight } from "./south-grade.mjs";
 import { kunming } from '../shared/campus-time.js';
 import { courtyard } from './courtyard.js';
 import { eastWalk, flagPlatform, westBoundary } from './schoolyard.js';
@@ -315,22 +315,38 @@ export async function grounds(k, checkpoint) {
       wall(x, 76.04, 0.78, 0.78, 1.76, 2.694);
       bush(x, 2.49, 76.04, 0.54);
     }
-    for (let z of [82.43, 85.31, 92.43]) {
-      pole(6.48 * side, 2.007, z, 0.36, 0.432, 0x754431, 16);
-      wall(6.48 * side, z, 0.67, 0.67, 1.769, 2.659);
-      bush(6.48 * side, 2.37, z, 0.622);
+    for (const z of [82.43, 85.31, 89.31]) {
+      const x = (z > 88 ? 5.05 : 6.48) * side;
+      pole(x, 2.007, z, 0.36, 0.432, 0x754431, 16);
+      wall(x, z, 0.67, 0.67, 1.769, 2.659);
+      bush(x, 2.37, z, 0.622);
     }
-    for (let j = 0; j < 4; j++) {
-      // One low planter by the shop's jamb. Leave the striped canopy and
-      // footway clear so visitors can step between the two outside book bins.
-      if (side > 0 && j !== 0) continue;
-      const a = side > 0 ? 8.928 : side * (9.83 + j * 1.36);
-      const z = side > 0 ? 95.153 : 94.52;
+    // Keep the old planters clear of the projecting bay and the approach
+    // between the bookshop's two outside bins.
+    for (let j = 0; j < (side > 0 ? 1 : 4); j++) {
+      const a = side > 0 ? 8.946 : side * (25.92 + j * 1.36);
+      const z = side > 0 ? 95.31 : 94.52;
       planter(a, z, side > 0 ? 0.966 : 1.35, side > 0 ? 0.741 : 1.77, -1.04);
       bush(a, -0.84, z, side > 0 ? 0.684 : 0.74);
       wall(a, z, side > 0 ? 0.858 : 1.22, side > 0 ? 0.694 : 1.34, -1.04, 0.12);
     }
   }
+  // Pots ascend along the rail. Each rests on one nosing, with a narrow
+  // foot even where the foliage overhangs the tread below it.
+  seededLayout(22614, () => {
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < GATE.lower.count; i += 2) {
+        const x = side * 7.41;
+        const z = GATE.lower.start + (i + 0.5) * GATE.lower.run;
+        const y = gateHeight(z, true) + 0.007;
+        put('branch', x, y + 0.174, z, 0.263, 0.35, 0.263, 0x9b563c, mat.base, [PI, 0, 0]);
+        pole(x, y + 0.332, z, 0.285, 0.083, 0xa96046, 15);
+        pole(x, y + 0.374, z, 0.249, 0.009, 0x453623, 13);
+        bush(x, y + 0.39, z, 0.367, 0x42602c);
+        wall(x, z, 0.56, 0.52, y - 0.11, y + 0.79);
+      }
+    }
+  });
   eastWalk(k, plants);
   volleyball(k, plants);
   westBoundary(k, plants);

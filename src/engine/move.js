@@ -1,6 +1,7 @@
 import { capture, release, touchGuard } from './touch-guard.js';
 import { reachedBridge, returnPose } from '../streets/street-memory.js';
 import { steering } from './view-stick.js';
+import { GATE, gateHeight } from '../grounds/south-grade.mjs';
 import { level, onBridge, withinBounds } from '../grounds/terrain.js';
 import { clamp, PI } from './kit.js';
 const $ = (id) => document.getElementById(id);
@@ -157,10 +158,10 @@ export function movement(
         ceil = Math.min(ceil, v.bottom - 0.19);
       } else return null;
     }
-    // The handrail follows the seventeen treads even if approached from
-    // outside the flight. It also supports a landing from flight mode.
-    if (z > 94.05 && z < 100.04 && Math.abs(Math.abs(x) - 8.02) < 0.31) {
-      const rail = level(0, z) + 0.92;
+    // The rail runs level between the two flights, even when approached
+    // from the shop pavement or while landing from flight.
+    if (z >= GATE.upper.start && z < GATE.lower.end && Math.abs(Math.abs(x) - GATE.railX) < 0.34) {
+      const rail = gateHeight(z) + 0.96;
       if (y - EYE + 0.26 < rail) return null;
       floor = Math.max(floor, rail + 0.016);
     }

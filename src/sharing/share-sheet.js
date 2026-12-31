@@ -81,7 +81,6 @@ function offerCaptions(dialog) {
     copy.hidden = next.hidden = body.hidden = skipped;
     text.classList.toggle('verse', !index);
     text.textContent = skipped ? '' : captions[index];
-    window.__yussMenu?.chooseCaption?.(skipped ? 0 : index);
   }
   toggle.onclick = () => render(!body.hidden);
   next.onclick = () => {
@@ -105,7 +104,6 @@ function offerCaptions(dialog) {
   return () => {
     revision++;
     toggle.onclick = next.onclick = copy.onclick = null;
-    window.__yussMenu?.chooseCaption?.(0);
   };
 }
 

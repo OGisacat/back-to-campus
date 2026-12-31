@@ -6,8 +6,8 @@ const birthday = Date.parse('2027-04-20T00:00:00+08:00');
 const after = Date.parse('2027-04-21T00:00:00+08:00');
 const nextYear = Date.parse('2028-01-01T00:00:00+08:00');
 
-// Only the Moments link follows the calendar. Keep the direct-message
-// title, the website and the copyable verse independent of the menu.
+// The page and both campus invitations share the Kunming calendar.
+// Class invitations and the optional copyable poem stay independent.
 function timelineTitle(now = Date.now()) {
   if (now >= nextYear || now < leadIn) return '那年在云大附中，你坐第几排？';
   if (now < start) return '明年，云大附中就满100岁了，走，回去看看！';
@@ -38,9 +38,8 @@ function onMilestone(update) {
 
 // Friends see a compact street address and invitation. The copyable
 // Moments caption keeps the line breaks and the original verse.
-const [campus] = require('./invites.json');
 const captions = [
-  campus.title + '\n校门依旧在，\n风过一二一，\n又是少年时。',
+  '云大附中 · 百年校庆\n校门依旧在，\n风过一二一，\n又是少年时。',
   '百年云附，风过一二一，又是少年时。',
   '铃声一响，我们又是同学。',
   '我的朋友圈里有几届云附人？一起回去给母校庆生吧！',

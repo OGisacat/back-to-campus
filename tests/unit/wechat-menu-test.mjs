@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
-import { hub, schoolPath, schoolBase, inviteURL } from '../../src/shared/school-address.cjs';
+import { timelineTitle } from '../../src/shared/centennial.cjs';
+import { hub, schoolPath, schoolBase, inviteURL, thumbnailName } from '../../src/shared/school-address.cjs';
 
 const cards = JSON.parse(readFileSync('src/shared/invites.json','utf8'));
 const tick = () => new Promise(resolve=>setImmediate(resolve));
-const title = '云大附中 · 百年校庆';
-const poem = '还记得一二一大街226号吗？风吹过校门，又是少年时。';
+const title = timelineTitle();
+const summary = '还记得一二一大街226号吗？校门开了，回来走走吧。';
 const ordinary = '那年在云大附中，你坐第几排？';
 const methods = ['onMenuShareAppMessage','onMenuShareTimeline'];
 
@@ -62,7 +63,7 @@ async function session({now=1000,site=hub,scope=schoolPath,entry=cards[0],config
   return {window,document,headers,calls,registered,configured,unexpected,select:window.__yussMenu.select,read:()=>state,callbacks,advance:ms=>{clock+=ms}};
 }
 
-test('Every cover uses just the two menu handlers, with the fixed title and friend poem', async () => {
+test('Every cover uses just the two menu handlers and restores the original invitation', async () => {
   for (const scope of ['',schoolPath]) for (const entry of cards) {
     const s = await session({scope,entry});
     const {registered, document, headers} = s;
@@ -72,19 +73,19 @@ test('Every cover uses just the two menu handlers, with the fixed title and frie
     assert.equal(registered.friend.link, inviteURL(entry));
     for (const card of cards) {
       s.select(card.id);
-      assert.equal(document.title, title);
+      assert.equal(document.title, ordinary);
       for (const name of ['meta[name=description]', 'meta[property="og:description"]',
         'meta[name="twitter:description"]', 'meta[itemprop="description"]'])
-        assert.equal(headers.get(name + ':content'), poem);
+        assert.equal(headers.get(name + ':content'), summary);
       assert.equal(headers.get('meta[property="og:url"]:content'), inviteURL(card));
       for (const o of Object.values(registered)) {
         o.trigger();
-        assert.equal(o.title, o === registered.friend ? title : ordinary);
+        assert.equal(o.title, ordinary);
         assert.equal(o.link, inviteURL(card));
-        assert.equal(o.imgUrl, schoolBase() + '/' + card.base + '-thumb.jpg');
+        assert.equal(o.imgUrl, schoolBase() + '/' + thumbnailName(card.base));
         o.success();
       }
-      assert.equal(registered.friend.desc,poem);
+      assert.equal(registered.friend.desc,summary);
       assert.equal(registered.timeline.desc,undefined);
       assert.equal(s.read().friend.menu,'shared');
     }
@@ -107,36 +108,27 @@ test('The original URL is signed. Diagnostics never leak into a recipient link o
       for(const c of Object.values(s.registered)){
         c.trigger();
         assert.equal(c.link,base===hub?hub+item.path:inviteURL(item));
-        assert.equal(c.imgUrl,base+'/'+item.base+'-thumb.jpg');
-        assert.equal(c.title,c === s.registered.friend ? title : ordinary);
+        assert.equal(c.imgUrl,base+'/'+thumbnailName(item.base));
+        assert.equal(c.title,ordinary);
         assert(!c.link.includes('wxcheck'));
       }
-      assert.equal(s.registered.friend.desc,poem);
+      assert.equal(s.registered.friend.desc,summary);
       if(base===hub) assert.equal(s.headers.get('link[rel=canonical]:href'),hub+item.path);
     }
     assert.deepEqual(s.unexpected,[]);
   }
 });
 
-test('Changing a caption updates only the friend summary, with a built-in safe default',async()=>{
-  const s=await session();
-  const menu=s.window.__yussMenu;
-  for(const index of [2.1, '2', 'Private nickname', 999, -1, null, {}, NaN])menu.chooseCaption(index);
-  assert.equal(s.registered.friend.desc,poem);
-  menu.chooseCaption(2);
-  s.registered.friend.trigger();
-  assert.equal(s.registered.friend.desc,'铃声一响，我们又是同学。');
-  assert.equal(s.headers.get('meta[property="og:description"]:content'),s.registered.friend.desc);
-  s.advance(11000); s.callbacks.visibilitychange();s.callbacks.pageshow({persisted:true});
-  assert.equal(s.registered.friend.desc,'铃声一响，我们又是同学。');
-  assert.equal(s.registered.timeline.title,ordinary);
-  assert.equal(s.registered.friend.link,schoolBase());
-  menu.chooseCaption(0);
-  assert.equal(s.registered.friend.desc,poem);
-  menu.chooseCaption(3);
-  s.select('track');
-  assert.equal(s.registered.friend.desc,poem);
-  assert.deepEqual(s.unexpected,[]);
+test('A denied menu still leaves the dated invitation and square gate image in the document',async()=>{
+  const s=await session({now:Date.parse('2027-04-20T11:00:00+08:00'),configError:'permission denied'});
+  assert.equal(s.read().phase,'failed');
+  assert.equal(s.document.title,'今天，云大附中100岁了，走，回去看看！');
+  assert.equal(s.headers.get('meta[property="og:description"]:content'),summary);
+  assert.equal(s.headers.get('meta[property="og:image"]:content'),schoolBase()+'/campus-steps.jpg');
+  assert.deepEqual(s.registered,{});
+  s.advance(86400000);s.callbacks.visibilitychange();
+  assert.equal(s.document.title,'我们的云大附中100岁了，走，回去看看！');
+  assert.equal(s.calls.length,1);
 });
 
 test('Returning from the native sheet preserves choice, callback and single binding',async()=>{
@@ -219,7 +211,7 @@ test('Class invitation is scoped to its sheet, uses the existing signature and r
   assert.equal(c.registered.friend.link,schoolBase()+'?book=card&year=2012&group=7');
   assert.equal(c.calls.length,1);
   share();
-  assert.equal(c.document.title,cards[2].title);
+  assert.equal(c.document.title,ordinary);
   for(const name of ['friend','timeline'])
     assert.equal(c.registered[name].link,inviteURL(cards[2]));
   const first=menu.inviteClass(2014,15);
@@ -249,7 +241,7 @@ test('Class sharing does not accept a custom link or leak state on permission re
   assert.deepEqual(c.unexpected, []);
 });
 
-test('Only Moments changes at Beijing midnight, leaving private invitations and friend summaries alone',async()=>{
+test('Both menus and the page change at Beijing midnight without replacing class invitations',async()=>{
   let now=Date.parse('2026-12-31T23:59:59+08:00');
   const s=await session({now});
   for (const [date, expected] of [
@@ -265,11 +257,11 @@ test('Only Moments changes at Beijing midnight, leaving private invitations and 
     const next=Date.parse(date+'+08:00');
     s.advance(next-now);now=next;
     s.callbacks.visibilitychange();
-    assert.equal(s.document.title,title);
+    assert.equal(s.document.title,expected);
     for(const selector of ['meta[property="og:title"]','meta[name="twitter:title"]','meta[itemprop="name"]'])
-      assert.equal(s.headers.get(selector+':content'),title);
-    assert.equal(s.registered.friend.title,title);
-    assert.equal(s.registered.friend.desc,poem);
+      assert.equal(s.headers.get(selector+':content'),expected);
+    assert.equal(s.registered.friend.title,expected);
+    assert.equal(s.registered.friend.desc,summary);
     assert.equal(s.registered.timeline.title,expected);
     assert.equal(s.read().timelineTitle,expected);
   }
@@ -278,8 +270,8 @@ test('Only Moments changes at Beijing midnight, leaving private invitations and 
   assert.match(s.registered.timeline.title,/2013届12班/);
   assert.match(s.registered.friend.title,/2013届12班/);
   end();
-  assert.equal(s.registered.friend.title,title);
-  assert.equal(s.registered.friend.desc,poem);
+  assert.equal(s.registered.friend.title,ordinary);
+  assert.equal(s.registered.friend.desc,summary);
   assert.equal(s.calls.length,1);
   assert.deepEqual(s.unexpected,[]);
 });
@@ -290,8 +282,8 @@ test('A class chosen before signature completion keeps the class card until dism
   assert.match(s.registered.friend.title,/2012届7班/);
   assert.equal(s.registered.timeline.link,schoolBase()+'?book=card&year=2012&group=7');
   close();
-  assert.equal(s.registered.friend.desc,poem);
-  assert.equal(s.registered.friend.title,title);
+  assert.equal(s.registered.friend.desc,summary);
+  assert.equal(s.registered.friend.title,ordinary);
   assert.deepEqual(s.unexpected,[]);
 });
 
@@ -299,11 +291,10 @@ test('Dismissing a class while waiting for WeChat must not send stale data',asyn
   const s=await session({beforeReady(menu){
     menu.select('track');
     const close=menu.inviteClass(2012,7);
-    menu.chooseCaption(1);
     close();
   }});
   assert.equal(s.registered.friend.link,schoolBase()+'/track/');
-  assert.equal(s.registered.friend.desc,poem);
+  assert.equal(s.registered.friend.desc,summary);
   assert.equal(s.registered.timeline.title,ordinary);
   assert.equal(s.headers.get('meta[property="og:url"]:content'),schoolBase()+'/track/');
 });
@@ -315,14 +306,14 @@ test('The static preview is complete even without scripts, across campus, covers
       const head=full.split('<script>')[0];
       assert.ok(head.includes('<title>'+title+'</title>'));
       assert.ok(head.includes('property="og:title" content="'+title+'"'));
-      assert.ok(head.includes('name="description" content="'+poem+'"'));
-      assert.ok(head.includes('property="og:description" content="'+poem+'"'));
+      assert.ok(head.includes('name="description" content="'+summary+'"'));
+      assert.ok(head.includes('property="og:description" content="'+summary+'"'));
       assert.doesNotMatch(full,/旧版分享测试|updateAppMessageShareData|updateTimelineShareData/);
     }
   }
 });
 
-test('An open Moments panel advances at midnight without changing the friend card', async () => {
+test('Both open menus advance at midnight, keeping the original friend summary', async () => {
   for (const [edge, expected] of [
     ['2027-01-01', '今年，云大附中就满100岁了，走，回去看看！'],
     ['2027-04-20', '今天，云大附中100岁了，走，回去看看！'],
@@ -342,16 +333,16 @@ test('An open Moments panel advances at midnight without changing the friend car
     s.advance(700);
     refresh();
     assert.equal(s.registered.timeline.title,expected);
-    assert.equal(s.registered.friend.title,title);
-    assert.equal(s.registered.friend.desc,poem);
-    assert.equal(s.document.title,title);
+    assert.equal(s.registered.friend.title,expected);
+    assert.equal(s.registered.friend.desc,summary);
+    assert.equal(s.document.title,expected);
     assert.equal(s.calls.length,1);
     assert.deepEqual(s.unexpected,[]);
   }
 });
 
-test('A versioned entry refreshes only the campus image and link, never carries private data into a class invite',async()=>{
-  for (const [v,suffix] of [['2','?v=2'],['unlistedName',''],['2%26id%3Dtest','']]) {
+test('A versioned entry uses a direct JPEG and a clean campus link, never carries private data into a class invite',async()=>{
+  for (const [v,suffix] of [['2','?v=2'],['3','?v=3'],['unlistedName',''],['2%26id%3Dtest','']]) {
     const s=await session({version:v});
     for(const c of cards) {
       s.select(c.id);
@@ -359,7 +350,7 @@ test('A versioned entry refreshes only the campus image and link, never carries 
         const card=s.registered[key];
         card.trigger();
         assert.equal(card.link,inviteURL(c)+suffix);
-        assert.equal(card.imgUrl,schoolBase()+'/'+c.base+'-thumb.jpg'+suffix);
+        assert.equal(card.imgUrl,schoolBase()+'/'+thumbnailName(c.base));
         assert.equal(s.headers.get('meta[property="og:image"]:content'),card.imgUrl);
         assert.equal(s.headers.get('meta[property="og:image:secure_url"]:content'),card.imgUrl);
       }

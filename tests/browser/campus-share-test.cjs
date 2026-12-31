@@ -4,10 +4,10 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { chromium, webkit } = require('playwright');
-const { hub, schoolPath, schoolBase, inviteURL } = require('../../src/shared/school-address.cjs');
+const { hub, schoolPath, schoolBase, inviteURL, thumbnailName } = require('../../src/shared/school-address.cjs');
 const { timelineTitle } = require('../../src/shared/centennial.cjs');
-const title = '云大附中 · 百年校庆';
-const poem = '还记得一二一大街226号吗？风吹过校门，又是少年时。';
+const title = timelineTitle();
+const summary = '还记得一二一大街226号吗？校门开了，回来走走吧。';
 const invites = require('../../src/shared/invites.json');
 const images = process.env.SHOTS;
 const html = fs.readFileSync('dist/yuss121/index.html');
@@ -178,11 +178,11 @@ async function verify(browser, mode) {
       assert.equal(await p.evaluate(() => shares.length + copies.length), 0);
       assert.equal(await p.evaluate(() => menu.link), schoolBase());
       assert.equal(await p.evaluate(() => moments.link), schoolBase());
-      assert.equal(await p.evaluate(() => moments.imgUrl), schoolBase() + '/campus-thumb.jpg');
+      assert.equal(await p.evaluate(() => moments.imgUrl), schoolBase() + '/campus-steps.jpg');
       assert.equal(await p.evaluate(() => moments.title), timelineTitle());
       assert.equal(await p.title(), title);
-      assert.equal(await p.evaluate(() => menu.desc), poem);
-      assert((await p.innerText('#shareHint')).includes(poem));
+      assert.equal(await p.evaluate(() => menu.desc), summary);
+      assert((await p.innerText('#shareHint')).includes(summary));
       await checkSize('sharePanel', 'legacy-');
       await p.evaluate(() => { moments.trigger(); menu.success(); });
       assert.match(await p.innerText('#wxCheck'), /好友 · 已收到回调.*朋友圈 · 菜单已触发/);
@@ -196,7 +196,7 @@ async function verify(browser, mode) {
       assert.equal(await p.evaluate(() => newCalls), 0);
       assert.equal(signatures, 1);
       assert.deepEqual(problems, []);
-      console.log(mode, 'two menu callbacks only, fixed title and poem, clean recipient link and no automatic share');
+      console.log(mode, 'two menu callbacks only, dated title and school address, clean recipient link and no automatic share');
       return;
     }
     await p.goto(schoolBase() + '?tour=1&private=NO_FORWARD#secret');
@@ -222,7 +222,7 @@ async function verify(browser, mode) {
         await p.waitForSelector('#wechatGuide[open]');
         assert.equal(await p.innerText('#guideName'), timelineTitle());
         assert.equal(await p.title(), title);
-        assert.equal(await p.evaluate(() => menu.desc), poem);
+        assert.equal(await p.evaluate(() => menu.desc), summary);
         assert.equal(await p.evaluate(() => newCalls), 0);
         assert.deepEqual(await p.evaluate(() => methods), ['onMenuShareAppMessage', 'onMenuShareTimeline']);
         assert.equal(await p.textContent('#momentText'), verse);
@@ -244,7 +244,7 @@ async function verify(browser, mode) {
           [menu, moments].map((v) => [v.link, v.imgUrl]),
         )) {
           assert.equal(link, inviteURL(c));
-          assert.equal(img, schoolBase() + '/' + c.base + '-thumb.jpg');
+          assert.equal(img, schoolBase() + '/' + thumbnailName(c.base));
         }
         if (!i) await checkSize('wechatGuide', 'guide');
         await p.click('#guidePoster');
@@ -253,7 +253,7 @@ async function verify(browser, mode) {
           await p.click('#copyShare');
           assert.equal(await p.evaluate(() => copies.at(-1)), inviteURL(c));
         } else {
-          assert.deepEqual(await p.evaluate(() => shares.at(-1)), {title, text: poem, url: inviteURL(c)});
+          assert.deepEqual(await p.evaluate(() => shares.at(-1)), {title, text: summary, url: inviteURL(c)});
           assert.equal(await p.isVisible('#linkFallback'), false);
         }
         await p.click('#openPoster');
@@ -283,7 +283,7 @@ async function verify(browser, mode) {
           '我的朋友圈里有几届云附人？一起回去给母校庆生吧！'];
         for (const [i, caption] of captions.entries()) {
           assert.equal(await p.textContent('#momentText'), caption);
-          assert.equal(await p.evaluate(() => menu.desc), i ? caption : poem);
+          assert.equal(await p.evaluate(() => menu.desc), summary);
           assert.equal(await p.evaluate(() => moments.title), timelineTitle());
           assert.equal(await p.textContent('#momentNote'), '');
           await p.click('#momentCopy');
@@ -328,7 +328,7 @@ async function verify(browser, mode) {
       assert.equal(await p.textContent('#momentNote'), '');
       await p.click('#guideDone');
       assert.equal(await p.evaluate(() => shares.length), 0);
-      assert.equal(await p.evaluate(() => menu.desc), poem);
+      assert.equal(await p.evaluate(() => menu.desc), summary);
       assert.equal(await p.evaluate(() => newCalls), 0);
     }
     if (mode === 'cancel') assert.equal(await p.evaluate(() => copies.length), 0);

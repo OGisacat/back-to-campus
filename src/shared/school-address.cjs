@@ -10,6 +10,12 @@ function scopedPath(pathname = '') {
 function inviteURL(card) {
   return schoolBase() + (card.path === '/' ? '' : card.path);
 }
+// Give the reshot gate its own public image path, independent of the
+// earlier link preview cache. Older invitations keep their original files.
+function thumbnailName(base) {
+  return base === 'campus' ? 'campus-steps.jpg' : base + '-thumb.jpg';
+}
+exports.thumbnailName = thumbnailName;
 exports.hub = hub;
 exports.schoolPath = schoolPath;
 exports.publicOrigin = publicOrigin;

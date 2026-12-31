@@ -8,6 +8,7 @@ import { PRACTICE } from '../grounds/courtyard.js';
 import { YARD, MIN_ACCESS as access, onMinRamp, minViewPose, WEST_MOUTH as mouth, MIN_SECOND, MIN_NORTH as north, MIN_HALL as hall, MIN_FIRST as first, GARAGE as g } from '../grounds/terrain.js';
 // Local, campus-aligned coordinates in metres. The map pins and camera positions
 // are intentionally separate so a person arrives facing the selected building.
+import { SOUTH, GATE } from '../grounds/south-grade.mjs';
 import { EAST } from '../grounds/east-gate.js';
 export const spots = [
   {
@@ -19,7 +20,7 @@ export const spots = [
     pin: [0, 92],
     pose: [-2.417, 134.56, 0.042, 0.181, 0],
     portrait: [-1.627, 135.86, 0.032, 0.214, 0],
-    note: ['正苑的白色双柱，门楣上是「雲大附中」。', 'Paired columns frame the school name above the entrance.'],
+    note: ['石阶分两段。两旁各有三根白柱，门楣上是「雲大附中」。', 'Two flights of steps lead between two groups of three columns.'],
   },
   {
     id: 'zheng',
@@ -797,7 +798,7 @@ export const spots = [
     zh: '仰望校名和圆柱',
     short: '正门石阶',
     en: 'Steps below the sign',
-    alias: '楚图南 楚圖南 雲大附中 大门 仰望 石阶 双柱 门头 校门口 正门',
+    alias: '楚图南 楚圖南 雲大附中 大门 仰望 石阶 平台 双柱 三柱 门头 校门口 正门',
     pin: [0.18, 97.923],
     pose: [-1.43, 102.113, 0.127, 0.635, 0],
     note: [
@@ -1296,9 +1297,9 @@ export function nearby(x, z, h, bank = false) {
   if (h < 4 && x >= 2.8 && x < 10.533 && z > -34.619 && z < -27.185) return findSpot('bench');
   if (z > 89.5 && z < 99.18 && x < -119.6 && x > -142.7 && h < 2.08) return findSpot('noodles');
   if (z > 100.4 && z < 104.1 && x > -170.3 && x < -121.1 && h > 1.09) return findSpot('crossing');
-  if (x > 8.13 && x < 16.01 && z > 90 && z < 99.86 && h < 4) return findSpot(z < 93.9 ? 'shelves' : 'bookshop');
-  if (Math.abs(x) < 8.2 && z > 75.19 && z < 94.05 && h < 9.33) return findSpot('irongate');
-  if (Math.abs(x) < 8.2 && z >= 94.05 && z < 100.04) return findSpot('portico');
+  if (x > GATE.shop.left && x < GATE.shop.right && z > GATE.shop.back && z < 99.86 && h < 4) return findSpot(z < 93.9 ? 'shelves' : 'bookshop');
+  if (Math.abs(x) < SOUTH.right && z > SOUTH.gateTop && z < GATE.upper.start && h < 9.33) return findSpot('irongate');
+  if (Math.abs(x) < SOUTH.right && z >= GATE.upper.start && z < GATE.lower.end) return findSpot('portico');
   if (z > 93 && z < 137.3 && x < -116) return findSpot(x > -141 ? 'weststeps' : 'westbridge');
   if (z > 92 && x > 110) return findSpot('eastbridge');
   if (h < 20 && z > 102 && Math.abs(x) > 19) return findSpot('avenue');

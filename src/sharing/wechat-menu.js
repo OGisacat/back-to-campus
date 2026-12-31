@@ -1,13 +1,16 @@
 // This bundle runs in <head>, before the 3D engine and the first frame.
 // Keep the original iOS entry URL exactly as received, excluding only #.
-import { publicOrigin, schoolBase, inviteURL, classInviteURL } from '../shared/school-address.cjs';
-import { timelineTitle, onMilestone, syncTitle, syncDescription, captions } from '../shared/centennial.cjs';
+import { publicOrigin, schoolBase, inviteURL, classInviteURL, thumbnailName } from '../shared/school-address.cjs';
+import { timelineTitle, onMilestone, syncTitle, syncDescription } from '../shared/centennial.cjs';
 import invites from '../shared/invites.json';
 
 if (publicOrigin(location.origin) && /MicroMessenger/i.test(navigator.userAgent)) startMenu();
 else {
-  const initial = invites.find(card=>card.id===document.documentElement.dataset.invite) || invites[0];
-  syncTitle(initial.title);
+  const refresh = () => syncTitle(timelineTitle());
+  refresh();
+  onMilestone(refresh);
+  window.addEventListener('pageshow', refresh);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 }
 
 function startMenu() {
@@ -17,9 +20,10 @@ function startMenu() {
   // card destination and the image directory. Sign the original iOS URL.
   const rootProbe = location.pathname === '/' && query.get('wxcheck') === 'root';
   const campus = rootProbe ? location.origin : schoolBase();
-  // A single public revision for rechecking old link previews. Never copy
-  // arbitrary entry parameters into a share or change the signed page URL.
-  const version = !query.has('wxcheck') && query.get('v') === '2' ? '?v=2' : '';
+  // Only public preview revisions may travel with an invitation. Keep
+  // the thumbnail on a direct JPG path with no visitor query or fragment.
+  const revision = query.get('v');
+  const version = !query.has('wxcheck') && ['2', '3'].includes(revision) ? '?v=' + revision : '';
   // A class card only lives while the visitor's share options are open.
   // Keep the selected campus cover and the original iOS signature unchanged.
   let cohort = null;
@@ -28,7 +32,7 @@ function startMenu() {
   const byId = (key) => invites.find((item) => item.id === key);
   const initial = byId(query.get('share')) || byId(query.get('spot')) ||
     (query.has('class') && byId('classroom')) || byId(document.documentElement.dataset.invite) || invites[0];
-  let current = initial, caption = 0;
+  let current = initial;
   let sdk, listener, configuring = false;
   let phase = 'loading', failure = '', firstRun = true, lastTry = 0;
   // One menu binding per channel for the whole document. Keep the original
@@ -37,9 +41,8 @@ function startMenu() {
     { id: 'friend', menu: 'onMenuShareAppMessage' },
     { id: 'timeline', menu: 'onMenuShareTimeline' },
   ];
-  const momentsTitle = () => cohort?.title || timelineTitle();
-  const thumbnail = () => campus + '/' + selected().base + '-thumb.jpg' + (cohort ? '' : version);
-  const description = () => caption ? captions[caption] : selected().desc;
+  const invitationTitle = () => cohort?.title || timelineTitle();
+  const thumbnail = () => campus + '/' + thumbnailName(selected().base);
   const tag = (e) => {
     const text = String(e?.errMsg || e?.err_msg || e?.message || '').toLowerCase().replace(/_/g,' ');
     if (/invalid url domain|domain not|url.*illegal/.test(text)) return 'domain';
@@ -52,22 +55,22 @@ function startMenu() {
   };
   const notify = () => {
     if (!listener && !cohort?.report) return;
-    const data = { phase, failure, timelineTitle: momentsTitle(), diagnostic: query.get('wxcheck') === 'legacy' };
+    const data = { phase, failure, timelineTitle: invitationTitle(), diagnostic: query.get('wxcheck') === 'legacy' };
     for (const c of channels) data[c.id] = { menu: c.menuState || 'unbound' };
     listener?.(data);
     cohort?.report?.(data);
   };
   const card = (c) => ({
-    title: c.id === 'timeline' ? momentsTitle() : selected().title,
+    title: invitationTitle(),
     link: destination(),
     imgUrl: thumbnail(),
-    ...(c.id === 'friend' ? {desc: description()} : {}),
+    ...(c.id === 'friend' ? {desc: selected().desc} : {}),
   });
   function syncMetadata() {
     const current = selected();
-    syncTitle(current.title);
+    syncTitle(invitationTitle());
     const thumb = thumbnail();
-    syncDescription(description());
+    syncDescription(current.desc);
     document.querySelector('meta[itemprop=image]')?.setAttribute('content', thumb);
     document.querySelector('link[rel=image_src]')?.setAttribute('href', thumb);
     document.querySelector('link[rel=canonical]')?.setAttribute('href', destination());
@@ -83,7 +86,7 @@ function startMenu() {
       // Mutate the object already held by WeChat. Re-registering here can
       // stack listeners when the user returns from the native share sheet.
       const next = card(c);
-      if (next.link !== c.options.link || next.title !== c.options.title || next.desc !== c.options.desc) {
+      if (next.link !== c.options.link || next.title !== c.options.title || next.desc !== c.options.desc || next.imgUrl !== c.options.imgUrl) {
         Object.assign(c.options, next);
         if (c.menuState !== 'permission') c.menuState = 'bound';
       }
@@ -201,12 +204,10 @@ function startMenu() {
         report: typeof report === 'function' ? report : null,
       };
       cohort = active;
-      caption = 0;
       publish();
       return () => {
         if (cohort !== active) return;
         cohort = null;
-        caption = 0;
         publish();
       };
     },
@@ -215,17 +216,9 @@ function startMenu() {
       if (!next) return;
       cohort = null;
       current = next;
-      caption = 0;
       restore();
     },
-    // Only built-in copy can reach a card. Never read arbitrary text from
-    // the form, clipboard, query string or profile.
-    chooseCaption(index) {
-      if (!Number.isInteger(index) || index < 0 || index >= captions.length || index === caption) return;
-      caption = index;
-      publish();
-    },
-    title: () => selected().title,
+    title: invitationTitle,
   };
   syncMetadata();
   begin();

@@ -37,8 +37,11 @@ const app = createServer((req, res) => {
     const webp = fs.readFileSync(path.join(root, './dist', pathname));
     res.writeHead(200, { 'Content-Type': 'image/webp' });
     res.end(webp);
-  } else if (/^\/campus-(thumb|cover|poster)\.jpg$/.test(pathname)) {
+  } else if (/^\/campus-(thumb|steps|cover|poster)\.jpg$/.test(pathname)) {
     res.writeHead(200, { 'Content-Type': 'image/jpeg' });
+    res.end(fs.readFileSync(path.join(root, 'dist', pathname)));
+  } else if (['/yuss121/campus-steps.jpg', '/yuss121/apple-touch-icon.png'].includes(pathname)) {
+    res.writeHead(200, { 'Content-Type': pathname.endsWith('.png') ? 'image/png' : 'image/jpeg' });
     res.end(fs.readFileSync(path.join(root, 'dist', pathname)));
   } else if (pathname === '/notes.html') {
     res.writeHead(200, { 'Content-Type': 'text/html;charset=utf-8' });

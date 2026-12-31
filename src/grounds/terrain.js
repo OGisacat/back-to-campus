@@ -1,4 +1,4 @@
-import { SOUTH, southLevel, edgeRun } from './south-grade.mjs';
+import { SOUTH, GATE, gateHeight, southLevel, edgeRun } from './south-grade.mjs';
 // Local model coordinates. Heights are inferred from photographs and walking
 // sequences, not surveyed elevations. The physical deck and walker use the
 // same dimensions, including the clear path below each bridge.
@@ -458,10 +458,9 @@ export function chengGrade(x, z) {
   return Math.min(a, b);
 }
 export function level(x, z) {
-  if (Math.abs(x) <= SOUTH.right && z >= SOUTH.gateFoot && z <= 100.04) {
+  if (Math.abs(x) <= SOUTH.right && z >= SOUTH.gateFoot && z <= GATE.lower.end) {
     if (z < SOUTH.gateTop) return SOUTH.landing + (SOUTH.hall-SOUTH.landing)*(z-SOUTH.gateFoot)/(SOUTH.gateTop-SOUTH.gateFoot);
-    if (z > 94.07) return 1.78 - 2.82 * clamp((z - 94.07) / 5.967, 0, 1);
-    return 1.78;
+    return gateHeight(z);
   }
   if (x < SOUTH.west && x >= -61.02 && z > 78.93) return -1.05;
   if(z>=SOUTH.field && z<89.5 && x>=SOUTH.west && x<SOUTH.right+edgeRun) return southLevel(x,z);
