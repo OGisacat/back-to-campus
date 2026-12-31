@@ -175,6 +175,11 @@ function invitation(card, scoped = false, shell = online) {
   const escape = (v) =>
     v.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
   const headEnd = shell.indexOf('</head>');
+  const thumb = card.base + '-thumb.jpg';
+  const localThumb = (scoped ? schoolPath : '') + '/' + thumb;
+  // Use the same absolute square JPEG as the social card. The matching
+  // local candidate keeps development previews independent of the site.
+  const offline = shell !== online;
   return (
     shell
       .slice(0, headEnd)
@@ -183,7 +188,8 @@ function invitation(card, scoped = false, shell = online) {
     (scoped
       ? shell.slice(headEnd).replace('href="/notes.html"', 'href="' + schoolPath + '/notes.html"')
       : shell.slice(headEnd)
-    ).replace('CARD_THUMB_URL', (scoped ? schoolPath : '') + '/' + card.base + '-thumb.jpg')
+    ).replace('CARD_THUMB_URL', () => offline ? cardMedia[thumb] : schoolBase() + '/' + thumb)
+      .replace('CARD_LOCAL_IMAGE', () => offline ? '' : 'srcset="' + localThumb + ' 1x"')
   );
 }
 const body = invitation(invites[0]);
@@ -227,7 +233,6 @@ fs.writeFileSync('dist/edgeone.json', JSON.stringify({ rewrites, headers }, null
 fs.writeFileSync(
   'offline/云大附中-2012.html',
   invitation(invites[0], false, entryMarkup(false))
-    .replace('src="/campus-thumb.jpg"', () => 'src="' + cardMedia['campus-thumb.jpg'] + '"')
     .replace('id="tour-images">{}', () => 'id="tour-images">' + JSON.stringify(embedded))
     .replace('id="shareMedia">{}', () => 'id="shareMedia">' + JSON.stringify(cardMedia)),
 );

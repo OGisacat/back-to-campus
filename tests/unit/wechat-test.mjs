@@ -229,13 +229,20 @@ test('All three invitations have matching social metadata and offline posters', 
       assert(!file.includes('updateAppMessageShareData'));
       assert(!file.includes('updateTimelineShareData'));
     }
-    assert.equal(scoped.match(/<img [^>]*?src="([^"]+)"/)?.[1],schoolPath+'/'+c.base+'-thumb.jpg');
+    const thumb=schoolBase()+'/'+c.base+'-thumb.jpg';
+    assert.equal(scoped.match(/<img [^>]*?src="([^"]+)"/)?.[1],thumb);
+    assert.ok(scoped.includes('srcset="'+schoolPath+'/'+c.base+'-thumb.jpg 1x"'));
+    assert.match(doc, /id="openingPhoto" src="data:image\/jpeg;base64,/);
     assert(!scoped.includes('CARD_THUMB_URL'));
     assert.ok(head.includes('property="og:title" content="' + c.title + '"'));
     assert.ok(head.includes('property="og:description" content="' + c.desc + '"'));
     assert.ok(head.includes('property="og:url" content="' + inviteURL(c) + '"'));
     assert.ok(head.includes('data-invite="' + c.id + '"'));
-    assert.ok(head.includes('property="og:image" content="' + schoolBase() + '/' + c.base + '-cover.jpg"'));
+    for (const key of ['og:image','og:image:secure_url'])
+      assert.ok(head.includes('property="' + key + '" content="' + thumb + '"'));
+    assert.ok(head.includes('property="og:image:width" content="360"'));
+    assert.ok(head.includes('property="og:image:height" content="360"'));
+    assert.ok(head.includes('name="twitter:image" content="' + schoolBase() + '/' + c.base + '-cover.jpg"'));
     assert.ok(head.includes('itemprop="image" content="' + schoolBase() + '/' + c.base + '-thumb.jpg"'));
     assert.ok(readFileSync('dist/' + c.base + '-thumb.jpg').byteLength <= 32 * 1024);
     for (const kind of ['thumb', 'poster']) {

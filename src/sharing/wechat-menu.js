@@ -17,11 +17,14 @@ function startMenu() {
   // card destination and the image directory. Sign the original iOS URL.
   const rootProbe = location.pathname === '/' && query.get('wxcheck') === 'root';
   const campus = rootProbe ? location.origin : schoolBase();
+  // A single public revision for rechecking old link previews. Never copy
+  // arbitrary entry parameters into a share or change the signed page URL.
+  const version = !query.has('wxcheck') && query.get('v') === '2' ? '?v=2' : '';
   // A class card only lives while the visitor's share options are open.
   // Keep the selected campus cover and the original iOS signature unchanged.
   let cohort = null;
   const selected = () => cohort || current;
-  const destination = () => cohort ? cohort.href : rootProbe ? campus + current.path : inviteURL(current);
+  const destination = () => cohort ? cohort.href : rootProbe ? campus + current.path : inviteURL(current) + version;
   const byId = (key) => invites.find((item) => item.id === key);
   const initial = byId(query.get('share')) || byId(query.get('spot')) ||
     (query.has('class') && byId('classroom')) || byId(document.documentElement.dataset.invite) || invites[0];
@@ -35,6 +38,7 @@ function startMenu() {
     { id: 'timeline', menu: 'onMenuShareTimeline' },
   ];
   const momentsTitle = () => cohort?.title || timelineTitle();
+  const thumbnail = () => campus + '/' + selected().base + '-thumb.jpg' + (cohort ? '' : version);
   const description = () => caption ? captions[caption] : selected().desc;
   const tag = (e) => {
     const text = String(e?.errMsg || e?.err_msg || e?.message || '').toLowerCase().replace(/_/g,' ');
@@ -56,13 +60,13 @@ function startMenu() {
   const card = (c) => ({
     title: c.id === 'timeline' ? momentsTitle() : selected().title,
     link: destination(),
-    imgUrl: campus + '/' + selected().base + '-thumb.jpg',
+    imgUrl: thumbnail(),
     ...(c.id === 'friend' ? {desc: description()} : {}),
   });
   function syncMetadata() {
     const current = selected();
     syncTitle(current.title);
-    const thumb = campus + '/' + current.base + '-thumb.jpg';
+    const thumb = thumbnail();
     syncDescription(description());
     document.querySelector('meta[itemprop=image]')?.setAttribute('content', thumb);
     document.querySelector('link[rel=image_src]')?.setAttribute('href', thumb);
@@ -70,9 +74,9 @@ function startMenu() {
     document.querySelector('meta[property="og:url"]')?.setAttribute('content', destination());
     const alt = current.alt || byId('classroom').alt;
     document.querySelector('meta[property="og:image:alt"]')?.setAttribute('content', alt);
-    const cover = campus + '/' + current.base + '-cover.jpg';
-    for (const name of ['meta[property="og:image"]', 'meta[name="twitter:image"]'])
-      document.querySelector(name)?.setAttribute('content', cover);
+    for (const name of ['meta[property="og:image"]', 'meta[property="og:image:secure_url"]'])
+      document.querySelector(name)?.setAttribute('content', thumb);
+    document.querySelector('meta[name="twitter:image"]')?.setAttribute('content', campus + '/' + current.base + '-cover.jpg');
   }
   function configureMenu(c) {
     if (c.options) {

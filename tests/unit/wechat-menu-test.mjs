@@ -11,10 +11,10 @@ const poem = '还记得一二一大街226号吗？风吹过校门，又是少年
 const ordinary = '那年在云大附中，你坐第几排？';
 const methods = ['onMenuShareAppMessage','onMenuShareTimeline'];
 
-async function session({now=1000,site=hub,scope=schoolPath,entry=cards[0],configError,legacy=true,mixed=false,signature=true,probe='',beforeReady,timeout=setTimeout}={}) {
+async function session({now=1000,site=hub,scope=schoolPath,entry=cards[0],configError,legacy=true,mixed=false,signature=true,probe='',version='',beforeReady,timeout=setTimeout}={}) {
   const html=readFileSync('dist'+scope+entry.path+'index.html','utf8');
   const early=html.match(/<head>[\s\S]*?<script>([\s\S]*?)<\/script>/)[1];
-  const location=new URL(site+scope+(scope && entry.path==='/' ? '' : entry.path)+'?from=timeline&key=one%2Ftwo&entry=%E4%BA%91'+(probe?'&wxcheck='+probe:'')+'#fragment');
+  const location=new URL(site+scope+(scope && entry.path==='/' ? '' : entry.path)+'?from=timeline&key=one%2Ftwo&entry=%E4%BA%91'+(probe?'&wxcheck='+probe:'')+(version?'&v='+version:'')+'#fragment');
   let clock = now;
   const calls=[], headers=new Map(), registered={}, callbacks={}, unexpected=[];
   let configured, state;
@@ -346,6 +346,29 @@ test('An open Moments panel advances at midnight without changing the friend car
     assert.equal(s.registered.friend.desc,poem);
     assert.equal(s.document.title,title);
     assert.equal(s.calls.length,1);
+    assert.deepEqual(s.unexpected,[]);
+  }
+});
+
+test('A versioned entry refreshes only the campus image and link, never carries private data into a class invite',async()=>{
+  for (const [v,suffix] of [['2','?v=2'],['unlistedName',''],['2%26id%3Dtest','']]) {
+    const s=await session({version:v});
+    for(const c of cards) {
+      s.select(c.id);
+      for(const key of ['friend','timeline']) {
+        const card=s.registered[key];
+        card.trigger();
+        assert.equal(card.link,inviteURL(c)+suffix);
+        assert.equal(card.imgUrl,schoolBase()+'/'+c.base+'-thumb.jpg'+suffix);
+        assert.equal(s.headers.get('meta[property="og:image"]:content'),card.imgUrl);
+        assert.equal(s.headers.get('meta[property="og:image:secure_url"]:content'),card.imgUrl);
+      }
+      const end=s.window.__yussMenu.inviteClass(2012,7);
+      assert.equal(s.registered.friend.link,schoolBase()+'?book=card&year=2012&group=7');
+      assert.equal(s.registered.timeline.imgUrl,schoolBase()+'/classroom-thumb.jpg');
+      end();
+      assert.equal(s.registered.friend.link,inviteURL(c)+suffix);
+    }
     assert.deepEqual(s.unexpected,[]);
   }
 });
