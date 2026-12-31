@@ -1,0 +1,143 @@
+<dialog id="cardPrint" aria-labelledby="cardPrintTitle">
+ <button class="close" data-close data-icon="close" data-zh="关闭" data-en="Close"></button>
+ <h3 id="cardPrintTitle" data-zh="长按图片保存返校卡" data-en="Hold the card to save it"></h3>
+ <img id="cardImage" alt="返校纪念卡">
+</dialog>
+<dialog id="feedback" class="hc" aria-labelledby="feedbackTitle">
+ <header class="hcHead">
+ <button class="close" data-close data-icon="close" data-zh="关闭" data-en="Close"></button>
+<small>YUSS　/　121</small><h2 id="feedbackTitle" data-zh="说说你的记忆" data-en="Send feedback"></h2></header>
+ <form id="noteForm" autocomplete="off">
+  <div class="noteMessage">
+   <textarea id="noteText" required maxlength="500" rows="5" aria-describedby="notePrivacy"></textarea>
+   <output id="noteCount" for="noteText">0 / 500</output>
+  </div>
+  <div id="photoZone">
+    <input id="noteFile" type="file" hidden accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif">
+    <input id="noteVideoFile" type="file" hidden accept="video/mp4,video/quicktime,video/webm,video/x-m4v,.mov,.mp4,.m4v,.webm">
+    <img id="notePreview" alt="照片预览" hidden>
+    <video id="noteVideo" playsinline webkit-playsinline controls preload="metadata" aria-label="视频预览" hidden></video>
+    <button id="addPhoto" type="button"><i data-icon="camera"></i><span></span></button>
+    <button id="addVideo" type="button"><i data-icon="play"></i><span>添加视频</span></button>
+    <span id="photoInfo" role="status"></span>
+    <button id="clearPhoto" type="button" data-zh="移除附件" data-en="Remove attachment" hidden><i data-icon="close"></i></button>
+  </div>
+  <label id="withSpot"><input type="checkbox" id="noteAttach" checked><i data-icon="pin"></i>
+   <span><small data-zh="附上漫游位置" data-en="Include this campus view"></small><b id="noteLocation"></b></span></label>
+  <div class="noteContact">
+   <label for="noteEmail"><b data-zh="邮箱" data-en="Email"></b><small data-zh="选填" data-en="Optional"></small></label>
+   <input id="noteEmail" type="email" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" autocorrect="off" maxlength="254" placeholder="name@example.com" aria-describedby="emailHint">
+   <small id="emailHint" data-zh="如果希望更新后收到通知，可以留一个邮箱。" data-en="Leave an email if you’d like to hear when this is updated."></small>
+  </div>
+  <p class="fine" id="notePrivacy" data-zh="留言、附件和邮箱仅供项目维护者查看，不附带返校资料。请先遮住人脸、姓名和学号，检查画面与声音中的隐私。" data-en="Only the project team receives your note, attachment and email. Check for private details in the image and sound before sending."></p>
+  <p id="noteStatus" class="hcStatus" role="status" hidden></p>
+  <button id="noteSubmit" type="submit" class="hcPrimary"><i data-icon="send"></i><b></b></button>
+ </form>
+ <div id="noteDone" hidden>
+  <i data-icon="check"></i><h3 data-zh="收到了，谢谢你。" data-en="Thank you for your note."></h3>
+  <p data-zh="反馈已送达，继续从刚才的位置逛起吧。" data-en="Your feedback was delivered. Pick up where you left off."></p>
+  <button class="hcPrimary" id="noteBack"><span data-zh="继续漫游" data-en="Continue"></span></button>
+ </div>
+</dialog>
+<dialog id="returns" class="hc" aria-labelledby="returnTitle">
+ <header class="hcHead">
+ <button class="close" data-close data-icon="close" data-zh="关闭" data-en="Close"></button>
+
+  <small>YUSS　/　121</small><h2 id="returnTitle" data-zh="返校簿" data-en="Alumni book"></h2>
+  <nav id="returnTabs" aria-label="返校簿">
+   <button data-tab="card"><i data-icon="student"></i><span data-zh="返校卡" data-en="My card"></span></button>
+   <button data-tab="board"><i data-icon="top"></i><span data-zh="返校榜" data-en="Roll call"></span></button>
+   <button data-tab="uniform"><i data-icon="uniform"></i><span data-zh="校服" data-en="Uniforms"></span></button>
+  </nav>
+ </header>
+ <section id="cardPane" data-pane="card">
+  <div id="arrivalLine" hidden role="status"><b></b><span></span></div>
+  <div class="ticketPanel">
+   <img id="ticketGate" width="1035" height="264" hidden alt="" src="data:image/webp;base64,CARD_GATE_WEBP">
+   <canvas width="1380" height="876" id="passCanvas" role="img" data-zh-alt="个人返校纪念卡"></canvas>
+   <div id="ticketTools">
+     <button id="cardLook" type="button"><i data-icon="student"></i><span data-zh="换形象" data-en="Avatar">换形象</span></button>
+     <button id="keepCard" type="button"><i data-icon="download"></i><span data-zh="保存返校卡" data-en="Save card"></span></button>
+     <button id="visitDesk" type="button" hidden><i data-icon="book"></i><span data-zh="去我的班" data-en="My class"></span></button>
+   </div>
+  </div>
+  <div class="returnDetails">
+   <form id="returnForm" autocomplete="off" novalidate>
+    <p class="rollPrompt" data-zh="你是哪一届、几班的？" data-en="What year and class were you in?"></p>
+    <div class="hcFields">
+     <label><span data-zh="毕业年份" data-en="Graduation year"></span>
+      <select id="alYear" required></select></label>
+     <label><span data-zh="初三班级" data-en="Class number"></span>
+      <select id="alClass" required></select><input id="alCustom" inputmode="numeric" type="text" maxlength="2" hidden></label>
+    </div>
+    <details id="extraFields">
+     <summary><span data-zh="昵称和学号" data-en="Nickname and student no."></span><small data-zh="选填" data-en="Optional"></small></summary>
+     <div class="hcFields">
+     <label><span data-zh="昵称" data-en="Name"></span><small data-zh="仅本机" data-en="Local only"></small>
+      <input id="alName" maxlength="22" autocomplete="off" type="text"></label>
+     <div><label><span data-zh="当年学号" data-en="Student no."></span><small id="numOpt" data-zh="选填" data-en="Optional"></small>
+      <input id="alNumber" type="text" inputmode="numeric" maxlength="16" autocorrect="off" spellcheck="false" autocomplete="off"></label>
+      <button id="forgetNumber" type="button" hidden></button></div>
+     </div>
+    </details>
+    <fieldset id="alTrim"><legend><span data-zh="袖标颜色" data-en="Sleeve trim"></span><small data-zh="选填" data-en="Optional"></small></legend>
+     <div class="swatches"></div>
+    </fieldset>
+    <p id="returnNotice" class="fine"></p>
+    <button class="hcPrimary" id="returnSubmit" type="submit"></button>
+    <button class="hcLink" id="cancelEdit" type="button" hidden><span data-zh="取消修改" data-en="Cancel changes"></span></button>
+   </form>
+   <div id="returnDone" hidden>
+    <h3></h3><p></p>
+    <button id="viewBoard" class="hcPrimary"><i data-icon="top"></i><span data-zh="看看我们班排第几" data-en="See the roll call"></span></button>
+    <div class="hcPair">
+     <button id="copyCohort" class="hcLink"><i data-icon="share"></i><span data-zh="分享给同学" data-en="Share"></span></button>
+     <button id="changeCard" class="hcLink"><span data-zh="改资料" data-en="Edit"></span></button>
+     <button id="removeCard" class="hcLink"><span data-zh="退出返校榜" data-en="Withdraw"></span></button>
+    </div>
+    <div id="cardChannels" hidden><textarea id="shareCohort" readonly hidden></textarea></div>
+   </div>
+   <div id="confirmRemove" hidden>
+    <h3 data-zh="退出返校榜？" data-en="Withdraw your check-in?"></h3>
+    <p data-zh="会清空本条登记中的班级、届别、颜色和学号，并从统计中移除。本机返校卡也会清除，来访序号保留。" data-en="This clears these details from the active record, removes it from the totals and forgets your local card."></p>
+    <button id="keepEntry" class="hcPrimary"><span data-zh="保留登记" data-en="Keep my check-in"></span></button>
+    <button id="confirmWithdraw" class="hcLink"><span data-zh="确认撤回" data-en="Confirm withdrawal"></span></button>
+   </div>
+   <p id="returnStatus" class="hcStatus" role="status" hidden></p>
+  </div>
+ </section>
+ <section id="boardPane" data-pane="board" hidden></section>
+ <section id="uniformPane" data-pane="uniform" hidden>
+  <div id="coatFrame">
+    <canvas id="coatCanvas" width="800" height="760" role="img"></canvas>
+    <button id="coatZoom" type="button" aria-pressed="false"></button>
+    <div id="coatSpin"><button id="coatLeft" type="button">‹</button><button id="coatRight" type="button">›</button></div>
+    <small id="coatGuide"></small>
+  </div>
+  <section id="coatOptions"><h3 id="coatTitle"></h3><p class="fine" id="coatAbout"></p>
+   <div id="figureChoice">
+     <span data-zh="人物" data-en="Model">人物</span>
+     <div role="group" aria-label="人物 / Model">
+       <button type="button" value="girl"><span data-zh="女生" data-en="Girl">女生</span></button>
+       <button type="button" value="boy"><span data-zh="男生" data-en="Boy">男生</span></button>
+     </div>
+     <button id="editFace" type="button"><span data-zh="捏脸" data-en="Edit face">捏脸</span></button>
+   </div>
+   <div id="wearChoice" class="swatches"></div>
+   <button id="wearIt" class="hcPrimary"></button>
+   <button id="wearMix" class="hcLink"><span data-zh="恢复多款同穿" data-en="Restore mixed uniforms"></span></button>
+  </section>
+  <section id="faceOptions" hidden>
+    <div class="faceBar"><h3 data-zh="捏脸" data-en="Edit face">捏脸</h3><button id="faceShuffle" type="button"><span data-zh="随机" data-en="Shuffle"></span></button><button id="faceReset" type="button"><span data-zh="重置" data-en="Reset"></span></button></div>
+    <div class="faceGroup"><span data-zh="发型" data-en="Hair">发型</span><div id="hairOptions"></div></div>
+    <div class="faceGroup"><span data-zh="肤色" data-en="Skin">肤色</span><div id="toneOptions"></div></div>
+    <div class="faceGroup"><span data-zh="眼镜" data-en="Glasses">眼镜</span><div id="framesOptions"></div></div>
+    <label class="faceRange"><span data-zh="脸型" data-en="Jaw width">脸型</span><input type="range" min="-100" max="100" step="1" name="jaw" value="0"></label>
+    <label class="faceRange"><span data-zh="眼睛大小" data-en="Eye size">眼睛大小</span><input type="range" min="-100" max="100" step="1" name="eye" value="0"></label>
+    <label class="faceRange"><span data-zh="眼距" data-en="Eye spacing">眼距</span><input type="range" min="-100" max="100" step="1" name="gap" value="0"></label>
+    <label class="faceRange"><span data-zh="眉形" data-en="Brows">眉形</span><input type="range" min="-100" max="100" step="1" name="brow" value="0"></label>
+    <label class="faceRange"><span data-zh="笑容" data-en="Smile">笑容</span><input type="range" min="-100" max="100" step="1" name="smile" value="0"></label>
+    <div class="faceBar faceDone"><button id="faceCancel" type="button"><span data-zh="取消" data-en="Cancel"></span></button><button class="hcPrimary" id="faceSave" type="button"><span data-zh="保存到本机" data-en="Save on device"></span></button></div>
+  </section>
+ </section>
+</dialog>

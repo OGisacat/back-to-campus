@@ -1,0 +1,29 @@
+name: 校园复原与历史资料
+description: 指出场景偏差或分享老照片。请尽量附上历史影像，找不到时请详细描述。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这里的内容会随仓库一起公开。涉及校友隐私请用[校园反馈](https://back-to-campus.acegamers.top/yuss121?feedback=1)，安全问题请[私下报告](https://github.com/OGisacat/back-to-campus/security/policy)。
+        标题请以「[复原]」或「[资料]」开头，带上具体地点。
+        **有当年照片或视频的请求会优先处理。** 上传前请确认有权分享，并遮住人脸、姓名和学号。
+  - type: input
+    id: location
+    attributes:
+      label: 地点和朝向
+      placeholder: 例如站在初三院子，正对敏苑白柱雨棚
+    validations:
+      required: true
+  - type: input
+    id: period
+    attributes:
+      label: 拍摄年份或毕业届别
+      placeholder: 不记得具体年份也可以写大致时期
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 当年的照片、视频或详细描述
+      description: 优先拖入老照片，或贴视频链接和时间点。没有影像时，请写清楼栋、楼层、方位、当时的布局、与当前画面的区别及建议改法。
+      placeholder: 站在哪儿？左边和右边各有什么？从这里怎么走到下一处？也可以附上圈注的游戏截图或手绘图。
+    validations:
+      required: true

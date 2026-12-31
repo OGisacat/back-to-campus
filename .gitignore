@@ -1,0 +1,27 @@
+/node_modules/
+/dist/
+/offline/
+/.test-runtime/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+*.pem
+*.key
+
+# Local credentials, caches and exports
+.envrc
+*.p12
+*.pfx
+*.p8
+*.keychain
+*.sqlite
+*.sqlite3
+*.dump
+*.har
+*.local
+__pycache__/
+*.pyc
+/test-results/
+/playwright-report/

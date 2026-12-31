@@ -1,0 +1,9 @@
+{
+  "gate": { "image": "festgate" },
+  "court": {
+    "image": "festcourt",
+    "pose": [-19.17, -51.2, -0.244, 0.31, 0],
+    "portrait": [-20.36, -53.4, -0.462, 0.436, 0]
+  },
+  "livingwall": { "image": "festlivingwall" }
+}

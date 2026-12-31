@@ -1,0 +1,553 @@
+/* Inline, ahead of fonts, WebGL and the rest of the UI. */
+:root {
+  --top: max(24px, env(safe-area-inset-top));
+  --bottom: max(27px, env(safe-area-inset-bottom));
+  --inset: clamp(19px, 2.35vw, 44px);
+  --serif: Georgia, 'Songti SC', 'Noto Serif SC', serif;
+}
+html,
+body {
+  margin: 0;
+  background: #1c363c;
+}
+[hidden] {
+  display: none !important;
+}
+#loading,
+#loading * {
+  box-sizing: border-box;
+}
+#loading {
+  font:
+    14px/1.4 system-ui,
+    -apple-system,
+    'PingFang SC',
+    sans-serif;
+  text-align: center;
+}
+#loading h2,
+#loading p {
+  margin: 0;
+}
+#loading svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#loading button {
+  font: inherit;
+  cursor: pointer;
+}
+#loading .openingBrand {
+  text-align: left;
+}
+#loading {
+  display: grid;
+  place-items: center;
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  color: #fff8eb;
+  background: radial-gradient(ellipse at 50% 30%, #233c43, #0c181d 75%);
+  transition:
+    opacity 0.58s,
+    filter 0.58s;
+}
+#loadBody {
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+}
+#loadBody > i svg {
+  width: 53px;
+  height: 53px;
+  stroke-width: 1.12;
+  color: #ffe4b2;
+}
+#loadBody h2 {
+  font:
+    400 40px/1.2 Brush,
+    var(--serif);
+  letter-spacing: 0.12em;
+}
+.loadBar {
+  height: 2px;
+  width: 190px;
+  background: #e2d8c235;
+  overflow: hidden;
+}
+.loadBar span {
+  width: 100%;
+  background: #ffdc99;
+  height: 100%;
+  display: block;
+  transform-origin: left;
+  transform: scaleX(0.04);
+  transition: transform 0.2s ease-out;
+}
+#loadBody #status,
+#enter {
+  font-size: 14px;
+  letter-spacing: 0.125em;
+  color: #e4d7bc;
+}
+#enter {
+  padding: 12px 22px;
+  border: 1px solid #fbe8bc77;
+  border-radius: 30px;
+  background: #ffffff0b;
+}
+#enter:hover {
+  background: #fff3;
+}
+/* The title and button must release the scene at the start of the fade. */
+#loading.hide,
+#loading.hide * {
+  pointer-events: none;
+}
+/* Opening plate. The photograph underneath is the current, live camera frame. */
+#loading {
+  isolation: isolate;
+  z-index: 9;
+  background: radial-gradient(ellipse at 65% 41%, #92795a, #3b5963 46%, #152e34 87%);
+  overflow: hidden;
+  transition:
+    opacity 0.47s ease-in,
+    filter 0.44s;
+}
+#openingPhoto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -4;
+  pointer-events: none;
+  object-fit: cover;
+  opacity: 0.66;
+  transition: opacity 0.44s ease;
+  filter: blur(7px) saturate(0.84);
+  transform: scale(1.05);
+}
+#loading[data-ready='yes'] #openingPhoto {
+  opacity: 0;
+}
+#frontHaze,
+#grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#frontHaze {
+  z-index: -3;
+  background-position: center;
+  background-size: cover;
+  filter: blur(4px) saturate(0.83);
+  opacity: 0;
+  transform: scale(1.05);
+  transition: opacity 0.4s ease;
+}
+#frontHaze canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#loading[data-ready='yes'] #frontHaze {
+  opacity: 0.85;
+  animation: slowZoom 21s ease-in-out infinite alternate;
+}
+#loading:before,
+#loading:after {
+  position: absolute;
+  content: '';
+  inset: 0;
+  pointer-events: none;
+}
+#loading:before {
+  background:
+    linear-gradient(180deg, #0c262fd6 0%, #14232f92 39%, #191e2587 61%, #081f28f2 100%),
+    radial-gradient(ellipse at 50% 51%, #151d2357 20%, #1c232862 50%, #0d1519db);
+  z-index: -2;
+}
+#loading:after {
+  z-index: -1;
+  background: radial-gradient(ellipse 70% 75% at 82% 27%, #ffd58c20, transparent 74%);
+}
+#grain {
+  opacity: 0.36;
+  mix-blend-mode: screen;
+  z-index: -1;
+  background:
+    radial-gradient(1.5px 1.5px at 8% 24%, #ffebcd, transparent),
+    radial-gradient(1.4px 1.4px at 90% 61%, #fff8d8, transparent),
+    radial-gradient(1px 1px at 24% 73%, #ffe6aa, transparent);
+  background-size:
+    215px 327px,
+    302px 352px,
+    169px 273px;
+  animation: floatDust 40s linear infinite;
+}
+@keyframes floatDust {
+  to {
+    background-position:
+      215px -327px,
+      302px -352px,
+      169px -273px;
+  }
+}
+@keyframes slowZoom {
+  to {
+    transform: scale(1.108) translateY(1%);
+  }
+}
+.openingBrand {
+  position: absolute;
+  top: var(--top);
+  left: var(--inset);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #f9e4bf;
+}
+.openingBrand svg {
+  stroke-width: 1.34px;
+  width: 43px;
+  height: 43px;
+}
+.openingBrand b {
+  display: block;
+  letter-spacing: 0.14em;
+  font:
+    500 22px/1.08 Georgia,
+    serif;
+}
+.openingBrand small {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.19em;
+  opacity: 0.8;
+  margin-top: 1px;
+}
+#loadBody {
+  position: relative;
+  width: min(94vw, 850px);
+  gap: 0;
+  padding-bottom: 4.3vh;
+}
+#loadBody h2 {
+  font:
+    400 clamp(48px, 7.15vw, 108px)/1.13 Brush,
+    var(--serif);
+  letter-spacing: 0.078em;
+  padding-left: 0.078em;
+  text-shadow: 0 2px 23px #0006;
+  color: #fff4df;
+}
+:lang(en) #loadBody h2 {
+  font: 400 clamp(37px, 6.34vw, 91px)/1.23 var(--serif);
+  letter-spacing: -0.022em;
+}
+.timeMark {
+  display: flex;
+  gap: 21px;
+  align-items: center;
+  margin-bottom: 23px;
+  color: #f4d4a3;
+  font:
+    400 22px/1.1 Georgia,
+    serif;
+  letter-spacing: 0.36em;
+}
+.timeMark i {
+  height: 1px;
+  width: 79px;
+  opacity: 0.81;
+  background: linear-gradient(90deg, transparent, #f3cf98);
+}
+.timeMark i:last-child {
+  transform: rotate(180deg);
+  margin-left: -7px;
+}
+#loadBody .schoolName {
+  text-transform: uppercase;
+  font:
+    400 clamp(10px, 1.08vw, 15px)/1.6 Georgia,
+    serif;
+  letter-spacing: 0.26em;
+  color: #eedfc6;
+  margin-top: 9px;
+}
+#loadBody .addressLine {
+  font-size: 14px;
+  letter-spacing: 0.25em;
+  margin: 23px 0 0;
+  color: #f9efdc;
+}
+#loadBody .loadBar {
+  margin-top: 0;
+}
+#loadBody #status {
+  margin-top: 14px;
+  font-size: 13px;
+}
+#loadBody #enter {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-top: clamp(37px, 6vh, 68px);
+  font:
+    500 17px/1.3 system-ui,
+    sans-serif;
+  letter-spacing: 0.16em;
+  color: #322b20;
+  background: #f8e9cb;
+  border: 1px solid #fff2d8cb;
+  border-radius: 40px;
+  padding: 17px 39px;
+  box-shadow:
+    0 0 0 5px #f9e8ce13,
+    0 15px 45px #0d171952;
+  transition: 0.22s;
+}
+#enter svg {
+  width: 29px;
+  height: 20px;
+  stroke-width: 1.6;
+}
+#enter:focus-visible {
+  outline: 2px solid #f8d596;
+  outline-offset: 8px;
+}
+#loadBody #enter:hover {
+  background: #fff7e7;
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 0 7px #f9e8ce22,
+    0 15px 45px #0d171955;
+}
+#startFoot {
+  display: grid;
+  justify-items: center;
+  gap: 17px;
+  position: absolute;
+  bottom: max(4.3vh, var(--bottom));
+  color: #f2dfbf;
+}
+#startFoot .mottoOpen {
+  font:
+    400 20px/1.43 Brush,
+    var(--serif);
+  letter-spacing: 0.15em;
+  color: #fae5be;
+}
+#introSounds {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  color: #f0e9db;
+}
+#introSounds > span {
+  background: #efe0c155;
+  width: 1px;
+  height: 13px;
+}
+#introSounds button {
+  gap: 8px;
+  padding: 7px 20px;
+}
+#introSounds svg {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 790px) {
+  #loadBody h2 {
+    font-size: clamp(36px, 11vw, 69px);
+    letter-spacing: 0.038em;
+  }
+  #loadBody .schoolName {
+    font-size: 10px;
+    letter-spacing: 0.159em;
+  }
+  #loadBody .addressLine {
+    font-size: 12px;
+    margin-top: 19px;
+    letter-spacing: 0.18em;
+  }
+  #startFoot .mottoOpen {
+    font-size: 16px;
+    letter-spacing: 0.082em;
+  }
+  #loadBody #enter {
+    font-size: 16px;
+    padding: 15px 32px;
+  }
+  .openingBrand svg {
+    width: 35px;
+    height: 35px;
+  }
+  .openingBrand b {
+    font-size: 19px;
+  }
+  .timeMark {
+    font-size: 18px;
+    margin-bottom: 19px;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  #loadBody {
+    padding-bottom: 1vh;
+  }
+  .timeMark {
+    font-size: 16px;
+    margin-bottom: 8px;
+  }
+  #loadBody h2 {
+    font-size: 42px;
+  }
+  #loadBody .schoolName {
+    font-size: 10px;
+    margin-top: 6px;
+  }
+  #loadBody .addressLine {
+    font-size: 11px;
+    margin-top: 6px;
+  }
+  #loadBody #enter {
+    margin-top: 20px;
+    font-size: 13px;
+    padding: 10px 25px;
+  }
+  #startFoot {
+    bottom: 6px;
+    gap: 4px;
+  }
+  #startFoot .mottoOpen {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #grain,
+  #frontHaze {
+    animation: none !important;
+  }
+}
+
+#loadBody #bootProgress {
+  position: relative;
+  margin-top: clamp(28px, 4vh, 50px);
+  width: clamp(186px, 56vw, 261px);
+  max-width: 90vw;
+  color: #ffe8ba;
+}
+#bootGate {
+  display: block;
+  width: 100%;
+  height: auto;
+  stroke-width: 1.4;
+  filter: drop-shadow(0 2px 3px #14211f50);
+}
+#bootGate .drawing {
+  opacity: 0.33;
+}
+#bootGate .drawn {
+  clip-path: inset(0 calc(100% - var(--arrived, 6%)) 0 0);
+  transition: clip-path 0.23s ease;
+}
+#loadBody .loadBar {
+  position: relative;
+  width: 100%;
+  height: 3px;
+  border-radius: 3px;
+  background: #fff0c63d;
+}
+.loadBar span {
+  background: #ffdb98;
+  transition: transform 0.23s ease-out;
+}
+.loadBar:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent, #fff3c6, transparent);
+  animation: walkBy 1.6s ease-in-out infinite;
+  width: 35%;
+  transform: translateX(-100%);
+}
+@keyframes walkBy {
+  to {
+    transform: translateX(287%);
+  }
+}
+#loadBody #status {
+  letter-spacing: 0.065em;
+  line-height: 1.6;
+  font-size: 13px;
+  color: #fff3d8;
+  text-shadow: 0 1px 8px #091a28a6;
+  margin-top: 13px;
+}
+#bootHelp:not([hidden]) {
+  display: flex;
+  gap: 11px;
+  margin-top: 12px;
+  justify-content: center;
+}
+#bootHelp :is(a, button) {
+  display: inline-block;
+  text-decoration: none;
+  border-radius: 22px;
+  background: #fce8bd;
+  color: #27352d;
+  border: 0;
+  padding: 8px 15px;
+  font-size: 14px;
+  line-height: 1.3;
+}
+#bootHelp a {
+  border: 1px solid #ffeaba91;
+  color: #ffeaba;
+  background: #10272480;
+}
+#introCount {
+  color: #fff0bf;
+}
+#loading.hide {
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+@media (max-height: 560px) {
+  #loadBody #bootProgress {
+    margin-top: 17px;
+    width: 160px;
+  }
+  #loadBody #status {
+    font-size: 12px;
+    margin-top: 8px;
+  }
+}
+@media (max-height: 412px) {
+  #bootGate {
+    display: none;
+  }
+  #loading:has(#bootHelp:not([hidden])) #startFoot {
+    display: none;
+  }
+}
+@media (max-height: 330px) {
+  #loading .openingBrand,
+  #loadBody .schoolName {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loadBar:after {
+    display: none;
+  }
+  #loading,
+  .loadBar span,
+  #bootGate .drawn {
+    transition: none;
+  }
+}

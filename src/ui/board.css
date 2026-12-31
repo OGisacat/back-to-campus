@@ -1,0 +1,222 @@
+#returns #boardPane {padding:0;border:0;min-width:0}
+#returns #boardPane :where(*, *::before, *::after){box-sizing:border-box}
+#boardPane :is(.roll,.roll-invite) [hidden],#boardPane .roll[hidden],#boardPane .roll-invite[hidden]{display:none!important}
+#boardPane :is(.roll,.roll-invite){--ink:#154a40;--muted:#616f66;--red:#ae442c;--edge:#dfdfcf;color:var(--ink);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums;container-type:inline-size}
+#boardPane :is(.roll,.roll-invite) :is(button,a){font-family:inherit;cursor:pointer;text-decoration:none;touch-action:manipulation}
+#boardPane :is(.roll,.roll-invite) :focus-visible{outline:2.5px solid #cf8254;outline-offset:-3px}
+#boardPane .roll-head{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;background:#103f36;color:#fff9e8;border-radius:17px;min-height:150px;padding:18px 26px}
+#boardPane .roll-photo{position:absolute;z-index:-2;inset:0 0 0 auto;height:100%;width:75%;object-fit:cover;object-position:40% 55%;filter:sepia(.14) saturate(.88)}
+#boardPane .roll-head::before{position:absolute;content:"";inset:0;z-index:-1;background:linear-gradient(90deg,#103f36 25%,#103f36e3 37%,#123b32a8 46%,#143b3222 72%),linear-gradient(0deg,#102f2875,transparent 66%)}
+#boardPane .roll-head::after{position:absolute;inset:6px;content:"";border:1px solid #f6d19850;border-radius:12px;pointer-events:none}
+#boardPane .roll-years{font:600 12px Georgia,serif;letter-spacing:.17em;color:#f9d99e;white-space:pre}
+#boardPane .roll-title{font:700 32px/1.15 var(--serif,"Songti SC",serif);color:#fff9e8;letter-spacing:.07em;margin:6px 0 9px}
+#boardPane .roll-count{display:flex;align-items:baseline;gap:7px;color:#fff9eb;font-size:14px;margin:0;white-space:nowrap}
+#boardPane .roll-count strong{color:#ffdf9f;font:600 40px/1 Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+#boardPane .roll-coverage{padding-left:14px;margin-left:7px;border-left:1px solid #e6e9d275;font-size:13px}
+#boardPane .roll-stamp{position:absolute;right:21px;bottom:16px;writing-mode:vertical-rl;color:#fffdf1;background:#b8442ae6;border:2px solid #ffecce;border-radius:5px;padding:4px 1px 2px;letter-spacing:.1em;font:700 20px/1.2 "Songti SC",serif;transform:rotate(5deg)}
+#boardPane .roll-refresh{position:absolute;right:18px;top:15px;border:1px solid #ffffff40;font-size:12px;border-radius:30px;background:#102f29cc;padding:6px 14px;min-height:32px;color:#fff9e8;display:flex;align-items:center;gap:5px}
+#boardPane .roll-refresh::before{content:'↻';font:17px Georgia}
+#boardPane .roll-refresh:disabled{opacity:.65}
+#boardPane #leaderLists.roll-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;align-items:center;gap:0;padding:5px 0 0;margin:0;border:0;max-height:none;overflow:visible}
+#boardPane #leaderLists .league,#boardPane #leaderLists .roll-reset{min-height:46px;display:flex;align-items:center;color:var(--muted);font-size:15px;padding:0 4px;border:none;border-radius:0;background:transparent;position:relative;font-weight:550;margin:0;min-width:0;white-space:nowrap}
+#boardPane #leaderLists .league{justify-content:center}
+#boardPane #leaderLists .league[aria-pressed=true]{color:var(--ink);font-weight:750}
+#boardPane #leaderLists .league[aria-pressed=true]::after{content:'';position:absolute;height:3px;border-radius:3px;width:2.7em;bottom:0;left:50%;transform:translateX(-50%);background:#b54c31}
+#boardPane #leaderLists .roll-reset{margin-left:auto;font-size:12px;padding-inline:7px}
+#boardPane .roll-waiting :is(.roll-no,.roll-label,.roll-n,.roll-distance){color:#697771}
+#boardPane .roll-waiting .roll-label:before,#boardPane .roll-waiting .roll-label:after{display:none}
+#boardPane .roll-waiting .roll-label{padding-bottom:0}
+#boardPane .roll-waiting .roll-distance{font-size:12px}
+#boardPane .roll-no{white-space:nowrap}
+#boardPane #boardQueue.roll-body{padding:0;margin:0}
+#boardPane #rankingRows.roll-table{padding:0;max-height:clamp(204px,36dvh,354px);overflow:auto;scrollbar-width:thin;scrollbar-color:#bbc9bb transparent;border-radius:0 0 10px 10px;position:relative;border:0;background:#fffcf5;overscroll-behavior:contain}
+#boardPane .roll-table .roll-line{display:grid;grid-template-columns:46px minmax(0,1fr) 17% 21%;gap:9px;text-align:right;width:100%;align-items:center;min-height:48px;margin:0;padding:0 18px 0 9px;border:0;border-bottom:1px solid #e8e7dc;border-radius:0;font-size:14px;color:#23463d;background:transparent;font-weight:500}
+#boardPane .roll-table .roll-line>*:first-child{text-align:center;justify-self:center}
+#boardPane .roll-table .roll-line>*:nth-child(2){text-align:left}
+#boardPane .roll-table .roll-columns{background:#e9ede3;min-height:34px;font-size:12px;font-weight:600;color:#58675c;position:sticky;top:0;z-index:1;border:0}
+#boardPane .roll-table .roll-line.roll-me{background:#e6f0e6;box-shadow:inset 3px 0 #246655}
+#boardPane .roll-table button.roll-line:hover{background:#f0eee1}
+#boardPane .roll-no{font:600 16px/1.6 Georgia,serif;color:#66786d;min-width:24px;align-self:center}
+#boardPane .roll-no:is([data-rank="1"],[data-rank="2"],[data-rank="3"]){width:24px;height:29px;font:bold 16px/25px Georgia,serif;clip-path:polygon(0 0,100% 0,100% 100%,50% 85%,0 100%);border-radius:3px 3px 0 0;color:#624016;background:linear-gradient(120deg,#f9e7aa,#deb462)}
+#boardPane .roll-no[data-rank="2"]{color:#435964;background:linear-gradient(120deg,#ebf0f1,#b3c7cd)}
+#boardPane .roll-no[data-rank="3"]{color:#763e27;background:linear-gradient(120deg,#f7d4b4,#d99c6d)}
+#boardPane .roll-label{display:block;line-height:1.4;font-weight:620;position:relative;padding-bottom:6px}
+#boardPane .roll-label::before,#boardPane .roll-label::after{content:"";position:absolute;bottom:0;left:0;height:3px;border-radius:5px;background:#eaece4;width:90%}
+#boardPane .roll-label::after{width:calc(var(--percent)*.9);background:var(--tone,#72998b)}
+#boardPane .roll-me .roll-label::after{background:var(--tone,#186054)}
+#boardPane .roll-badge{padding:1px 4px;background:#236052;color:#fff9e6;border-radius:4px;margin-left:6px;font-size:10px}
+#boardPane .roll-pct{font-size:12px;margin-left:9px;color:#52665c}
+#boardPane .roll-n{font:bold 19px/1.3 Georgia,serif}
+#boardPane .roll-distance{font-size:13px;color:#826949}
+#boardPane .roll-empty{padding:34px 15px;text-align:center;font-size:14px;color:var(--muted)}
+#boardPane .roll-more,#boardPane .roll-text,#boardPane .roll-download{color:var(--ink);font-size:13px;font-weight:600;white-space:nowrap;display:flex;align-items:center;justify-content:center;min-height:35px;padding:2px 0;background:none;border:0}
+#boardPane #rankingRows .roll-more{width:100%;margin:0;font-size:12px}
+#boardPane .roll-pinned{margin:10px 0 0;display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid #ead9b8;background:linear-gradient(104deg,#fff2d5,#f8ecd5);padding:11px 16px;border-radius:13px;font-size:14px}
+#boardPane .roll-locate{display:grid;align-items:center;text-align:left;justify-items:start;justify-content:start;gap:4px;background:none;color:var(--ink);line-height:1.45;padding:0;min-width:0;border:0}
+#boardPane .roll-own{font-size:15px;display:flex;flex-wrap:wrap;gap:3px 12px;align-items:baseline}
+#boardPane .roll-own span{color:var(--red);font-size:14px;font-weight:650}
+#boardPane .roll-goal{color:#665a47;font-weight:500;font-size:13px}
+#boardPane .roll-cta{background:#155447;border:0;color:#fff9e9;min-height:43px;border-radius:10px;display:inline-flex;justify-content:center;align-items:center;padding:9px 23px;font-size:14px;font-weight:650;white-space:nowrap;gap:7px}
+#boardPane .roll-cta:hover{background:#226e5d}
+#boardPane .roll-fine{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:6px}
+#boardPane .roll-fine #boardFoot{font-size:11px;text-align:left;line-height:1.45;color:var(--muted);margin:0}
+#boardPane #boardCard{width:auto;margin:0;font-size:12px}
+#boardPane .roll-share{display:grid;grid-template-columns:51fr 49fr;align-items:center;gap:24px;padding:10px 6px}
+#boardPane .roll-poster{display:block;width:100%;max-width:360px;justify-self:center;box-shadow:0 7px 20px #46301023;user-select:auto;-webkit-touch-callout:default;border-radius:4px}
+#boardPane .roll-inviteinfo{display:grid;text-align:left;gap:12px;min-width:0}
+#boardPane .roll-inviteinfo h3{font:700 25px/1.45 var(--serif,"Songti SC",serif);margin:0;color:var(--ink)}
+#boardPane .roll-inviteinfo p{font-size:15px;line-height:1.7;color:#55635a;margin:0 0 7px}
+#boardPane .roll-tag{font-weight:700;color:var(--red);letter-spacing:.13em}
+#boardPane .roll-download{border:1px solid var(--edge);border-radius:10px;min-height:40px}
+#boardPane .roll-field{width:100%;height:114px;border:1px solid #b9cabc;user-select:text;font-size:14px;padding:9px;border-radius:6px;color:var(--ink);background:#fff}
+#boardPane .roll-safe,#boardPane .roll-result{font-size:12px;color:#5c695f;line-height:1.5}
+#boardPane .roll-result:empty{display:none}
+@container (max-width:550px){
+  #boardPane .roll-head{padding:15px 16px;min-height:125px}
+  #boardPane .roll-title{font-size:24px;margin:5px 0}
+  #boardPane .roll-photo{width:77%;object-position:16% center}
+  #boardPane .roll-years{font-size:10px}
+  #boardPane .roll-count{display:block;font-size:12px}
+  #boardPane .roll-count strong{font-size:30px;margin-right:6px}
+  #boardPane .roll-count .roll-coverage{display:block;margin:6px 0 0;padding:0;border:0;font-size:11px}
+  #boardPane .roll-head::before{background:linear-gradient(90deg,#103f36 23%,#103f36ed 33%,#103f3644 54%,#103f360c 88%)}
+  #boardPane .roll-stamp{font-size:15px;right:14px;bottom:13px}
+  #boardPane .roll-refresh{font-size:11px;min-height:28px;right:11px;top:10px;padding:4px 8px}
+  #boardPane #leaderLists .league{font-size:14px;min-height:43px}
+  #boardPane .roll-table .roll-line{grid-template-columns:32px minmax(0,1fr) 19% 22%;gap:3px;font-size:13px;padding:0 7px 0 2px;min-height:44px}
+  #boardPane .roll-table .roll-columns{font-size:11px;min-height:31px}
+  #boardPane .roll-n{font-size:16px}
+  #boardPane .roll-no{font-size:14px}
+  #boardPane .roll-distance{font-size:12px}
+  #boardPane .roll-pinned{padding:10px 11px;gap:4px}
+  #boardPane .roll-own{font-size:13px;gap:1px 6px}
+  #boardPane .roll-own span{font-size:12px}
+  #boardPane .roll-goal{font-size:12px}
+  #boardPane .roll-cta{font-size:13px;padding:8px 12px}
+  #boardPane .roll-share{display:flex;flex-direction:column;gap:13px;padding:0}
+  #boardPane .roll-poster{width:min(95%,40dvh)}
+  #boardPane .roll-inviteinfo{width:100%;grid-template-columns:minmax(0,1fr);gap:8px}
+  #boardPane .roll-inviteinfo > :is(h3,p,.roll-tag){display:none}
+  #boardPane .roll-inviteinfo :is(.roll-field,.roll-result,.roll-safe){grid-column:1/-1}
+}
+@container (max-width:320px) {
+  #boardPane #leaderLists .league{font-size:13px;padding-inline:1px}
+  #boardPane #leaderLists .roll-reset{padding-inline:4px}
+  #boardPane .roll-table .roll-columns{font-size:10px}
+  #boardPane .roll-line .roll-label{font-size:12px}
+  #boardPane .roll-pinned{gap:5px;padding:8px}
+  #boardPane .roll-cta{font-size:12px;padding-inline:9px}
+  #boardPane .roll-own span{flex-basis:100%}
+  #boardPane .roll-goal{font-size:11px}
+  #boardPane .roll-badge{font-size:9px;margin-left:3px}
+}
+@media(max-height:620px){
+  #boardPane #rankingRows.roll-table{max-height:clamp(137px,33dvh,198px)}
+  #boardPane .roll-head{min-height:96px;padding-block:11px}
+  #boardPane .roll-title{font-size:22px;margin-block:2px}
+  #boardPane .roll-count strong{font-size:27px}
+}
+@media (prefers-reduced-motion:no-preference){
+  #boardPane .roll-label::after{animation:rollGrow .32s ease-out;transform-origin:left}
+  @keyframes rollGrow {from{transform:scaleX(.35)}}
+}
+
+#boardPane .roll-inviteinfo .roll-field {font-size:16px}
+#boardPane .roll-no {font-variant-numeric:lining-nums}
+#boardPane .roll-poster {touch-action:auto;-webkit-user-select:auto}
+#boardPane .roll-share [hidden]{display:none!important}
+#boardPane .roll-inviteinfo .roll-download {background:#fffdf7}
+#boardPane .roll-pinned .roll-cta#boardCard{width:auto;color:#fff9eb;font-size:14px}
+#boardPane .roll-locate {padding:0;background:transparent}
+#boardPane .roll-locate:hover .roll-own b{text-decoration:underline;text-underline-offset:3px}
+#boardPane .roll-head .roll-coverage {font-weight:500}
+@media (max-height:520px){#boardPane .roll-share .roll-poster{max-width:42dvh}#boardPane .roll-share{gap:10px}#boardPane .roll-inviteinfo h3{font-size:17px}#boardPane .roll-inviteinfo{gap:6px}#boardPane .roll-inviteinfo p{font-size:12px}}
+
+/* Leave space for the seal and the refresh action on narrow phones. */
+#boardPane .roll-caption { min-width: 0; max-width: calc(100% - 68px); }
+#boardPane .roll-count { flex-wrap: wrap; }
+#boardPane .roll-title:lang(en) { letter-spacing: .01em; }
+@container (max-width: 400px) {
+  #boardPane .roll-title:lang(en) { font-size: clamp(16px,5.8cqw,22px); }
+  #boardPane .roll-years { letter-spacing: .08em; }
+  #boardPane .roll-caption { max-width: calc(100% - 58px); }
+  #boardPane .roll-count .roll-coverage { white-space: normal; }
+}
+
+#boardPane .roll-fresh:empty {display:none}
+#boardPane .roll-fresh {font-size:12px;color:#5e665d;padding:7px 4px 2px}
+
+#returns #arrivalLine, #boardPane .roll-visits{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;padding:10px 15px;background:#e8eedf;color:var(--sea);border-radius:12px;flex-wrap:wrap;font-size:14px;font-variant-numeric:tabular-nums}
+#returns #arrivalLine {grid-column:1/-1;margin-bottom:-8px}
+#returns #arrivalLine span,#boardPane .roll-visits b{font-size:13px}
+#boardPane .roll-visits{margin-top:9px}
+#boardPane .roll-visits b{color:var(--hot)}
+#returns .rollPrompt{margin:0 0 14px;font:650 19px/1.32 var(--serif);color:var(--sea)}
+#extraFields{padding:7px 0 2px;border-bottom:1px solid var(--edge)}
+#extraFields summary{font-size:13px;cursor:pointer;padding:7px 0;color:var(--sea);font-weight:550}
+#extraFields summary small{font-size:11px;color:var(--quiet);font-weight:400;padding-left:8px}
+#extraFields .hcFields{margin:4px 0 11px}
+#returnForm .fine{font-size:12px;line-height:1.5;color:var(--quiet)}
+@media(max-width:700px),(max-height:520px){
+  #returns #arrivalLine,#boardPane .roll-visits{padding:7px 10px;font-size:12px}
+  #returns #arrivalLine{margin-bottom:0}
+  #returns #arrivalLine span,#boardPane .roll-visits b{font-size:12px}
+  #returns .rollPrompt{font-size:16px;margin:0 0 9px}
+  #extraFields{padding:3px 0}
+  #extraFields summary{padding-block:6px}
+  #returnForm .fine{font-size:11px}
+}
+@media(max-width:390px) and (max-height:692px),(max-height:414px) and (orientation:landscape){
+  #returns .rollPrompt{display:none}
+  #returns #arrivalLine{font-size:11px;gap:2px 5px}
+}
+
+/* Keep the default invitation compact. Secondary actions appear on demand. */
+#boardPane .roll-inviteinfo .roll-cta,#boardPane .roll-download{gap:7px;min-height:44px}
+#boardPane .roll-inviteinfo :is(button,a) svg,#copyCohort svg,.classShareOptions button svg{width:17px;height:17px;flex-shrink:0}
+#boardPane .roll-inviteinfo .roll-cta[aria-expanded=true]{background:#103e34}
+#boardPane .roll-inviteinfo .roll-cta[aria-busy],#copyCohort[aria-busy]{opacity:.75;cursor:progress}
+#boardPane .roll-poster[role=button]{cursor:zoom-in}
+#boardPane .roll-safe{text-align:center}
+.classShareOptions{background:#ecf0e6;border:1px solid #dce4d9;border-radius:13px;padding:12px;grid-column:1/-1;min-width:0;scroll-margin-block:14px}
+.classShareOptions[hidden]{display:none!important}
+#boardPane .classShareOptions p,#returnDone .classShareOptions p{line-height:1.5;font-size:13px;margin:0;color:#234e44;font-weight:500}
+#boardPane .classShareOptions .classShareResult,#returnDone .classShareOptions .classShareResult{font-size:12px;margin:7px 0 0;color:#2c6654}
+.classShareOptions .classShareResult:empty{display:none}
+.classShareOptions>div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+.classShareOptions button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:39px;background:#fffef6;border:1px solid #d0dacc;border-radius:9px;color:#15483d;font-size:13px;font-weight:600;padding:5px}
+.classShareOptions button:hover{background:#f9e9c9}
+.classShareOptions textarea{width:100%;height:110px;padding:8px;display:block;resize:vertical;background:#fffef8;color:#1c4740;font-size:16px;line-height:1.35;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere;white-space:pre-wrap;border:1px solid #b2c4b7;border-radius:9px;margin-top:8px}
+#boardPane .roll-share .classShareOptions .roll-field{margin-top:8px;min-width:0;font-size:16px}
+#returnDone #cardChannels{margin-top:8px}
+@media(max-width:385px),(max-height:410px){
+ .classShareOptions{padding:9px}
+ .classShareOptions button{font-size:12px}
+ .classShareOptions button svg{display:none}
+ #boardPane .roll-inviteinfo .roll-cta,#boardPane .roll-download{gap:5px;font-size:12px}
+}
+
+/* Keep anonymous visits visually separate from the voluntary class total. */
+#boardPane .roll-visits { display:block; padding:12px 14px 9px }
+.visit-numbers { display:flex; align-items:center; justify-content:space-around; gap:0 }
+.visit-metric { align-items:baseline; justify-content:center; display:flex; gap:5px; flex:1; white-space:nowrap }
+.visit-metric+.visit-metric { border-left:1px solid #31584f30 }
+.visit-metric strong { font-size:18px; font-weight:650; line-height:1.15; font-variant-numeric:tabular-nums }
+.visit-metric:first-child strong { color:var(--hot) }
+.visit-metric :is(span,small) { font-size:12px; color:var(--sea); font-weight:500 }
+.visit-metric small:empty { display:none }
+.visit-note { display:block; text-align:center; font-size:11px; line-height:1.45; color:#55645d; margin-top:7px }
+@media(max-width:760px){
+  #boardPane .roll-visits { padding:8px 3px 6px }
+  .visit-metric { display:block; line-height:1.55; text-align:center }
+  .visit-metric span { display:block; font-size:11px }
+  .visit-metric strong { font-size:clamp(13px,4.2vw,17px) }
+  .visit-metric small { padding-left:2px; font-size:10px }
+  .visit-note { margin-top:4px; font-size:10px }
+}
+
+#boardPane .roll-share-actions {display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
+#boardPane .roll-share-actions button {margin:0;font-size:14px;min-height:43px;gap:6px;border-radius:12px}
+#boardPane .roll-share-actions svg {width:18px;height:18px}
+#boardPane .roll-download {display:flex;color:var(--sea);background:#fffdf5}
+@media(max-width:370px){#boardPane .roll-share-actions button{font-size:13px;gap:4px;padding-inline:6px}}

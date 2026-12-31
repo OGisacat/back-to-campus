@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-invite="gate">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1b373a">
+<meta name="description" content="{{desc}}">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="canonical" href="{{public}}{{path}}">
+<link rel="image_src" href="{{public}}/{{base}}-thumb.jpg">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:site_name" content="重回云大附中">
+<meta property="og:url" content="{{public}}{{path}}">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{desc}}">
+<meta property="og:image" content="{{public}}/{{base}}-cover.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{alt}}">
+<meta itemprop="name" content="{{title}}">
+<meta itemprop="description" content="{{desc}}">
+<meta itemprop="image" content="{{public}}/{{base}}-thumb.jpg">
+<meta name="twitter:title" content="{{title}}">
+<meta name="twitter:description" content="{{desc}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{{public}}/{{base}}-cover.jpg">
+<title>{{title}}</title>
+<script>/*WECHAT_MENU*/</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 64 64' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='64' height='64' rx='15' fill='%23ad442a'/%3E%3Cpath fill='%23fff3d9' d='M7 13h50v9H7zm4 12h7v24h-7zm11 0h5v24h-5zm15 0h5v24h-5zm9 0h7v24h-7zM6 51h52v4H6z'/%3E%3C/svg%3E">
+<style id="firstPaint">/*OPENING*/</style>
+<!--PREFETCH-->
+</head>
+<body>
+<div id="loading">
+ <img id="openingPhoto" src="CARD_THUMB_URL" alt="" width="360" height="360" decoding="async" referrerpolicy="no-referrer">
+ <div id="frontHaze"></div><div id="grain"></div>
+ <div class="openingBrand">
+  <svg viewBox="0 0 48 45" aria-hidden="true"><path d="M4 7h40v5H4zm3 9h5v20H7zm9 0h3v20h-3zm13 0h3v20h-3zm7 0h5v20h-5zM2 38h44v2H2zM10 4h28"/></svg>
+  <div><b>YUSS</b><small>EST. 1927</small></div>
+ </div>
+ <div id="loadBody">
+  <div class="timeMark"><i></i><span>一二一</span><i></i></div>
+  <h2>重回云大附中</h2>
+  <p class="schoolName">Yunnan University Secondary School</p>
+  <div id="introCount" role="status" hidden></div>
+  <div class="addressLine" data-zh="昆明 · 一二一大街 226 号" data-en="No. 226, 121 Street · Kunming"></div>
+  <div id="bootProgress">
+   <svg id="bootGate" viewBox="0 0 300 57" aria-hidden="true">
+    <defs>
+     <g id="gateDrawing">
+      <path d="M2 55h296M16 54V22h83M284 54V22h-83M14 21V17h86m100 0h86v4M21 20V8h78m180 12V8h-78M18 7h81m102 0h81M98 53V4h104v49M94 4V1h112v3"/>
+      <path d="M23 26h67v10H23zM210 26h67v10h-67zM23 44h67v10H23zM210 44h67v10h-67zM17 40h79m108 0h79M27 11h61m124 0h61"/>
+      <path d="M35 26v10m12-10v10m12-10v10m12-10v10m12-10v10m134-10v10m12-10v10m12-10v10m12-10v10m12-10v10M34 44v10m23-10v10m21-10v10m144-10v10m21-10v10m23-10v10"/>
+      <path d="M105 10h90v17h-90zM124 28v22m-11 0V28m63 0v22m11 0V28M103 51h94M129 49V35h42v14M143 36v12m14-12v12"/>
+      <path stroke-width="2.7" d="M127 18h4m10 0h4m10 0h4m10 0h4"/>
+     </g>
+    </defs>
+    <use href="#gateDrawing" class="drawing"></use>
+    <g class="drawn"><use href="#gateDrawing"></use></g>
+   </svg>
+   <div class="loadBar" role="progressbar" aria-label="校园加载进度" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+   <p id="status" role="status" aria-live="polite">正在加载校园…</p>
+  </div>
+  <div id="bootHelp" hidden><button type="button" id="retryBoot">重新加载</button><a id="bootTour" href="?tour=1">先看影集</a></div>
+  <button id="enter" hidden>
+    <svg viewBox="0 0 36 24" aria-hidden="true"><path d="M2 12Q18-7 34 12Q18 31 2 12Z"/><circle cx="18" cy="12" r="5.8"/><circle cx="18" cy="12" r="1.75" fill="currentColor"/></svg>
+    <span id="enterWord">睁开眼睛</span>
+  </button>
+ </div>
+ <footer id="startFoot">
+  <div class="mottoOpen">读好书　交好友　行远路　做大事</div>
+  <div id="introSounds" hidden>
+   <button id="introMute"><i id="introMuteIcon" data-icon="sound"></i><span id="introMuteText">音效已开</span></button>
+   <span aria-hidden="true"></span>
+   <button id="introBells"><i data-icon="bell"></i><span id="introBellText">上下课铃</span></button>
+  </div>
+ </footer>
+</div>
+<script>/*BOOT*/</script>
+<style>/*STYLE*/</style>
+<canvas id="main" aria-label="云大附中一二一校区三维漫游"></canvas>
+<div class="shade passive"></div>
+<div id="hud" hidden>
+ <header id="brand" class="passive">
+  <div class="logotype"><h1 data-zh="云大附中" data-en="YUSS">云大附中</h1><span id="stamp">昆明</span></div>
+  <div class="subline"><span></span><b data-zh="YUSS · 一二一校区" data-en="YUSS · 121 STREET">YUSS · 一二一校区</b><span></span></div>
+ </header>
+ <div class="eraPicker">
+   <div class="dayToggle glass" role="group" aria-label="校园场景">
+     <button id="plain"><span data-zh="平日" data-en="Day">平日</span></button>
+     <button id="fest"><span data-zh="校庆日" data-en="Jubilee">校庆日</span></button>
+   </div>
+   <button id="rankDoor" aria-haspopup="dialog"><i data-icon="trophy"></i><span data-zh="返校榜" data-en="Ranks">返校榜</span><b id="rollCount" hidden></b></button>
+ </div>
+ <nav class="doorNav glass" aria-label="教学楼">
+  <button id="findClass"><i data-icon="book"></i><span data-zh="找班级" data-en="Class"></span><kbd>B</kbd></button>
+  <button id="floors"><i data-icon="stairs"></i><span data-zh="楼层" data-en="Floors"></span></button>
+  <button id="returnBook" aria-haspopup="dialog"><i data-icon="student"></i><span data-zh="返校卡" data-en="My card"></span></button>
+ </nav>
+ <nav id="washroomNav" class="glass" aria-label="选择卫生间" hidden><button type="button"></button><button type="button"></button></nav>
+ <button id="liftAction" class="glass" hidden aria-keyshortcuts="Enter" aria-haspopup="dialog">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M5 5l3-3 3 3m2-3 3 3 3-3"/></svg>
+   <span>乘电梯</span><kbd aria-hidden="true">↵</kbd>
+ </button>
+ <button id="stallAction" class="glass" hidden aria-keyshortcuts="Enter"><i data-icon="cubicle"></i><span></span><kbd aria-hidden="true">↵</kbd></button>
+ <nav id="parkingNav" class="glass" aria-label="敏苑车棚" hidden>
+  <button data-go="racks"><span data-zh="上层单车" data-en="Bicycles ↑"></span></button>
+  <button data-go="motorbay"><span data-zh="下层电动车" data-en="E-bikes ↓"></span></button>
+  <button id="goThird"><span data-zh="去 3 号梯" data-en="Stair 3"></span></button>
+  <button id="goSecond"><span data-zh="走到 2 号梯" data-en="To stair 2"></span></button>
+  <button data-go="bikes"><span data-zh="回院子" data-en="Exit"></span></button>
+ </nav>
+ <div id="classActions" hidden>
+  <button class="glass" id="sit" hidden><i data-icon="seat"></i><span></span></button>
+  <button class="glass" id="seatChoice" hidden><span data-zh="选座位" data-en="Pick seat"></span></button>
+  <button class="glass" id="chalkSwitch"   hidden><i data-icon="board"></i><span></span></button>
+ </div>
+ <div id="skyControls">
+  <button id="day" class="glass" type="button" data-key="T" aria-keyshortcuts="T" aria-label="切换昼夜"><i data-icon="sun"></i><span>白昼</span></button>
+  <div id="tools" class="glass" role="toolbar" aria-label="漫游工具">
+  <button id="audio" data-icon="mute" data-zh="开启音效" data-en="Sound on" data-key="V"></button>
+  <button id="camera" data-icon="camera" data-zh="拍照" data-en="Take a photo" data-key="F"></button>
+  <button id="shareCampus" data-icon="share" data-zh="邀请同学" data-en="Invite a classmate" title="邀请同学" aria-haspopup="dialog"></button>
+  <button id="help" data-icon="settings" data-zh="漫游设置与帮助" data-en="Settings and help" data-key="H"></button>
+  </div>
+ </div>
+ <button id="mini" class="glass" data-zh="打开校园地图" data-en="Campus map" data-key="N">
+   <canvas id="radar"></canvas>
+   <span class="north">N</span><i class="expand" data-icon="expand"></i>
+   <span id="where"><i data-icon="pin"></i><b id="here"></b><kbd>N</kbd></span>
+ </button>
+ <button id="toSenior" type="button" class="glass" data-go="min"><i data-icon="pin"></i><span data-zh="瞬移到初三" data-en="Grade 9"></span></button>
+ <button id="courtEra" type="button" class="glass" aria-label="切换操场年代" aria-pressed="false" hidden>
+   <span>2016 前</span><span>2016 后</span>
+ </button>
+ <button id="quitWalk" class="glass" hidden><span id="walkPhase"></span><b data-zh="自由走" data-en="Walk freely"></b></button>
+ <footer class="glass" id="keys" aria-label="电脑操作">
+   <button id="lookMode" type="button" aria-pressed="false" title="双击校园画面，或点这里开启鼠标环顾">
+    <i data-icon="mouseLook"></i><kbd hidden>Esc</kbd><b>双击环顾</b>
+   </button>
+   <span id="walkKeys"><span class="letterKeys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><b>行走</b></span>
+   <span id="runKeys"><kbd>Shift</kbd><b>跑步</b></span>
+   <button id="jumpKey"><kbd></kbd><b></b></button>
+   <button id="flight" aria-pressed="false"><kbd>X</kbd><b></b></button>
+   <button id="resetLens"><kbd>0</kbd><b>回正</b></button>
+ </footer>
+ <i id="viewPoint" aria-hidden="true" hidden></i>
+ <button id="style" data-zh="切换为画报风格" data-en="Poster style" data-key="P">
+   <span id="stack"></span><span id="card"><canvas id="miniArt" width="184" height="164"></canvas><i data-icon="brush"></i></span>
+ </button>
+ <div id="credit" data-zh="校园记忆 · 非官方复原" data-en="Unofficial reconstruction"></div>
+ <button id="sendNote" class="glass" aria-haspopup="dialog"><i data-icon="message"></i><span data-zh="反馈" data-en="Feedback"></span></button>
+ <div id="paceSwitch" class="glass touch" role="group" aria-label="移动速度">
+  <button id="paceWalk" aria-pressed="true"><span data-zh="走" data-en="Walk">走</span></button>
+  <button id="paceRun" aria-pressed="false"><span data-zh="跑" data-en="Run">跑</span></button>
+ </div>
+ <div id="move" class="touch thumbpad" role="group" aria-label="移动摇杆">
+   <i data-icon="chevron"></i><i data-icon="chevron"></i><i data-icon="chevron"></i><i data-icon="chevron"></i>
+   <span id="stick" class="thumbcap" data-icon="walkPad"></span>
+ </div>
+ <div id="altitude" class="touch">
+   <button id="airTouch" aria-pressed="false"><i data-icon="fly"></i><span></span></button>
+   <button id="rise"><i></i><span></span></button>
+   <button id="fall" data-zh="下降" data-en="Descend" hidden><i data-icon="fall"></i><span data-zh="降" data-en="Down">降</span></button>
+ </div>
+ <div id="notice" class="passive" role="status"></div>
+ <div id="roadBlink" class="passive" aria-hidden="true"></div>
+ <div id="roadNote" class="passive" role="status" aria-atomic="true"></div>
+</div>
+<dialog id="sharePanel" aria-labelledby="shareHeading">
+ <button data-close class="close" data-icon="close" data-zh="关闭" data-en="Close"></button>
+ <div class="inviteHeader">
+  <div class="postKicker"><i></i> YUSS &nbsp; / &nbsp; <span data-zh="返校邀请" data-en="INVITATION"></span></div>
+  <h2 id="shareHeading" data-zh="约同学回云附" data-en="Back to YUSS">约同学回云附</h2>
+  <div id="inviteChoices" role="group" aria-label="选择邀请封面">
+    <button data-invite-choice="gate" type="button" aria-pressed="true"><span data-zh="校门口" data-en="Gate">校门口</span></button>
+    <button data-invite-choice="classroom" type="button" aria-pressed="false"><span data-zh="老教室" data-en="Classroom">老教室</span></button>
+    <button data-invite-choice="track" type="button" aria-pressed="false"><span data-zh="操场上" data-en="Track">操场上</span></button>
+  </div>
+ </div>
+ <div id="posterSheet"><img id="campusPoster" role="button" tabindex="0" aria-haspopup="dialog" width="1080" height="1440" alt="重回云大附中邀请函"></div>
+ <div id="linkSample">
+   <div class="linkKicker" data-zh="分享卡片预览" data-en="LINK PREVIEW">分享卡片预览</div>
+   <div class="linkCard" aria-live="polite" aria-atomic="true">
+     <b id="inviteTitle"></b>
+     <div class="linkSummary"><p id="inviteText"></p><img width="56" height="56" id="inviteThumb" alt=""></div>
+   </div>
+ </div>
+ <div class="shareDetails">
+  <p id="shareHint" aria-live="polite"></p>
+  <p id="wxCheck" hidden aria-live="polite"></p>
+  <div class="shareActions">
+   <button type="button" id="openPoster" aria-haspopup="dialog"><i data-icon="postcard"></i><span data-zh="海报分享" data-en="Poster"></span></button>
+   <button type="button" id="shareNative"><i data-icon="share"></i><span data-zh="分享" data-en="Share"></span></button>
+  </div>
+  <div id="linkFallback" hidden>
+   <input id="shareURL" readonly aria-label="校园链接">
+   <button type="button" id="copyShare"><span data-zh="复制链接" data-en="Copy link"></span></button>
+  </div>
+  <p role="status" id="shareStatus" hidden></p>
+ </div>
+</dialog>
+<dialog id="posterView" aria-labelledby="posterPrompt">
+ <button data-close class="close" data-icon="close" data-zh="关闭" data-en="Close"></button>
+ <p id="posterPrompt"></p>
+ <img id="posterImage" width="1080" height="1440" alt="返校邀请">
+ <div id="posterActions" hidden>
+  <a id="savePoster" download="重回云大附中.jpg"><i data-icon="download"></i><span data-zh="保存海报" data-en="Save poster"></span></a>
+  <button type="button" id="sendPoster" hidden><i data-icon="share"></i><span data-zh="发送图片" data-en="Share image"></span></button>
+ </div>
+</dialog>
+<dialog id="wechatGuide" aria-labelledby="guideTitle" aria-describedby="guideTimeline guideStatus">
+ <svg class="menuArrow" viewBox="0 0 146 96" fill="none" aria-hidden="true">
+   <path d="M7 86C37 60 77 111 114 18" stroke-linecap="round" stroke-width="3.7" stroke-dasharray="5 8"/>
+   <path d="M90 24Q114 13 118 5L132 33" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+ </svg>
+ <div class="guideSheet">
+  <button data-close class="close" data-icon="close" data-zh="关闭" data-en="Close"></button>
+  <div class="postKicker"><i></i> YUSS &nbsp; / &nbsp; <span data-zh="微信分享" data-en="WECHAT"></span></div>
+  <h2 id="guideTitle"><span data-zh="点右上角的" data-en="Tap the top-right"></span><i aria-label="更多">···</i></h2>
+  <div id="guideText">
+   <div class="momentOption"><i data-icon="moments"></i><strong>分享到朋友圈</strong><span id="guideTimeline"></span></div>
+   <section class="momentArea" aria-label="朋友圈配文">
+    <div class="momentTools">
+     <b>朋友圈配文</b>
+     <button type="button" id="momentToggle" aria-expanded="true" aria-controls="momentBody">跳过</button>
+     <button type="button" id="momentNext" aria-controls="momentText">换一句</button>
+     <button type="button" id="momentCopy"><i data-icon="copy"></i>复制配文</button>
+    </div>
+    <div id="momentBody">
+     <div id="momentText" aria-live="polite" lang="zh-CN"></div>
+     <i aria-hidden="true">1927<br>│<br>2027</i>
+    </div>
+    <div id="momentNote" role="status"></div>
+   </section>
+   <div class="guideSample"><img id="guideThumb" width="60" height="60" alt=""><div><b id="guideName"></b><span id="guideSource"></span></div></div>
+   <div class="friendOption"><i data-icon="send"></i><strong>发送给朋友</strong><span id="guideFriend"></span></div>
+  </div>
+  <p id="guideStatus" aria-live="polite" hidden></p>
+  <div class="guideActions">
+   <button id="guidePoster" type="button"><i data-icon="postcard"></i><span data-zh="海报分享" data-en="Poster"></span></button>
+   <button id="guideDone" type="button" data-zh="知道了" data-en="Got it"><span data-zh="知道了" data-en="Got it"></span></button>
+  </div>
+ </div>
+</dialog>
+<script type="application/json" id="shareMedia">{}</script>
+<!--HOMECOMING-->
+<div class="passive" id="flash"></div>
+<div class="passive" id="transit"><div id="liftProgress" hidden><span>敏 苑</span><b></b></div></div>
+<dialog id="liftPanel" aria-labelledby="liftTitle">
+ <button type="button" data-close class="close" data-icon="close" aria-label="关闭电梯选层"></button>
+ <div id="liftCurrent"></div>
+ <h2 id="liftTitle">敏苑电梯</h2>
+ <div id="liftKeys" role="group" aria-label="选择楼层">
+   <button type="button" data-floor="5">5 楼<small></small></button>
+   <button type="button" data-floor="6">6 楼<small></small></button>
+   <button type="button" data-floor="3">3 楼<small></small></button>
+   <button type="button" data-floor="4">4 楼<small></small></button>
+   <button type="button" data-floor="1">1 楼<small></small></button>
+   <button type="button" data-floor="2">2 楼<small></small></button>
+ </div>
+</dialog>
+<dialog class="readingPanel" id="seatPanel" aria-labelledby="seatTitle">
+ <button class="close" data-close data-icon="close" data-zh="关闭" data-en="Close"></button>
+ <div class="seatKicker">YUSS　 /　 一二一</div>
+ <h2 id="seatTitle" data-zh="你坐在哪一排？" data-en="Where did you sit?"></h2>
+ <div class="panelScroll">
+  <p id="seatPlace"></p>
+ <div class="seatFront"><i></i><span data-zh="黑 板" data-en="CHALKBOARD"></span><i></i></div>
+ <div class="seatDirections"><span data-zh="靠窗" data-en="Window"></span><span data-zh="讲台" data-en="Teacher"></span><span data-zh="走廊" data-en="Hall"></span></div>
+ <div id="seatPlan"></div>
+ <p id="seatNote" data-zh="两人同桌，点座号坐下。每排从窗边数起。" data-en="Pick a desk. Numbers start by the windows. Layouts are illustrative."></p>
+ </div>
+</dialog>
+<dialog id="atlas">
+ <div class="mapArea">
+  <canvas id="chart"></canvas>
+  <div class="scope"><button id="schoolView"><span data-zh="校园" data-en="Campus">校园</span></button><button id="yardView"><span data-zh="西门" data-en="West">西门</span></button><button id="streetView"><span data-zh="一二一大街" data-en="121 Street">一二一大街</span></button></div>
+  <div class="zoom"><button id="zoomIn" data-icon="plus" data-zh="放大地图" data-en="Zoom in"></button><button id="zoomOut" data-icon="minus" data-zh="缩小地图" data-en="Zoom out"></button><button id="resetZoom" data-icon="focus" data-zh="显示全校" data-en="Fit campus"></button></div>
+  <div class="mapHint" data-zh="点选前往 · 拖动平移 · 滚轮缩放" data-en="Click to visit · Drag to pan · Scroll to zoom"></div>
+  <button id="mapReturn" aria-haspopup="dialog"><i data-icon="top"></i><span data-zh="返校榜" data-en="Roll call"></span></button>
+  <button class="close" data-close data-icon="close" data-zh="关闭" data-en="Close"></button>
+ </div>
+ <aside>
+  <h2 data-zh="校园地图" data-en="Campus map"></h2>
+  <label class="search"><i data-icon="search"></i><input id="query" type="search" autocomplete="off" maxlength="60" placeholder="搜索地点" aria-label="搜索地点"></label>
+  <div class="walkChoices laneChoices">
+   <button id="goWest"><i data-icon="play"></i><span data-zh="走到西门" data-en="West gate">走到西门</span><small>0:31</small></button>
+   <button id="goWenchang" hidden><i data-icon="play"></i><span data-zh="去文昌巷" data-en="Wenchang">去文昌巷</span><small>0:44</small></button>
+   <button id="goWenhua" hidden><i data-icon="play"></i><span data-zh="逛文化巷" data-en="Wenhua">逛文化巷</span><small>0:48</small></button>
+   <button id="goMin"><i data-icon="play"></i><span data-zh="走进敏苑" data-en="Min Yuan">走进敏苑</span><small>1:45</small></button>
+  </div>
+  <div class="walkChoices">
+   <button id="goArrival"><i data-icon="play"></i><span data-zh="上学路" data-en="To school">上学路</span><small>1:40</small></button>
+   <button id="goBreak"><i data-icon="play"></i><span data-zh="课间散步" data-en="Recess">课间散步</span><small>1:00</small></button>
+  </div>
+  <nav id="places"></nav>
+  <div id="tip"></div>
+ </aside>
+</dialog>
+<dialog id="plaquePanel" aria-labelledby="plaqueRoom">
+ <button class="close" type="button" data-close data-icon="close" aria-label="关闭"></button>
+ <div id="plaqueRoom"></div>
+ <canvas id="plaqueArt" width="736" height="304" role="img"></canvas>
+ <button type="button" id="plaqueEnter">进教室<i data-icon="chevron"></i></button>
+</dialog>
+<dialog class="readingPanel" id="roomsPanel" aria-labelledby="roomTitle">
+ <button class="close" data-close data-icon="close" data-zh="关闭" data-en="Close"></button>
+ <header>
+  <div class="classYear">YUSS <i></i> 一二一</div>
+  <h2 id="roomTitle" data-zh="回到教室" data-en="Back to class"></h2>
+ </header>
+ <div class="panelScroll">
+  <nav id="switchSearch">
+  <button id="classMode"><i data-icon="book"></i><span data-zh="按班级" data-en="Classes"></span></button>
+  <button id="wingMode"><i data-icon="stairs"></i><span data-zh="按楼层" data-en="Floors"></span></button>
+ </nav>
+ <section id="byClass">
+  <nav id="grades"></nav>
+  <div id="numberList"></div>
+  <div class="chosen">
+    <div><b id="chosenClass"></b><small id="statusClass"></small></div>
+    <span id="chosenDoor"></span>
+    <span id="classSide"></span>
+  </div>
+  <div class="roomActions">
+    <button id="atDoor"><span data-zh="到门口" data-en="Doorway"></span></button>
+    <button id="inRoom"><span data-zh="进教室" data-en="Enter classroom"></span><i data-icon="chevron"></i></button>
+  </div>
+  <details id="roomPlan">
+    <summary><span data-zh="看同层教室和楼梯" data-en="See this floor"></span></summary>
+    <div id="roomSketch"></div>
+    <p id="planSource"></p>
+  </details>
+  <details id="fixRoom">
+    <summary><span data-zh="按记忆调整班牌" data-en="Adjust class location"></span></summary>
+    <select id="chooseDoor" aria-label="选择教室"></select>
+    <p id="exchangeInfo" aria-live="polite"></p>
+    <div><button id="exchange"></button><button id="restoreClass"></button></div>
+  </details>
+ </section>
+ <section id="byWing" hidden>
+  <select id="wingList" aria-label="选择楼栋"></select>
+  <nav id="levels"></nav>
+  <div id="landingList"></div>
+  <div id="doorList"></div>
+ </section>
+ <button id="goWalk"><i data-icon="stairs"></i><span data-zh="跟着走一遍 · 从操场上楼进教室" data-en="Guided walk · Track to classroom"></span><small>26 s</small></button>
+ <button id="goTower"><i data-icon="stairs"></i><span data-zh="敏苑 · 从白柱门厅上二楼" data-en="Min · From the portico to level 2"></span><small>38 s</small></button>
+ <button id="goStaff"><i data-icon="pin"></i><span data-zh="敏苑 · 从电梯厅到教师办公室" data-en="Min · Lift lobby to staff room"></span><small>16 s</small></button>
+ <button id="goNorth" ><i data-icon="pin"></i><span data-zh="绕过白墙 · 下宽阶去初三" data-en="White wall · Steps to Min Yuan"></span><small>39 s</small></button>
+ <p id="mapCaveat" data-zh="每个年级 24 班。楼层和班牌是示意。按记忆调整只保存在本机。" data-en="These room numbers and class locations are illustrative. Changes stay in this browser."></p>
+ <div id="swapStatus" role="status"></div>
+ </div>
+</dialog>
+<dialog id="album" aria-labelledby="photoPlace">
+ <button class="close" data-icon="close" data-close data-zh="关闭"></button>
+ <div class="photoBar"><i data-icon="pin"></i><b id="photoPlace"></b></div>
+ <img id="preview" alt="校园照片">
+ <p id="photoHint" role="status" hidden></p>
+ <div class="row">
+  <button type="button" id="frame" aria-pressed="true"><i data-icon="frame"></i><span>明信片</span></button>
+  <button type="button" id="copyPhoto" hidden><i data-icon="copy"></i><span>复制图片</span></button>
+  <button type="button" id="sharePhoto" disabled><i data-icon="share"></i><span>分享照片</span></button>
+ </div>
+</dialog>
+<dialog class="readingPanel" id="about">
+ <button data-close class="close" data-icon="close" data-zh="关闭" data-en="Close"></button>
+ <h2 data-zh="漫游设置" data-en="Settings"></h2>
+ <div class="panelScroll">
+  <div class="scenePrefs">
+   <button id="friends" type="button" aria-pressed="true"><i data-icon="friends"></i><span data-zh="显示师生" data-en="People"></span><b aria-hidden="true"></b></button>
+   <button id="bellControl" type="button" aria-haspopup="dialog"><i data-icon="bell"></i><span data-zh="上下课铃" data-en="Bells"></span><i data-icon="chevron"></i></button>
+   <div class="stepMix">
+    <label for="footLevel"><span data-zh="脚步音量" data-en="Footsteps"></span><input id="footLevel" type="range" min="0" max="100" step="5" value="40"><output id="footValue" for="footLevel">40%</output></label>
+    <button id="playSteps" type="button"><i data-icon="play"></i><span data-zh="试听" data-en="Try"></span></button>
+   </div>
+   <div class="stepMix">
+    <label for="ambience"><span data-zh="环境音量" data-en="Ambience"></span><input id="ambience" type="range" min="0" max="100" step="5" value="35"><output id="ambientValue" for="ambience">35%</output></label>
+    <button id="muteAmbience" type="button"><i data-icon="mute"></i><span data-zh="静音" data-en="Mute"></span></button>
+   </div>
+  </div>
+ <section class="courtChoice" aria-label="操场年代">
+  <b>操场年代</b>
+  <div class="lookModes">
+   <button type="button" id="concreteCourt" aria-pressed="true">2016 年前</button>
+   <button type="button" id="rubberCourt" aria-pressed="false">2016 年后</button>
+  </div>
+ </section>
+ <section id="stickSettings" role="group" aria-labelledby="stickTitle">
+   <div class="lookRow">
+    <b id="stickTitle" data-zh="左右推杆" data-en="Stick"></b>
+    <div class="lookModes">
+     <button id="turnMode" type="button" aria-pressed="true"><span data-zh="转向" data-en="Steer"></span></button>
+     <button id="strafeMode" type="button" aria-pressed="false"><span data-zh="横移" data-en="Strafe"></span></button>
+    </div>
+   </div>
+   <small id="turnHint" data-zh="前后走，左右转，斜着推可以边走边拐。" data-en="Push forward to walk. Steer sideways or diagonally."></small>
+   <small id="strafeHint" hidden data-zh="左右平移，视角保持不动。滑动画面再转头。" data-en="Step sideways without turning. Swipe the scene to look."></small>
+  </section>
+ <section id="guide"></section>
+ <p class="fullName" data-zh="云大附中 · 昆明市一二一大街 226 号" data-en="YUSS · 121 Street Campus, Kunming"></p>
+ <p id="aboutText" data-zh="根据校庆照片、校史图、学校影像和校友回忆创作。文昌巷天桥南端可沿文化巷走到云大宾馆。绕过白墙往西，沿树荫路走到西门。从路口往右下台阶，穿过初三水泥院，可以进入双层车棚和白柱门厅。走进敏苑大厅，左侧是宽楼梯，右边靠窗有两部电梯。过街可以走天桥，遇车会回到人行道或校门前。班牌和室号为示意，室内、坡道、花台、停车区、小门和桥梯细节有推定。仅供回忆。拍照只在本机完成。" data-en="A reconstruction informed by the school’s anniversary photos, campus plan and later images. Distances, shops and some buildings are approximate. Explore the stacked bike decks and Min’s two galleries. There are two lifts on the right by the window. Use the footbridges to cross the street. Room assignments are illustrative. Photos stay on your device."></p>
+ <div class="records"><a id="notes" href="/notes.html" target="_blank" rel="noreferrer" data-zh="复原依据 ↗" data-en="Sources ↗"></a><a target="_blank" rel="noreferrer" href="https://www.yuss.cn/channels/54.html" data-zh="校庆照片 ↗" data-en="Archive photos ↗"></a><a target="_blank" rel="noreferrer" href="https://www.yuss.cn/channels/10.html" data-zh="校史图 ↗" data-en="School plan ↗"></a></div>
+ <div class="sources"><a href="https://www.sohu.com/a/535526665_391586" rel="noreferrer" target="_blank" data-zh="大街与天桥 ↗" data-en="Street photos ↗"></a><a href="https://www.yuss.cn/video/gzyf.mp4#t=51" rel="noreferrer" target="_blank" data-zh="校门影像 ↗" data-en="Front gate footage ↗"></a></div>
+ <div class="sources"><a href="https://www.bilibili.com/video/BV1SQ4y1W7u2/" rel="noreferrer" target="_blank" data-zh="校园实拍 ↗" data-en="Campus walk ↗"></a><a href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank">© OpenStreetMap contributors</a></div>
+ <details id="authorNote">
+  <summary>写在前面</summary>
+  <!--AUTHOR_NOTE-->
+ </details>
+ <div class="actionRow"><button id="home"><i data-icon="gate"></i><span data-zh="回到校门" data-en="Front gate"></span></button><button id="over"><i data-icon="fly"></i><span data-zh="俯瞰校园" data-en="Aerial view"></span></button></div>
+ </div>
+</dialog>
+<dialog class="readingPanel" id="bellPanel" aria-label="上下课铃">
+ <button data-close class="close" data-icon="close" data-zh="关闭" data-en="Close"></button>
+ <small data-zh="YUSS　 /　 校园广播" data-en="YUSS　 /　 CAMPUS RADIO"></small>
+ <div class="panelScroll">
+  <section class="bellShelf">
+  <h3 data-zh="上下课铃" data-en="Class bells">上下课铃</h3>
+  <p data-zh="进校和起身时响下课铃，坐下时响上课铃。点一下试听，再点一下停止。" data-en="The dismissal bell rings on arrival and when you stand up. Sit down for class. Tap a bell to play or stop it."></p>
+  <div class="bellChoice" data-bell="begin"><button type="button" class="bellListen"><i data-icon="play"></i><span data-zh="上课铃" data-en="Start">上课铃</span></button><button type="button" class="bellPick"><span data-zh="换录音" data-en="Import"></span></button><button type="button" class="bellReset" hidden><span data-zh="还原" data-en="Reset"></span></button></div>
+  <div class="bellChoice" data-bell="end"><button type="button" class="bellListen"><i data-icon="play"></i><span data-zh="下课铃" data-en="End">下课铃</span></button><button type="button" class="bellPick"><span data-zh="换录音" data-en="Import"></span></button><button type="button" class="bellReset" hidden><span data-zh="还原" data-en="Reset"></span></button></div>
+  <p class="bellHint" data-zh="自选课铃只保存在本机。每段不超过 40 秒、8 MB。" data-en="Custom bells stay on this device. Up to 40 seconds and 8 MB each."></p>
+  <input type="file" id="bellInput" accept="audio/*" hidden>
+  <p id="bellStatus" role="status" hidden></p>
+ </section>
+ </div>
+</dialog>
+<div id="blink" hidden aria-hidden="true">
+ <div id="glare"></div>
+ <svg viewBox="0 0 1000 1000" preserveAspectRatio="none"><path id="lidTop" d="M-80 -120H1080V530H-80Z"/><path id="lidBottom" d="M-80 1150H1080V500H-80Z"/></svg>
+</div>
+<noscript>请允许浏览器运行 JavaScript 以打开 3D 校园。</noscript>
+<script type="application/json" id="tour-images">{}</script>
+<!--APP-->
+<!--CREDITS-->
+</body></html>

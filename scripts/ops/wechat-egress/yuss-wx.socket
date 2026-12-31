@@ -1,0 +1,13 @@
+[Unit]
+Description=YUSS WeChat private activation socket
+
+[Socket]
+ListenStream=/run/yuss-wx.sock
+SocketUser=root
+SocketGroup=nginx
+SocketMode=0660
+Backlog=12
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

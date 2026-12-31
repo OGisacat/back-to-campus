@@ -1,0 +1,13 @@
+[Unit]
+Description=YUSS anonymous visitor counter socket
+
+[Socket]
+ListenStream=/run/yuss-visit.sock
+SocketUser=root
+SocketGroup=nginx
+SocketMode=0660
+Backlog=64
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

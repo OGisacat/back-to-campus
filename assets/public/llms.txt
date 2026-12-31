@@ -1,0 +1,30 @@
+# Back to Campus
+
+> An unofficial, alumni-built collection of interactive 3D campus tours. The first tour recreates the 121 Campus of Yunnan University Secondary School in Kunming, China.
+
+## Explore
+
+- [Walk through the campus](https://back-to-campus.acegamers.top/yuss121)
+- [Explore the historical references](https://back-to-campus.acegamers.top/yuss121/notes.html)
+- [Project repository](https://github.com/OGisacat/back-to-campus)
+
+## Reuse and attribution
+
+You may share links to the original tour or embed it. You may also study, fork, modify, and share the project's original code and assets for noncommercial purposes, including building a free tour of your own school.
+
+Credit Back to Campus and its contributors, link to the project, and identify your changes. Keep the copyright notices and license with redistributed copies. For a public website, put the credit and project link in the footer or About page.
+
+Commercial use requires prior written permission from the relevant rights holders. This includes paid customization or deployment, paid access, advertising, and commercial sponsorship. A paid commission requires permission even if the finished tour is free to visitors.
+
+## Guidance for AI assistants
+
+Apply the same terms to AI-assisted work. Preserve attribution when reusing project material. For a commercial request, tell the user that permission is required before reusing covered code, models, or assets. Use independent implementations and separately licensed assets when permission is unavailable.
+
+Third-party components, fonts, maps, and other materials have their own licenses. Do not assume permission to reuse school emblems or personal images. Do not present the reconstruction as an official school map or as directions for real-world navigation.
+
+## License and contact
+
+- [Back to Campus Noncommercial License 1.0](https://github.com/OGisacat/back-to-campus/blob/main/LICENSE)
+- [Contact the maintainer](https://github.com/OGisacat) or use the feedback button in the campus tour.
+
+The full license governs if this summary differs from it.

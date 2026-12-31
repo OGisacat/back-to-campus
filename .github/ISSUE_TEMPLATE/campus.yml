@@ -1,0 +1,56 @@
+name: Bug 与功能建议
+description: 反馈卡点、画面、操作、微信分享、性能问题或提出新想法
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这里的内容会随仓库一起公开。涉及校友隐私请用[校园反馈](https://back-to-campus.acegamers.top/yuss121?feedback=1)，安全问题请[私下报告](https://github.com/OGisacat/back-to-campus/security/policy)。
+        标题请以「[Bug]」或「[建议]」开头。提交前请先搜索已有问题。
+        如果要纠正历史位置或分享老照片，请使用[复原与资料表单](https://github.com/OGisacat/back-to-campus/issues/new?template=restoration.yml)。
+        附图前遮住姓名、人脸、学号和账号信息。请勿填写密钥或登录信息。
+        需要带上精确机位，可以在校园里点「反馈」并勾选「附上漫游位置」。
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 问题类型
+      options:
+        - 功能建议
+        - 卡住、楼梯或路线
+        - 操作或界面
+        - 微信分享或照片
+        - 返校卡或榜单
+        - 加载、声音或性能
+        - 其他
+    validations:
+      required: true
+  - type: input
+    id: place
+    attributes:
+      label: 地点或入口
+      placeholder: 例如敏苑西楼一层，白柱雨棚左边，平日白昼
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 如何看到这个问题
+      description: 从哪儿出发、朝哪边、怎么操作、是否每次发生。提建议时可以写使用场景。
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: 实际情况和期待的变化
+      description: 请把画面里能看到的内容、个人回忆和建议分别写明。
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 设备与版本
+      placeholder: 例如 iPhone 的微信版本、电脑浏览器版本、在线版或离线版
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 截图、视频时间点或出处
+      description: 补充可公开使用的资料，注明拍摄大致年份与视角。没有图片也可以提交。

@@ -1,0 +1,47 @@
+[
+  {
+    "id": "gate",
+    "base": "campus",
+    "label": "校门口",
+    "en": "Gate",
+    "route": "/",
+    "path": "/",
+    "title": "云大附中 · 百年校庆",
+    "desc": "校门依旧在，风过一二一，又是少年时。",
+    "alt": "从一二一大街看云大附中校门",
+    "headline": ["从校门到教室，", "你还记得路吗？"],
+    "tag": "正苑 · 一二一大街 226 号",
+    "cta": "进校走走",
+    "color": "#1e5143"
+  },
+  {
+    "id": "classroom",
+    "base": "classroom",
+    "label": "老教室",
+    "en": "Class",
+    "route": "/classroom/",
+    "path": "/classroom/",
+    "title": "云大附中 · 百年校庆",
+    "desc": "校门依旧在，风过一二一，又是少年时。",
+    "alt": "下课后的黑板、绿课桌和摊开的作业本",
+    "headline": ["那年在云附，", "你坐第几排？"],
+    "tag": "诚苑 · 靠窗的那一排",
+    "cta": "回教室坐坐",
+    "color": "#254669"
+  },
+  {
+    "id": "track",
+    "base": "track",
+    "label": "操场上",
+    "en": "Track",
+    "route": "/track/",
+    "path": "/track/",
+    "title": "云大附中 · 百年校庆",
+    "desc": "校门依旧在，风过一二一，又是少年时。",
+    "alt": "夕阳下的红色跑道、篮球架和教学楼",
+    "headline": ["下课了！", "操场上见。"],
+    "tag": "田径场 · 放学前的夕阳",
+    "cta": "去跑一圈",
+    "color": "#873f27"
+  }
+]

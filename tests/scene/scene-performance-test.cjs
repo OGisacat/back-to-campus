@@ -1,0 +1,261 @@
+// Deterministic regression checks for rendering. No public service calls or
+// time thresholds; both correctness and resource reuse are checked in-process.
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const { buildSync } = require('esbuild');
+
+async function check() {
+  const browser = await chromium.launch({
+    headless: true,
+    channel: 'chrome',
+    args: ['--mute-audio', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  });
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 402, height: 776 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text().slice(0, 200));
+    });
+    await page.route('**/*', (r) =>
+      r.request().resourceType() === 'document'
+        ? r.fulfill({
+            body: '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0"><canvas id="main"></canvas>',
+            contentType: 'text/html',
+          })
+        : r.abort(),
+    );
+    await page.goto('http://localhost/test');
+    const source = `
+      import * as T from 'three';
+      import {world} from '../../src/engine/world.js';
+      import {spots} from '../../src/ui/spots.js';
+      import {level} from '../../src/grounds/terrain.js';
+      import {staticVisibility} from '../../src/engine/static-visibility.js';
+      import {seededLayout, rand, noisify} from '../../src/engine/kit.js';
+      function expect(ok,why){ if (!ok) throw new Error(why); }
+      function checkCulling(){
+        const camera=new T.PerspectiveCamera(68,.58,.08,900);
+        const visibility=staticVisibility();
+        const geo=new T.BoxGeometry(1,2,3),boxes=[], matrix=new T.Matrix4();
+        const count=480,batch=new T.InstancedMesh(geo,new T.MeshBasicMaterial(),count);
+        batch.castShadow=true;
+        geo.computeBoundingBox();
+        for(let i=0;i<count;i++){
+          const t=i*Math.PI/24;
+          matrix.makeRotationY(t*.35).setPosition(Math.sin(t)*(12+i/7), i%5-2,Math.cos(t)*(12+i/8));
+          boxes.push(geo.boundingBox.clone().applyMatrix4(matrix));
+          batch.setMatrixAt(i,matrix);
+          batch.setColorAt(i,new T.Color(i/count,0,1));
+        }
+        visibility.register(batch);
+        const copies=[batch.instanceMatrix,batch.instanceColor].map(attribute=>({
+          attribute, gpu:attribute.array.slice(), version:attribute.version
+        }));
+        let partial = 0;
+        let low=count;
+        for(let step=0;step<73;step++){
+          const full=step%12===0;
+          camera.rotation.y=step*Math.PI/12;
+          camera.position.x=4*Math.cos(step*.2);
+          visibility.update(camera,full,776);
+          // A hidden batch can be edited for several frames before the
+          // driver receives another upload. Check only what would be drawn.
+          if(step%5!==2 && step%5!==3) for(const copy of copies){
+            const {attribute,gpu}=copy;
+            if(attribute.version!==copy.version){
+              for(const {start,count} of attribute.updateRanges){
+                gpu.set(attribute.array.subarray(start,start+count),start);
+                if(count<gpu.length)partial++;
+              }
+              attribute.clearUpdateRanges();
+              copy.version=attribute.version;
+            }
+            for(let j=0;j<batch.count*attribute.itemSize;j++)
+              expect(gpu[j]===attribute.array[j],'stale visible instance after delayed upload');
+          }
+          const frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+          const ids=new Set(), color=new T.Color(),pos=new T.Vector3();
+          for(let i=0;i<batch.count;i++){
+            batch.getColorAt(i,color);
+            batch.getMatrixAt(i,matrix);
+            const id=Math.round(color.r*count);
+            expect(!ids.has(id),'duplicated draw slot');
+            ids.add(id);
+            expect(pos.setFromMatrixPosition(matrix).distanceTo(boxes[id].getCenter(new T.Vector3()))<.001,'instance lost its colour');
+          }
+          boxes.forEach((box,i)=>{
+            if(full||frustum.intersectsBox(box))expect(ids.has(i),'clipped visible instance '+i);
+          });
+          low=Math.min(low,batch.count);
+        }
+        expect(partial>0,'instance changes always upload the entire batch');
+        expect(low < count/2,'no off-screen culling');
+        batch.dispose();geo.dispose();batch.material.dispose();
+      }
+      window.inspectCampus=async()=>{
+        checkCulling();
+        const small=document.createElement('canvas');small.width=16;small.height=8;
+        const next=seededLayout(315,()=>{noisify(small.getContext('2d'),256,256);return rand(0,1)});
+        const ref=seededLayout(315,()=>{for(let i=0;i<65536;i++)rand(0,1);return rand(0,1)});
+        expect(next===ref,'texture detail changed campus layout');
+        const stage=await world(document.getElementById('main')),k=stage.kit,r=stage.renderer;
+        const pages=k.scene.children.filter(o=>o.name==='Class names');
+        expect(pages.length>0&&pages.length<=8,'unbatched room signs');
+        const version=()=>pages.reduce((s,o)=>s+o.material.map.version,0);
+        const pixels=()=>pages.map(o=>o.material.map.image.toDataURL());
+        const initial=pixels(),start=version(),a=k.directory.index.get(103),b=k.directory.index.get(305);
+        k.directory.exchange(103,b.id);
+        expect(a.code===305&&b.code===103&&version()===start+2,'bad room swap');
+        const swapped=pixels();
+        expect(swapped.some((s,i)=>s!==initial[i]),'the sign did not repaint');
+        k.directory.restore();
+        expect(pixels().every((s,i)=>s===initial[i])&&version()===start+4,'stale room label after restore');
+        r.info.autoReset=false;
+        function draw(pose,hour=0){
+          const [x,z,yaw,pitch,lift=0]=pose;
+          r.info.reset();
+          stage.render({x,z,y:level(x,z)+1.69+lift,yaw,pitch},4,1/30,hour);
+          return [r.info.render.calls,r.info.render.triangles];
+        }
+        const samples={};
+        for(const id of ['gate','court','anniversary','parkstairs','hotel']){
+          stage.ceremony(id==='anniversary');
+          const pose=spots.find(s=>s.id===id).pose;
+          draw(pose);samples[id]=draw(pose);
+        }
+        expect(samples.gate[0]<600&&samples.court[0]<250,'excess submissions '+JSON.stringify(samples));
+        expect(samples.gate[1]<1600000&&samples.court[1]<650000,'off-screen detail regression');
+        const passage=k.layers.get('minPassage2');
+        expect(passage && !passage.visible,'indoor furniture left active outside');
+        const leaves=k.scene.getObjectByName('classroomDoors');
+        const leafParts=leaves.instanceMatrix.count/k.doors.length;
+        const gallery=spots.find(s=>s.id==='gallerygate').pose;
+        const away=gallery.slice();
+        away[2]+=Math.PI;
+        draw(gallery);
+        const before=leaves.instanceMatrix.array.slice(0,leaves.count*16);
+        expect(leaves.count>0 && leaves.count<leaves.instanceMatrix.count,'door batch not culled');
+        draw(away);
+        draw(gallery);
+        expect(leaves.count===before.length/16 && leaves.count%leafParts===0 &&
+          before.every((value,i)=>value===leaves.instanceMatrix.array[i]),'turning lost a door or left an old matrix');
+        expect(passage.visible && !k.layers.get('minPassage3').visible,'wrong floor for book corner');
+        draw(spots.find(s=>s.id==='court').pose);
+        expect(!passage.visible,'book corner left active in courtyard');
+        const liftDisplays=k.layers.get('liftDisplays');
+        expect(liftDisplays && !liftDisplays.visible,'lift details left active outside');
+        draw(spots.find(s=>s.id==='minhall').pose);
+        expect(liftDisplays.visible,'lift call panels hidden in lobby');
+        draw(spots.find(s=>s.id==='court').pose);
+        expect(!liftDisplays.visible,'lift call panels still active in courtyard');
+        const group=k.scene.getObjectByName('Schoolmates');
+        const visibleStudents=()=>{
+          let instances=0;
+          k.scene.traverseVisible(o=>{if(o.parent===group&&o.isInstancedMesh)instances+=o.count});
+          return instances;
+        };
+        for(const id of ['gate','court','uniform','playball','anniversary']) {
+          stage.ceremony(id==='anniversary');
+          const pose=spots.find(s=>s.id===id).pose;
+          stage.schoolmates(true);draw(pose,1);
+          expect(group.visible && visibleStudents()>0, 'empty sunset '+id);
+          draw(pose,2);
+          expect(!group.visible && !visibleStudents(), 'students, shadows or ball at night '+id);
+          stage.schoolmates(true);draw(pose,2);
+          expect(!group.visible, 'night forced visible '+id);
+          stage.schoolmates(false);draw(pose);
+          expect(!group.visible, 'hidden preference reset '+id);
+          stage.schoolmates(true);draw(pose);
+          expect(group.visible && visibleStudents()>0,'empty day '+id);
+        }
+        stage.ceremony(false);
+        const office=group.getObjectByName('Min · Staff office');
+        const activeStaff=()=>group.visible&&office.visible?office.children.filter(o=>o.visible):[];
+        const staffView=spots.find(s=>s.id==='minoffice').pose;
+        draw(staffView);
+        expect(activeStaff().length===5,'five teachers at the shared third-floor office');
+        const staffRoom=k.activeMinOffice;
+        expect(staffRoom?.id==='mn-307','wrong office');
+        for(const {position:v} of activeStaff()){
+          expect(Math.abs(v.x-staffRoom.x)<staffRoom.w/2-.4&&
+            Math.abs(v.z-staffRoom.z)<staffRoom.d/2-.4&&
+            Math.abs(v.y-staffRoom.y)<.04,'teacher outside the room');
+        }
+        draw(staffView,2);
+        expect(!activeStaff().length,'teachers at night');
+        stage.schoolmates(false);draw(staffView);
+        expect(!activeStaff().length,'teachers when people hidden');
+        stage.schoolmates(true);
+        draw(staffView);
+        expect(activeStaff().length===5,'staff lost on return to day');
+        for(const floor of [2,4,5,6]){
+          draw([...staffView.slice(0,4),4*(floor-1)+.026]);
+          expect(!activeStaff().length,'staff copied onto another floor');
+        }
+        // A cloned room may have an equivalent Euler rotation with nonzero
+        // X and Z. Test the actual rendered board, not just the seat data.
+        function orientation(model) {
+          const room=model.room;
+          const board=model.getObjectByName('classDisplay').getWorldPosition(new T.Vector3());
+          const right=(board.x-room.x)*Math.cos(room.angle)-(board.z-room.z)*Math.sin(room.angle);
+          expect(right>room.width*.4,'board on wrong end '+room.id+' '+right);
+          const up=new T.Vector3(0,1,0).applyQuaternion(model.quaternion);
+          expect(up.y>.9999,'tilted room '+room.id);
+        }
+        for(const modern of [false,true,false]){
+          k.setCourt(modern);
+          // Approach class 5 from both neighbours and from the other wing.
+          for(const id of [304,305,306,305,303,305]){
+            const room=k.directory.index.get(id);
+            draw(room.door);draw(room.enter);
+            const model=k.scene.children.find(q=>q.visible&&q.livePanel&&q.room===room);
+            expect(!!model,'room missing '+id);
+            orientation(model);
+          }
+        }
+        const used=new Set();
+        for(const green of [true,false,true]){
+          k.greenDesks=green;
+          for(const room of k.directory.index.values()){
+            draw(room.enter);
+            const seen=new Set();
+            for(const model of k.scene.children){
+              if(!model.visible||!model.livePanel)continue;
+              orientation(model);
+              const slide=model.getObjectByName('classDisplay').material.map;
+              expect(slide.name===model.room.label&&!seen.has(slide),'wrong classroom display');
+              seen.add(slide);used.add(slide);
+            }
+            expect(seen.size>0,'missing interior');
+          }
+        }
+        expect(used.size>0&&used.size<=5,'slide cache grew beyond active rooms');
+        expect(!r.getContext().getError(),'WebGL error');
+        return {samples,slides:used.size,pages:pages.length};
+      };
+    `;
+    const bundle = buildSync({
+      stdin: { contents: source, resolveDir: __dirname },
+      bundle: true,
+      minify: true,
+      write: false,
+    });
+    await page.addScriptTag({ content: bundle.outputFiles[0].text });
+    console.log(
+      'Camera sweep, signs, 72-room replay and scene budgets',
+      await page.evaluate(() => window.inspectCampus()),
+    );
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+}
+check().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});
