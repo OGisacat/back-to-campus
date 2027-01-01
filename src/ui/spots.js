@@ -975,8 +975,8 @@ export const spots = [
     en: 'Min · Lobby and lifts',
     alias: '敏苑大厅 电梯 一楼 门厅 无障碍 双电梯 左梯 右梯 乘电梯 1号楼梯 初三 lift elevator',
     pin: [(hall.liftXs[0]+hall.liftXs[1])/2,hall.back],
-    pose: [-38.92,-74.81,.541,-.041,1.11],
-    portrait: [-38.27,-74.76,.521,-.064,1.11],
+    pose: [-39.79,-74.81,.295,-.041,1.11],
+    portrait: [-38.62,-74.71,.227,-.064,1.11],
     note: [
       '进门右手边是整衣镜，点镜子可以捏脸。正面两部电梯，点梯门选楼层。左边的 1 号楼梯在平台处向左折返。',
       'Tap the mirror on the right to edit your avatar. Two lifts face the entrance. Stair 1 is on their left.',
@@ -1300,8 +1300,8 @@ export const spots = [
     short: '整衣镜',
     en: 'Min · Lobby mirror',
     alias: '敏苑一楼 镜子 右手边 试衣镜 照镜子 捏脸 校服 更换形象 mirror avatar',
-    pin: [-36.552,-75.507],
-    pose: [-40.83,-75.03,1.441,-.074,1.116],
+    pin: [hall.mirror.x,hall.mirror.z],
+    pose: [hall.mirror.x-4.44,hall.mirror.z,Math.PI/2,-.105,1.116],
     note: [
       '进敏苑大厅往右看。点镜面就能捏脸，保存后返校卡上的形象也会更新。',
       'On the right as you enter Min. Tap the glass to edit your look, then save it to your return card.',

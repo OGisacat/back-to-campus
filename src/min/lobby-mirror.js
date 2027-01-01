@@ -6,13 +6,13 @@ import { portraitParts, dressPortrait } from '../people/uniform.js';
 import { cutMaterial } from '../people/tailoring.js';
 import { mirrorMotion } from '../people/mirror-motion.js';
 
-// Bring the freestanding mirror clear of the window reveal and cant it
-// towards the entrance. All geometry, picking and reflection use one plane.
+// Freestanding, parallel with the east windows. Keep the mirror, the
+// reflected camera and the touch plane aligned with the same frame.
 const base = LOW + hall.floor;
-const x = hall.right - 1.492, z = -75.507;
+const { x, z } = hall.mirror;
 const w = 2.399, h = 1.752, sill = .486;
 const center = base + sill + h / 2;
-const front = -half + .148;
+const front = -half;
 const nx=Math.sin(front), nz=Math.cos(front);
 const faceX=x+nx*.034, faceZ=z+nz*.034;
 const depthAt = p => (p.x-faceX)*nx + (p.z-faceZ)*nz;
@@ -46,6 +46,14 @@ export function mirrorFrame(k) {
   local(x,base,z,front,()=>{
     const bar=(u,y,d,a,b,c,col=wood)=>box(u,y,d,a,b,c,col,mat.base,false);
     bar(0,sill+h/2,-.033,w+.143,h+.161,.083,dark);
+    // The return path from the right lift now passes behind the stand.
+    // Recessed wood panels distinguish the back from the reflective face.
+    for (let i=-1; i<=1; i++)
+      bar(i*w/3,sill+h/2,-.078,w/3-.024,h-.054,.017,0x714735);
+    for (const y of [sill+.18,sill+h-.18]) {
+      bar(0,y,-.094,w+.04,.069,.035,trim);
+      for (const u of [-1,1]) bar(u*(w/2-.068),y,-.116,.028,.028,.012,0xc2a475);
+    }
     for(const s of [-1,1]){
       const post=s*(w/2+.092);
       bar(s*(w/2+.042),sill+h/2,0,.102,h+.192,.154);
@@ -63,9 +71,7 @@ export function mirrorFrame(k) {
     }
     bar(0,.355,0,w+.11,.124,.118);
     for(let i=0;i<10;i++) put('cyl',(i-4.5)*w/10,.31,0,.244,.091,.246,wood,mat.base,[half,0,0],false);
-    // Short sections keep the walkable space beside the diagonal frame.
-    const span=(w+.312)/8;
-    for(let j=0;j<8;j++)wall((j-3.5)*span,0,span,.227,0,sill+h+.126).pad=.149;
+    wall(0,0,w+.312,.227,0,sill+h+.126).pad=.149;
     for(const s of [-1,1])wall(s*(w/2+.092),0,.217,.751,0,.334).pad=.124;
     k.contact(0,0,3.19,1.063,.021);
   });

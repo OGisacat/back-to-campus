@@ -1,4 +1,4 @@
-import { captions, timelineTitle } from '../shared/centennial.cjs';
+import { timelineTitle } from '../shared/centennial.cjs';
 
 // The WeChat menu is user-operated. The sheet only shows where to tap
 // and an optional QR poster. No implicit copy, navigation or share.
@@ -23,7 +23,7 @@ export function menuAvailable(c) {
 
 function previewTimeline(title) {
   const label = $('guideName');
-  if (label.textContent === title) return;
+  if (label.childElementCount && label.textContent === title) return;
   const cut = title.indexOf('，走，') + 1;
   const parts = cut > 0 ? [title.slice(0, cut), title.slice(cut)] : [title];
   label.replaceChildren(...parts.map(part => {
@@ -74,44 +74,6 @@ const friendInvites = {
   track: '下课了，操场见！',
 };
 
-function offerCaptions(dialog) {
-  const body = $('momentBody'), text = $('momentText'), note = $('momentNote');
-  const toggle = $('momentToggle'), next = $('momentNext'), copy = $('momentCopy');
-  let index = 0, revision = 0;
-  function render(skipped = false) {
-    revision++;
-    note.textContent = '';
-    toggle.textContent = skipped ? '显示短句' : '跳过';
-    toggle.setAttribute('aria-expanded', String(!skipped));
-    copy.hidden = next.hidden = body.hidden = skipped;
-    text.classList.toggle('verse', !index);
-    text.textContent = skipped ? '' : captions[index];
-  }
-  toggle.onclick = () => render(!body.hidden);
-  next.onclick = () => {
-    index = (index + 1) % captions.length;
-    render();
-  };
-  copy.onclick = async () => {
-    const request = ++revision;
-    const current = () => dialog.open && request === revision;
-    try {
-      await navigator.clipboard.writeText(captions[index]);
-      if (current()) note.textContent = '已复制';
-    } catch {
-      if (!current()) return;
-      const selection = document.getSelection();
-      selection?.selectAllChildren(text);
-      note.textContent = selection && !selection.isCollapsed ? '文字已选中' : '复制未成功';
-    }
-  };
-  render();
-  return () => {
-    revision++;
-    toggle.onclick = next.onclick = copy.onclick = null;
-  };
-}
-
 export function showGuide({
   owner,
   tr,
@@ -127,12 +89,17 @@ export function showGuide({
   const dialog = $('wechatGuide');
   if (!dialog || dialog.open) return;
   activeGuide = { owner, tr, isClass };
-  const clearCaptions = offerCaptions(dialog);
   const [friend, moments] = isClass
     ? ['Bro，一起回来给母校庆生吧！', '找找还没回来的同班同学']
-    : [friendInvites[cover] || friendInvites.gate, '朋友圈里有几届云附人？'];
+    : [friendInvites[cover] || friendInvites.gate, '预览里有封面图就直接发'];
   $('guideFriend').textContent = friend;
   $('guideTimeline').textContent = moments;
+  // The class menu has already published its classroom thumbnail and
+  // year-specific title. Offline invitations keep the embedded fallback.
+  if (isClass && state?.timelineTitle) {
+    title = state.timelineTitle;
+    thumb = $('openingPhoto')?.src || thumb;
+  }
   $('guideName').textContent = title;
   $('guideSource').textContent = subtitle;
   $('guideThumb').src = thumb;
@@ -149,7 +116,6 @@ export function showGuide({
   };
   dialog.onclose = () => {
     if (dialog.open) return;
-    clearCaptions();
     activeGuide = null;
     dialog.onclose = null;
     $('guidePoster').onclick = null;

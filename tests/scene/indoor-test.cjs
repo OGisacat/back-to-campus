@@ -726,10 +726,11 @@ async function test() {
             check(!m.limits(x,lobby.back-lobby.liftDepth-.072,y+1.69) && !liftLanding({x,z:alongZ,y:y+1.69}),
               'no-through-lobby',f,'separate classroom corridor');
           }else{
-            // The mirror occupies the window bay. Both cars are accessible
-            // directly from the entrance and from across the lift lobby.
+            // Walk straight to the left lift, or cross in front of the
+            // lifts to reach the right car past the end of the mirror.
             const door=[lobby.entry,lobby.entrance-.19,y], front=[x,lobby.back+.855];
-            walkRoute('both-cars-ground-'+j,door,front,[x,carZ,y],front,door);
+            const around=j===0?[]:[[lobby.liftXs[0],-77.64]];
+            walkRoute('both-cars-ground-'+j,door,...around,front,[x,carZ,y],front,...around,door);
             walkRoute('across-lobby-'+j,door,[lobby.entry,-77.94],[x,-77.94],[x,carZ,y]);
           }
         }
@@ -757,6 +758,12 @@ async function test() {
             walkRoute('landing-to-door-'+r.id,...toRoom,...toRoom.slice(0,-1).reverse());
           }
         }
+        const glass=lobby.mirror, floor=minFloor(1);
+        check(!m.limits(glass.x,glass.z,floor+1.69),'mirror-solid','solid glass',glass);
+        check(lobby.right-glass.x>2.4 && Math.abs(glass.x-lobby.liftXs[0])>.88,
+          'freestanding-mirror','clear of window and left car',glass);
+        walkRoute('behind-mirror',[lobby.liftXs[1],carZ,floor],
+          [lobby.liftXs[1],glass.z],[lobby.liftXs[1],-77.94],[lobby.entry,-77.94]);
         const inside=[lobby.entry,-77.94,-.154];
         const direct=[[lobby.entry,-67.613,-1.26],[lobby.entry,-72.813,-.154],inside,
           [carX,-77.94,-.154],[carX,-79.751,-.154],[carX,carZ,-.14]];

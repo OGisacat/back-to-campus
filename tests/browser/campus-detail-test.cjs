@@ -130,13 +130,14 @@ async function exercise(browser, mobile) {
     await p.waitForSelector('#atlas[open]',{state:'hidden'});
     await here('敏苑');
     await p.waitForSelector('#liftAction:visible');
-    // Face the centre of the bank and tap each set of doors, without
-    // moving the player. The same car must arrive on the selected floor.
-    await go('view=-37.44,-76.32,1.54,0,0&life=0');
+    // Stand in the aisle beyond the mirror. Tap the visible inner leaf
+    // of each lift and verify that the same car arrives upstairs.
+    const liftAisle='view=-37.44,-77.2,1.54,0,0&life=0';
+    await go(liftAisle);
     const angle=Math.max(57,Math.min(82,57+Math.max(0,1.34-width/height)*25.8));
     const scale=height*.5/Math.tan(angle*Math.PI/360);
     for(const [side,name] of [[-1,'左'],[1,'右']]){
-      await poke(width*.5+side*1.13*scale/3.95,height*.54);
+      await poke(width*.5+side*.69*scale/2.17,height*.54);
       await p.waitForSelector('#liftPanel[open]');
       assert.match(await p.innerText('#liftTitle'),new RegExp(name+'侧电梯'));
       await press('#liftKeys [data-floor="3"]');
@@ -144,7 +145,7 @@ async function exercise(browser, mobile) {
       await press('#liftAction');
       assert.match(await p.innerText('#liftTitle'),new RegExp(name+'侧电梯'));
       await press('#liftPanel [data-close]');
-      if(side<0)await go('view=-37.44,-76.32,1.54,0,0&life=0');
+      if(side<0)await go(liftAisle);
     }
     // The visible part of the freestanding glass at the right of the
     // entrance is tappable. The centre of the lift is still a lift.

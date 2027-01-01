@@ -164,6 +164,8 @@ async function check(browser, mode) {
         }
         assert.match(await p.innerText('#guideText'), /发送给朋友/);
         assert.match(await p.innerText('#guideText'), /分享到朋友圈/);
+        assert.equal(await p.evaluate(()=>document.getElementById('guideThumb').src),await p.evaluate(()=>moments.imgUrl));
+        assert.equal(await p.textContent('#guideName'),await p.evaluate(()=>moments.title));
         assert.equal(await p.innerText('#guideFriend'), 'Bro，一起回来给母校庆生吧！');
         assert.match(await p.innerText('#guideTimeline'), /同班/);
         assert.equal(await p.isVisible('#guideStatus'), mode === 'wx-denied');
@@ -242,12 +244,10 @@ async function check(browser, mode) {
     }
     if (wx) {
       assert.equal(await p.evaluate(() => menu.link), link);
-      const verse = '云大附中 · 百年校庆\n校门依旧在，\n风过一二一，\n又是少年时。';
-      assert.equal(await p.textContent('#momentText'), verse);
-      await click('#momentCopy');
-      await click('#momentNext');
-      await click('#momentCopy');
-      assert.deepEqual((await fields()).copies, [verse, '百年云附，风过一二一，又是少年时。']);
+      assert.equal(await p.locator('#momentText,#momentCopy,#momentNext').count(), 0);
+      assert.equal(await p.isVisible('#retrySteps'), true);
+      assert.match(await p.innerText('#retryTitle'), /朋友圈没图.*浏览器/);
+      assert.deepEqual((await fields()).copies, []);
       assert.equal((await fields()).shares.length, 0);
       assert.deepEqual(await p.evaluate(() => [menu.link, moments.link]), [link, link]);
       assert.equal(await p.locator('#openingPhoto').evaluate(el=>el.src),schoolBase()+'/classroom-thumb.jpg');

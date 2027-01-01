@@ -356,9 +356,9 @@ function hallFront(k) {
     box(entry, transom, 0.028, opening, 0.09, 0.172, trim);
     box(entry, 0.019, 0.011, opening, 0.042, 0.204, 0xbdb5a6, mat.granite);
     // Swing both glass leaves past 90° against their side windows.
-    // The right stile used to hide the mirror just inside the entrance.
-    const fold=.78;
+    // The right leaf folds closer to the glazing to clear the mirror foot.
     for (const s of [-1, 1]) {
+      const fold = s > 0 ? 1.335 : .78;
       const w = opening / 2 - .058, hinge = entry + s * (opening / 2 - .079);
       const x = hinge + s*Math.sin(fold)*w/2, z = -Math.cos(fold)*w/2;
       local(x,0,z,-s*(half+fold),()=>{

@@ -11,7 +11,6 @@ const summary = '还记得一二一大街226号吗？校门开了，回来走走
 const invites = require('../../src/shared/invites.json');
 const images = process.env.SHOTS;
 const html = fs.readFileSync('dist/yuss121/index.html');
-const verse = '云大附中 · 百年校庆\n校门依旧在，\n风过一二一，\n又是少年时。';
 const sizes = [
   [390, 780],
   [320, 510],
@@ -135,16 +134,13 @@ async function verify(browser, mode) {
           out = [];
         for (const a of [
           el,
-          ...el.querySelectorAll('button,.momentTools,#momentBody,#momentText,.guideSheet,.shareActions,.inviteHeader,.guideSample,#campusPoster'),
+          ...el.querySelectorAll('button,.momentArea,#retrySteps li,.guideSheet,.shareActions,.inviteHeader,.guideSample,#campusPoster'),
         ]) {
           if (a.clientWidth > 0 && a.scrollWidth > a.clientWidth + 3)
             out.push([a.id || a.className, 'width', a.scrollWidth - a.clientWidth]);
         }
         // The rotated sheets behind the poster intentionally extend beyond
         // its image. Their full painted bounds still fit inside the dialog.
-        const verse = el.querySelector('#momentText.verse');
-        if (verse && verse.offsetHeight > 4.4 * parseFloat(getComputedStyle(verse).lineHeight))
-          out.push(['verse', 'wrapped', verse.offsetHeight]);
         const poster = el.querySelector('#campusPoster')?.getBoundingClientRect();
         const bounds = el.getBoundingClientRect();
         if (
@@ -204,6 +200,11 @@ async function verify(browser, mode) {
     await p.waitForSelector('#sharePanel[open]');
     await p.waitForFunction(() => document.getElementById('campusPoster').naturalWidth === 1080);
     assert.deepEqual(await p.locator('.shareActions button:visible').allTextContents(), ['海报分享', '分享']);
+    assert.equal(await p.isVisible('#shareHint .momentsRetry'), wx);
+    if (wx) {
+      assert.match(await p.textContent('#shareHint'), /朋友圈没图[\s\S]*右上角[\s\S]*浏览器打开[\s\S]*再分享/);
+      assert.equal(await p.isVisible('#shareHint .momentsRetry svg'), true);
+    }
     if (mode === 'wx') await checkSize('sharePanel', 'panel');
     for (const [i, c] of invites.entries()) {
       await p.click('[data-invite-choice=' + c.id + ']');
@@ -221,23 +222,26 @@ async function verify(browser, mode) {
       if (wx) {
         await p.waitForSelector('#wechatGuide[open]');
         assert.equal(await p.innerText('#guideName'), timelineTitle());
+        assert.equal(await p.evaluate(()=>document.getElementById('guideThumb').src),await p.evaluate(()=>moments.imgUrl));
         assert.equal(await p.title(), title);
         assert.equal(await p.evaluate(() => menu.desc), summary);
         assert.equal(await p.evaluate(() => newCalls), 0);
         assert.deepEqual(await p.evaluate(() => methods), ['onMenuShareAppMessage', 'onMenuShareTimeline']);
-        assert.equal(await p.textContent('#momentText'), verse);
-        assert.equal(await p.textContent('#momentNote'), '');
-        assert.equal(await p.getAttribute('#momentToggle', 'aria-expanded'), 'true');
+        assert.equal(await p.locator('#momentText,#momentCopy,#momentNext,#momentToggle').count(), 0);
+        assert.equal(await p.locator('#retrySteps li').count(), 2);
+        assert.match(await p.innerText('#retryTitle'), /朋友圈没图.*浏览器/);
+        assert.match(await p.innerText('#retrySteps li:first-child'), /在浏览器打开/);
+        assert.match(await p.textContent('#retrySteps li:last-child'), /分享[\s\S]*微信[\s\S]*朋友圈/);
+        assert.equal(await p.isVisible('#retrySteps [data-icon="share"] svg'), true);
         const guide = await p.innerText('#guideText');
         assert.doesNotMatch(guide, /朋友圈配文/);
-        assert.equal(await p.innerText('#momentCopy'), '复制');
         assert.ok(guide.indexOf('分享到朋友圈') < guide.indexOf('发送给朋友'));
         assert.deepEqual(await p.evaluate(() => [menu.title, moments.title]), [title, timelineTitle()]);
         assert.match(await p.innerText('#guideText'), /发送给朋友/);
         assert.match(await p.innerText('#guideText'), /分享到朋友圈/);
         const prompts = { gate: 'Bro，陪我回趟云附？', classroom: '咱俩还坐老位子？', track: '下课了，操场见！' };
         assert.equal(await p.innerText('#guideFriend'), prompts[c.id]);
-        assert.equal(await p.innerText('#guideTimeline'), '朋友圈里有几届云附人？');
+        assert.equal(await p.innerText('#guideTimeline'), '预览里有封面图就直接发');
         assert.equal(await p.isVisible('#guideStatus'), mode === 'wx-denied' || mode === 'wx-partial');
         if(mode === 'wx-partial') assert.match(await p.innerText('#guideStatus'),/朋友圈/);
         for (const [link, img] of await p.evaluate(() =>
@@ -278,54 +282,16 @@ async function verify(browser, mode) {
       await p.click('#shareNative');
       assert.equal(await p.evaluate(() => shares.length + copies.length), 0);
       const link = await p.evaluate(() => [menu.link, moments.link, menu.title, moments.title]);
-      if (mode === 'wx') {
-        const captions = [verse, '百年云附，风过一二一，又是少年时。', '铃声一响，我们又是同学。',
-          '我的朋友圈里有几届云附人？一起回去给母校庆生吧！'];
-        for (const [i, caption] of captions.entries()) {
-          assert.equal(await p.textContent('#momentText'), caption);
-          assert.equal(await p.evaluate(() => menu.desc), summary);
-          assert.equal(await p.evaluate(() => moments.title), timelineTitle());
-          assert.equal(await p.textContent('#momentNote'), '');
-          await p.click('#momentCopy');
-          assert.deepEqual(await p.evaluate(() => copies), captions.slice(0, i + 1));
-          assert.equal(await p.innerText('#momentNote'), '已复制');
-          if (i === 0) await snap('verse-copied');
-          if (i === 3) await checkSize('wechatGuide', 'verse-alt-');
-          await p.click('#momentNext');
-        }
-        assert.equal(await p.textContent('#momentText'), verse);
-        await p.click('#momentToggle');
-        assert.equal(await p.isVisible('#momentCopy'), false);
-        assert.equal(await p.isVisible('#momentText'), false);
-        assert.equal(await p.isVisible('#guidePoster'), true);
-        await p.click('#momentToggle');
-        assert.equal(await p.textContent('#momentText'), verse);
-        assert.deepEqual(await p.evaluate(() => copies), captions);
-        // If WebKit settles an older request late, the new caption must stay untouched.
-        await p.evaluate(() => {
-          navigator.clipboard.writeText = () => new Promise((resolve) => { window.settle = resolve; });
-        });
-        await p.click('#momentCopy');
-        await p.click('#momentNext');
-        await p.evaluate(() => settle());
-        assert.equal(await p.textContent('#momentNote'), '');
-      } else {
-        await p.evaluate((mode) => {
-          if (mode === 'wx-denied') navigator.clipboard.writeText = async () => { throw Error('denied'); };
-          else Object.defineProperty(navigator, 'clipboard', { value: undefined });
-        }, mode);
-        await p.click('#momentCopy');
-        assert.equal(await p.innerText('#momentNote'), '文字已选中');
-        assert.equal(await p.evaluate(() => document.getSelection().toString().trim()), verse);
-        assert.equal(await p.evaluate(() => copies.length), 0);
-        await snap('verse-select');
-      }
+      assert.equal(await p.isVisible('#retrySteps'), true);
+      assert.equal(await p.isVisible('#guidePoster'), true);
+      assert.equal(await p.evaluate(() => copies.length), 0);
+      await snap('browser-tip');
       assert.deepEqual(await p.evaluate(() => [menu.link, moments.link, menu.title, moments.title]), link);
       await p.click('#guideDone');
       assert.equal(await p.isVisible('#wechatGuide'), false);
       await p.click('#shareNative');
-      assert.equal(await p.textContent('#momentText'), verse);
-      assert.equal(await p.textContent('#momentNote'), '');
+      assert.equal(await p.isVisible('#retrySteps'), true);
+      assert.equal(await p.evaluate(() => copies.length), 0);
       await p.click('#guideDone');
       assert.equal(await p.evaluate(() => shares.length), 0);
       assert.equal(await p.evaluate(() => menu.desc), summary);

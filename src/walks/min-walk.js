@@ -311,8 +311,9 @@ const accessKeys = [
   [11.8, -38.424, -72.551, -1.051, 0.021],
   [12.681, c.entry, -72.582, -0.337, -0.026],
   [13.477, c.entry, c.foot, 0, 0.006],
-  [14.93, c.entry, -76.306, 0.049, 0.014],
-  [16, -38.07, -77.009, .206, -.014],
+  [14.93, c.entry, -76.306, .19, .014],
+  // Come to a stop on the clear side of the freestanding mirror.
+  [16, hall.liftXs[0], -77.58, 0, -.014],
 ];
 export const accessWalk = {
   end: accessKeys.at(-1)[0],

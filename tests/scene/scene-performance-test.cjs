@@ -57,6 +57,11 @@ async function check() {
           return result;
         };
         try{
+          const spot=spots.find(s=>s.id==='mirror');
+          expect(Math.abs(plate.rotation.y+Math.PI/2)<1e-6 &&
+            Math.abs(spot.pose[2]-Math.PI/2)<1e-6 &&
+            Math.abs(spot.pose[1]-plate.position.z)<.001 &&
+            Math.abs(spot.pin[0]-plate.position.x)<.05,'mirror, pin or viewpoint out of alignment');
           frame();frame();
           expect(count===1&&!stage.mirror.moving,'reflection rerendered at rest');
           const stride=[],arm=[];

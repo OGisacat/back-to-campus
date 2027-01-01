@@ -1,3 +1,4 @@
+import { icon } from '../ui/icons.js';
 import { publicOrigin, scopedPath, schoolBase, inviteURL, thumbnailName } from '../shared/school-address.cjs';
 import { inWeChat, showGuide, showPoster, updateGuide, menuReport, menuAvailable } from './share-sheet.js';
 import { timelineTitle, onMilestone, syncTitle, syncDescription } from '../shared/centennial.cjs';
@@ -49,9 +50,16 @@ export function initShare(language, query) {
       : good ? 'bound' : menuAvailable(friend) || menuAvailable(timeline) ? 'partial' : 'local';
     updateGuide(native, registration);
     dialog.dataset.channel = inWeChat ? 'wechat' : 'web';
-    hint.textContent = inWeChat
-      ? tr('分享到朋友圈，找找老同学。', 'Find classmates on WeChat Moments.')
-      : tr('点开邀请或扫码，从校门口出发。', 'Open the invitation or scan to start at the gate.');
+    if (inWeChat) {
+      hint.innerHTML = `<span class="momentsRetry">
+        <span>${tr('朋友圈没图？', 'No image?')}</span>
+        <span>${tr('右上角', 'Tap')} <b aria-label="更多">···</b></span>
+        <span>→ ${tr('浏览器打开', 'Open in browser')}</span>
+        <span>→ ${icon('share')}${tr('再分享', 'Share again')}</span>
+      </span>`;
+    } else {
+      hint.textContent = tr('点开邀请或扫码，从校门口出发。', 'Open the invitation or scan to start at the gate.');
+    }
     const check = $('wxCheck');
     if (!check || !query.has('wxcheck')) return;
     const tags = {
