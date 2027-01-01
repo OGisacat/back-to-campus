@@ -590,7 +590,7 @@ function makeRoom(kit, kind, variant, depth, green, cornerOffice, plan=deskLayou
         let x = 3.937 * s;
         prop(x, 1.24, 0, 0.311, 2.48, 4.78, 0x785842);
         for (let j = 0; j < 6; j++) {
-          prop(x, 0.09 + j * 0.4, 0, 0.374, 0.052, 4.78, 0xad8d66);
+          prop(x, 0.09 + j * 0.4, 0, 0.374, 0.052, 4.736, 0xad8d66);
           for (let i = 0; i < 52; i++) {
             const h = rand(0.197, 0.337);
             prop(

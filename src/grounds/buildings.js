@@ -3,6 +3,7 @@ import { kunming, gateMessage } from '../shared/campus-time.js';
 import { sashMaterial } from '../rooms/sash.js';
 import { portal } from './portal.js';
 import { courtFronts } from '../min/north-front.js';
+import { qinxueHall } from './east-court.js';
 import { staffHall } from './staff-hall.js';
 import { schoolWings } from './teaching.js';
 import { frontage } from '../streets/avenue-front.js';
@@ -45,7 +46,7 @@ export function buildings(k) {
       box(a, y, z + 0.082, w / splits - 0.032, h, 0.07, pick(glass), mat.glass, false);
     }
     if (w > 1.68 && h > 1.6)
-      put('plane', x, y, z + 0.121, w - 0.033, h - 0.041, 1, 0xf4f7f9, mat.sash, 0, false, true);
+      put('plane', x, y, z + 0.142, w - 0.033, h - 0.041, 1, 0xf4f7f9, mat.sash, 0, false, true);
     for (let j = 0; j <= splits; j++)
       box(
         x - w / 2 + (j * w) / splits,
@@ -88,7 +89,7 @@ export function buildings(k) {
   }
   function arcades(w, n, customPiers, opening, rise=0) {
     const pier = i => customPiers?.[i] ?? -w / 2 + w * i / n;
-    box(0, 3.78, 0.06, w + 0.55, 0.35, 0.69, stone);
+    box(0, 3.78, 0.06, w + 0.6, 0.35, 0.69, stone);
     box(0, 3.99, 0.09, w + 0.69, 0.135, 0.77, light);
     for (let i = 0; i <= n; i++) {
       const x = pier(i), step = pier(i+1) - x;
@@ -104,40 +105,21 @@ export function buildings(k) {
   local(0, minBase, 0, 0, () => wings.northWest());
   local(0, minBase, 0, 0, () => wings.northEast());
   courtFronts(k);
-  function lowBlock(x, z, w, d, f, tag) {
-    wings.ancillary(x, z, w, d, f, tag);
-    local(x, 0, z + d / 2, 0, () => {
-      for (const sign of [-1, 1]) {
-        box(sign * 2.566, 1.77, 0.93, 0.282, 3.39, 0.31, 0xbfb9aa, mat.granite);
-        wall(sign * 2.566, 0.93, 0.3, 0.32, 0, 3.48);
-        windowBay(sign * w * 0.305, 1.56, 0.16, w * 0.24, 1.844, 4, false);
-      }
-      box(0, 3.06, 1.05, 7.45, 0.28, 2.12, 0xcbbda8, mat.granite);
-      box(0, 3.42, 2.09, 7.64, 0.88, 0.177, 0x77372a);
-      board(
-        0,
-        3.428,
-        2.197,
-        6.66,
-        0.804,
-        labelTexture(tag, { w: 896, h: 154, size: 114, brush: false, ink: '#ffeac6' }),
-      );
-      box(0, 3.926, 2.103, 7.87, 0.14, 0.344, 0xd7c8bb);
-      ground(0, 1.23, 6.65, 2.6, 0xbdb4a1, 0.042, mat.granite);
-    });
-  }
-  lowBlock(49, -87, 27, 9, 4, '勤学楼');
+  qinxueHall(k, wings);
   staffHall(k);
 
   local(0, LOW, 0, 0, () => {
     // Leave the actual gallery return open along the field-side end.
     const x=-53.59, width=9.78;
-    box(x,6.311,-40.773,width,4.622,.244,0x989e9f,mat.gray);
-    box(x,14.53,-40.773,width,11.294,.244,tile,mat.brick);
-    box(x,22,-40.773,width,4,.244,white);
-    for(const h of [3.992,8.876,19.981,23.877])
+    // Align both material changes with the trim. The earlier panels
+    // left a thin slit below the brick and overlapped at the roof.
+    const from = 8.876, to = 19.981, middle = (from+to)/2;
+    box(x,(4+from)/2,-40.773,width,from-4,.244,0x989e9f,mat.gray);
+    box(x,middle,-40.773,width,to-from,.244,tile,mat.brick);
+    box(x,(24+to)/2,-40.773,width,24-to,.244,white);
+    for(const h of [3.992,from,to,23.877])
       box(x,h,-40.721,width+.18,.183,.455,light);
-    for(const s of [-1,1])box(x+s*4.782,14.53,-40.621,.213,11.294,.106,0xad5c46,mat.brick);
+    for(const s of [-1,1])box(x+s*4.782,middle,-40.621,.213,to-from,.106,0xad5c46,mat.brick);
     board(x,16.03,-40.599,2.177,5.018,
       labelTexture('敏苑', {w:256,h:512,size:158,vertical:true,ink:'#ffdf91',relief:true}));
     wall(x,-40.743,width,.308,3.8,24);
@@ -158,10 +140,10 @@ export function buildings(k) {
   const at = SOUTH.hall;
   const { upper, lower, platformY, frontZ, platformDepth, hallDepth, hallZ } = GATE;
   box(0, (at - 1.17) / 2, hallZ, 16.36, at + 1.17, hallDepth, 0xd2c3ad, mat.facade);
-  ground(0, hallZ, 16.32, hallDepth, 0xd2c7b3, at + 0.016, mat.paving);
+  ground(0, hallZ, 16.32, hallDepth - .026, 0xd2c7b3, at + 0.016, mat.paving);
   const lip = 94.766 + GATE.signExtension;
   const soffit = (74.36 + lip) / 2, length = lip - 74.36;
-  box(0, 9.89, soffit, 16.27, 0.681, length, 0xd9d0c0, mat.facade);
+  box(0, 9.89, soffit - .03, 16.27, 0.681, length - .06, 0xd9d0c0, mat.facade);
   wall(0, soffit, 16.25, length, 9.12, 10.24);
   for (let i = -2; i <= 2; i++) box(i * 3.77, 9.39, soffit, 0.273, 0.42, length - 0.36, 0xe5decd);
   const beams = [74.98, 79.61, 84.24, 88.87, GATE.columns[2].z, frontZ];
@@ -333,9 +315,12 @@ export function buildings(k) {
     for (let i = 0; i < count; i++) {
       const z = start + sign * (i + 0.5) * run;
       const y = top - (i + 1) * rise;
-      box(0, (y + fill) / 2, z, width - (inside ? 0 : 1.58), y - fill, run + 0.002, 0xafa696, mat.granite);
-      box(0, y - 0.071, z, width, 0.145, run + 0.002, 0xb4afa2, mat.granite);
-      box(0, y - 0.024, z, width + 0.012, 0.052, run + 0.035, 0xd1c9ba, mat.granite);
+      // Build from the substrate up, without coplanar risers, caps or
+      // the inner granite landing showing through the lowest step.
+      const bed = y - .14;
+      if (bed > fill) box(0, (bed + fill) / 2, z, width - (inside ? .04 : 1.58), bed - fill, run, 0xafa696, mat.granite);
+      box(0, y - .095, z, width, .09, run, 0xb4afa2, mat.granite);
+      box(0, y - .022, z, width + .012, .056, run + .035, 0xd1c9ba, mat.granite);
       for (let t = 0; t < 2; t++)
         box(0, y + 0.006, z + sign * (run / 2 - 0.058 - t * 0.029),
           width - 0.04, 0.009, 0.012, 0x999284, mat.base, false);
@@ -348,9 +333,9 @@ export function buildings(k) {
   steps({ count: SOUTH.upperCount, start: SOUTH.gateTop, run: upperTread, rise: upperRise,
     top: at, bottom: SOUTH.landing }, true);
   box(0, (platformY - 1.17) / 2, frontZ, GATE.width - 1.58, platformY + 1.17, platformDepth, 0xc4b9a9, mat.facade);
-  ground(0, frontZ, GATE.width, platformDepth, 0xd3ccbf, platformY + 0.003, mat.granite);
+  ground(0, frontZ, GATE.width, platformDepth+.046, 0xd3ccbf, platformY + 0.008, mat.granite);
   for (let j = -5; j <= 5; j++)
-    box(j * 1.394, platformY + 0.005, frontZ, 0.012, 0.008, platformDepth, 0x968d80, mat.base, false);
+    box(j * 1.394, platformY + 0.012, frontZ, 0.012, 0.008, platformDepth, 0x968d80, mat.base, false);
   for (const side of [-1, 1]) {
     const x = side * GATE.railX;
     // A pale stringer under the open edge. Stop its slope across the

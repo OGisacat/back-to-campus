@@ -1,6 +1,8 @@
 import { paintNorthCourt } from '../grounds/court-finish.js';
 import { constrained } from '../engine/viewport.mjs';
 import { MEDIA } from '../grounds/media-hall.js';
+import { GARDEN } from '../grounds/east-garden.js';
+import { EAST_RETURN as eastReturn } from '../grounds/east-court.js';
 import { EAST } from '../grounds/east-gate.js';
 import { faceOfBend } from '../grounds/motto-bank.js';
 import { SOUTH, GATE, edgeRun } from '../grounds/south-grade.mjs';
@@ -260,10 +262,14 @@ function baseMap(ctx, k) {
     rect(SOUTH.right+edgeRun-(j+.5)*SOUTH.tread,southZ,.287,SOUTH.front-SOUTH.field,'#f7e3bb');
   }
   // Show the closed east gate at the end of the lane, not at the dining doors.
+  rect(eastReturn.x,eastReturn.z,eastReturn.w,eastReturn.d,'#dfc390',.145);
   rect(EAST.x,EAST.z,.78,4.27,'#d87148');
   rect(EAST.x-1.024,EAST.z+4.083,2.89,3.81,'#fbefcd');
   rect(EAST.x-1.166,EAST.z+7.332,3.11,3.05,'#436b9a');
   rect(50.3,-76.09,26.12,1.882,'#dfd1b4');
+  rect((GARDEN.east+GARDEN.west)/2,GARDEN.z+.92,GARDEN.east-GARDEN.west,2.24,'#ded2ae');
+  rect((GARDEN.east+GARDEN.split)/2,GARDEN.z-.69,GARDEN.east-GARDEN.split,1.68,'#627e3e',.37);
+  rect((GARDEN.split+GARDEN.west)/2,GARDEN.z-.69,GARDEN.split-GARDEN.west,1.68,'#a88ba4',.37);
   const west=WEST_STORE;
   rect((west.left+west.front)/2, (g.back+west.end)/2, west.front-west.left,west.end-g.back,'#526c6c',.19);
   rect((west.front+west.edge)/2, (g.back+g.door)/2, west.edge-west.front,g.door-g.back,'#526c6c',.19);

@@ -33,6 +33,7 @@ async function check() {
     const source = `
       import * as T from 'three';
       import {world} from '../../src/engine/world.js';
+      import {paperLook} from '../../src/engine/effects.js';
       import {spots} from '../../src/ui/spots.js';
       import {level} from '../../src/grounds/terrain.js';
       import {staticVisibility} from '../../src/engine/static-visibility.js';
@@ -255,7 +256,60 @@ async function check() {
         expect(sign.visible,'sign failed to return');
         sign.dispose();plane.dispose();mesh.dispose();geo.dispose();material.dispose();
       }
+      function checkOcclusion(){
+        // Compare the same wall pixels with a post well in front of the
+        // wall and then touching it. A silhouette must not cast a halo.
+        const r=new T.WebGLRenderer(), w=192, h=128;
+        r.setSize(w,h,false);
+        const gl=r.getContext(), paper=paperLook(r);
+        const camera=new T.PerspectiveCamera(60,w/h,.12,900), scene=new T.Scene();
+        const surface=new T.PlaneGeometry(), material=new T.MeshBasicMaterial({color:0xe2d8b9});
+        const wall=new T.Mesh(surface,material), post=new T.Mesh(surface,material);
+        wall.position.z=-5.2;wall.scale.set(18,12,1);
+        post.position.x=.65;post.scale.set(1.3,8,1);
+        scene.add(wall,post);
+        function strip(z) {
+          post.position.z=z;
+          const pixels=new Uint8Array(16*32*4);
+          paper.draw(scene,camera,false,null,0);
+          gl.readPixels(w/2-19,h/2-16,16,32,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+          return pixels;
+        }
+        try {
+          const ref=strip(-8), clear=strip(-4), touch=strip(-5.09);
+          let echo=0, contact=0;
+          for(let i=0;i<ref.length;i+=4){
+            echo=Math.max(echo,Math.abs(clear[i]-ref[i]));
+            contact=Math.max(contact,ref[i]-touch[i]);
+          }
+          expect(echo<3&&contact>4,'occlusion on detached geometry or no contact shadow '+[echo,contact]);
+          return {echo,contact};
+        } finally {
+          surface.dispose();material.dispose();r.dispose();
+        }
+      }
+      function checkStairs(stage) {
+        // A sub-millimetre straight camera translation must not swap the
+        // colour of whole treads. Ignore normal progression along an edge.
+        const gl=stage.renderer.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+        const frames=[-.00046,-.00023,0,.00023,.00046].map(offset=>{
+          const p={x:29.68+.74*offset,z:-80.28+.67*offset,y:5.47+offset,yaw:.018,pitch:-.374};
+          stage.render(p,1.5,0,0);
+          const pixels=new Uint8Array(4*w*h);
+          gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+          return pixels;
+        });
+        let flicker=0;
+        for(let i=1;i<frames[0].length;i+=4){
+          let swing=0;
+          for(let j=1;j<frames.length;j++)swing+=Math.abs(frames[j][i]-frames[j-1][i]);
+          if(swing-Math.abs(frames[0][i]-frames.at(-1)[i])>24)flicker++;
+        }
+        expect(flicker<w*h*.015,'alternating stair faces '+flicker);
+        return flicker;
+      }
       window.inspectCampus=async()=>{
+        const occlusion=checkOcclusion();
         checkCulling();
         checkSparseRanges();
         const small=document.createElement('canvas');small.width=16;small.height=8;
@@ -395,8 +449,14 @@ async function check() {
         }
         expect(used.size>0&&used.size<=5,'slide cache grew beyond active rooms');
         const mirror=checkMirror(stage);
+        const flicker=checkStairs(stage);
+        const closeClip=stage.camera.near;
+        draw(spots.find(s=>s.id==='aerial').pose);
+        expect(stage.camera.near>closeClip*5,'lost distant depth precision');
+        draw(spots.find(s=>s.id==='eastgate').pose);
+        expect(stage.camera.near===closeClip,'near clip left at aerial distance');
         expect(!r.getContext().getError(),'WebGL error');
-        return {samples,slides:used.size,pages:pages.length,mirror};
+        return {samples,slides:used.size,pages:pages.length,mirror,occlusion,flicker};
       };
     `;
     const bundle = buildSync({

@@ -73,7 +73,9 @@ export function plantKit(k) {
       for (let j = 0; j < 3100; j++) {
         const x = Math.sin(j * 321.18) * 146 + 128,
           y = Math.cos(j * 11.741) * 150 + 129;
-        const shade = 130 + Math.cos(j * 2.327) * 115;
+        // Retain midtones in the undergrowth. Nearly black specks
+        // would twinkle through the leaves as the camera moved.
+        const shade = 165 + Math.cos(j * 2.327) * 74;
         c.fillStyle = 'rgb(' + shade + ',' + shade + ',' + shade + ')';
         c.beginPath();
         c.ellipse(x, y, 4.689, 2.368, j * 5.382, 0, TAU);

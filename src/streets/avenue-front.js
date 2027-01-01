@@ -204,7 +204,7 @@ export function frontage(k, windowBay, cornice, wings) {
     for (const side of [-1, 1]) {
       local(wingX + side * wingW / 2, SOUTH.westFloor, wingZ, half * side, () => {
         louvres(0, wingD - 1.63);
-        box(0, 14.03, 0.127, wingD, 1.27, 0.32, 0xeee6d3, mat.facade);
+        box(0, 14.03, 0.127, wingD + .06, 1.27, 0.32, 0xeee6d3, mat.facade);
         box(0, 2.54, 0.346, wingD + 0.15, 0.18, 0.62, corn);
         for (const s of [-1, 1]) box(s * (wingD / 2 - 0.19), 8.01, 0.13, 0.38, 12.11, 0.257, 0xb36d56, mat.brick);
       });

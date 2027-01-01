@@ -2,8 +2,8 @@ import { constrained } from './viewport.mjs';
 import * as T from 'three';
 import { footing, sheltered } from '../audio/foot-surface.js';
 import { shoeRate, shoePrint, defaultFootLevel } from '../audio/footfalls.js';
-// The depth samples come in opposing pairs so the pavement and long, flat walls
-// do not turn dark. Only a near surface occluding a corner gets the soft shadow.
+// Reconstruct the local surface from the scene's existing depth buffer.
+// A foreground edge only shades nearby geometry, never its screen-space silhouette.
 export function paperLook(renderer) {
   let target, quad;
   const projected = new T.Vector3();
@@ -40,14 +40,26 @@ export function paperLook(renderer) {
             sunSpot: { value: new T.Vector3(-1, -1, 0) },
             daylight: { value: 1 },
             size: { value: new T.Vector2(w, h) },
+            lens: { value: new T.Vector4() },
+            clip: { value: new T.Vector4() },
           },
           vertexShader: `varying vec2 uvF;void main(){uvF=uv;gl_Position=vec4(position.xy,0.,1.);}`,
           fragmentShader: `
     varying vec2 uvF;uniform sampler2D frame,dist;uniform vec2 size;uniform float poster,defocus;uniform vec3 sunSpot;uniform float daylight;
-    float depth(vec2 uv){ float d=texture2D(dist,uv).r;return .08*900./(900.-d*(900.-.08)); }
-    float occlude(vec2 d,float z,float radius){
-     float f=z-depth(uvF+d);
-     return clamp(f/(radius+.001),-1.,1.)*(1.-smoothstep(1.,3.,abs(f)));
+    uniform vec4 lens,clip;
+    float depth(vec2 uv){
+      float d=texture2D(dist,uv).r;
+      return 1./(clip.y+(1.-d)*clip.x);
+    }
+    float occlude(vec2 offset,vec3 ray,float z,vec3 normal,float invRange2,float bias) {
+      vec2 tap=uvF+offset;
+      if(any(lessThan(tap,vec2(0.)))||any(greaterThan(tap,vec2(1.))))return 0.;
+      float neighbour=depth(tap);
+      vec3 d=(neighbour-z)*ray+vec3(2.*offset*lens.xy*neighbour,0.);
+      float d2=dot(d,d);
+      float falloff=max(0.,1.-d2*invRange2);
+      float elevation=max(0.,dot(d,normal)-bias)*inversesqrt(max(d2,.000001));
+      return elevation*falloff*falloff;
     }
     float grain(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
     vec3 sampleAt(vec2 p){return texture2D(frame,p).rgb;}
@@ -57,26 +69,29 @@ export function paperLook(renderer) {
      vec2 dx=vec2(1.,0.)/size,dy=vec2(0.,1.)/size;
      float g=grain(gl_FragCoord.xy);
      vec3 color=sampleAt(uv);
+     vec3 ray=vec3((2.*uv-1.+lens.zw)*lens.xy,-1.);
+     vec3 viewPos=ray*z;
+     vec3 u=dFdx(viewPos),v=dFdy(viewPos);
      float shade=1.;
-     if(z<165. && defocus<.35){
-      float ao=0.;
-      #ifdef MOBILE_VIEW
-      // Large random rotations leave a stippled shadow on flat walls.
-      // Use a small jitter within a stable eight-direction pattern.
-      float theta=(g-.5)*.29;
-      #else
-      float theta=g*3.14159265;
-      #endif
-      vec2 axis=vec2(cos(theta),sin(theta));
-      for(int i=0;i<8;i++){
-       float s=(float(i)+1.)/8.;
-       float pixel=clamp((.048+1.43*s*s)*size.y/max(z,1.),1.65+3.*s,10.+50.*s);
-       float r=pixel*z/size.y;
-       vec2 v=axis*pixel/size;
-       ao+=max(0.,occlude(v,z,r)+occlude(-v,z,r)-.055);
-       axis=mat2(.3623,.9321,-.9321,.3623)*axis;
-      }
-      shade=1.-min(.68,ao*.099)*(1.-smoothstep(95.,165.,z))*(1.-smoothstep(.04,.35,defocus));
+     float metrePixels=.5*size.y/(z*lens.y);
+     // Do not infer a surface normal across a discontinuity. The short
+     // radius and smooth falloff keep contact where a column meets a floor.
+     if(z<82. && defocus<.35 && max(abs(u.z),abs(v.z))*metrePixels<14.){
+       vec3 normal=normalize(cross(u,v));
+       float range=clamp(137./metrePixels,.39,.84);
+       float radius=min(.65*range*metrePixels,min(size.x,size.y)*.058);
+       float bias=.004+.63/metrePixels;
+       float invRange2=1./(range*range);
+       float theta=(g-.5)*1.18;
+       vec2 axis=vec2(cos(theta),sin(theta));
+       float ao=0.;
+       for(int i=0;i<8;i++) {
+         float s=(float(i)+.12+.74*g)/8.;
+         vec2 d=round(axis*max(1.6,radius*s))/size;
+         ao+=occlude(d,ray,z,normal,invRange2,bias)+occlude(-d,ray,z,normal,invRange2,bias);
+         axis=mat2(.3623,.9321,-.9321,.3623)*axis;
+       }
+       shade=1.-min(.54,ao*.157)*(1.-smoothstep(46.,82.,z))*(1.-smoothstep(.04,.35,defocus));
      }
      vec3 east=sampleAt(uv+dx),west=sampleAt(uv-dx),north=sampleAt(uv+dy),south=sampleAt(uv-dy);
      vec3 avg=(east+west+north+south)*.25;
@@ -108,7 +123,7 @@ export function paperLook(renderer) {
          float sum=0.;
          for(int j=0;j<11;j++){
            vec2 at=uv+ray*(.068+.90*(float(j)+g)/11.);
-           sum+=smoothstep(.99951,.99991,texture2D(dist,at).r);
+           sum+=smoothstep(clip.z,clip.w,texture2D(dist,at).r);
          }
          color+=mix(vec3(1.,.475,.22),vec3(1.,.89,.71),daylight)*sum*.011*exp(-12.*d2);
        }
@@ -173,6 +188,13 @@ export function paperLook(renderer) {
       target.setSize(w, h);
       quad.material.uniforms.size.value.set(w, h);
     }
+    // Include the off-centre projection used for the original court photograph.
+    const p = camera.projectionMatrix.elements;
+    quad.material.uniforms.lens.value.set(1/p[0],1/p[5],p[8],p[9]);
+    // Linear distance for contact shadows, and the same 138–447 metre
+    // glare transition for every camera height.
+    const invFar = 1/camera.far, span = 1/camera.near - invFar;
+    quad.material.uniforms.clip.value.set(span, invFar, 1-(1/138-invFar)/span, 1-(1/447-invFar)/span);
     quad.material.uniforms.defocus.value = blur;
     quad.material.uniforms.poster.value = print ? 1 : 0;
     quad.material.uniforms.daylight.value = 1 - dusk;

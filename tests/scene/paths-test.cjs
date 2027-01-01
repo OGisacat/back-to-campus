@@ -205,6 +205,17 @@ async function paths() {
       walk('KeyA',m.p.x-x);walk('KeyS',30.7);
       record('east-gate-return-'+x,x,-47.6,0);
     }
+    // The flower bank and its pots must not pinch off the original
+    // west-to-east through line or strand the Qinxue map waypoint.
+    m.place([36.28,-72.23,0,0,0]);
+    walk('KeyD',24.63);record('east-garden-clear',60.91,-72.23,0);
+    walk('KeyA',24.63);record('east-garden-return',36.28,-72.23,0);
+    const lane=spots.find(s=>s.id==='qinxue').pose;
+    m.place(lane);
+    record('qinxue-map-view',lane[0],lane[1],0);
+    m.place([49,-78.3,0,0,0]);
+    walk('KeyW',5.48);record('qinxue-in',49,-83.78,.035);
+    walk('KeyS',5.48);record('qinxue-out',49,-78.3,0);
     m.place([49,-48,0,0,0]);
     walk('KeyW',11.8);record('canteen-in',49,-59.8,.055);
     walk('KeyW',7);record('canteen-counter',49,-62.83,.055);

@@ -275,7 +275,7 @@ export async function grounds(k, checkpoint) {
   withoutParking(-675, 675, -675, 675, (x0, x1, z0, z1) =>
     ground((x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, 0x7c8465, -1.63),
   );
-  ground(8.5, 84.26, 117, 11.51, 0xd5c8ac, 0, mat.paving);
+  ground(8.5, 84.5075, 117, 11.015, 0xd5c8ac, 0, mat.paving);
   // Preserve the 1.26 m drop to the lane. Only the low retaining
   // wall remains under the mesh, with no second enclosure or plinth.
   const midZ = (NORTH.track + NORTH.fenceZ) / 2;
@@ -340,7 +340,7 @@ export async function grounds(k, checkpoint) {
     planter(x,z,3.83,2.147,base,false);
     tree(x,z,0.72,'green',base+0.22,1);
   }
-  for (let z of [-86, -91.35, -46, -37, 48, 70]) tree(65.64, z, 0.765, 'green', z === 48 ? CHENG.top : 0, 0);
+  for (let z of [-86, -91.35, -46, -37, 48, 70]) tree(z < -80 ? 67.67 : 65.64, z, 0.765, 'green', z === 48 ? CHENG.top : 0, 0);
   // Fences define the edges of the miniature environment.
   for (let [x, z, n, a] of [
     [-60, -69.62, 14, half],

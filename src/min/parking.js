@@ -99,7 +99,7 @@ export function splitParking(k, bike) {
       z = (z0 + z1) / 2,
       w = b - a,
       d = z1 - z0;
-    box(x, upper - 0.111, z, w, 0.222, d, 0xc2bdaa, stone);
+    box(x, upper - 0.10225, z, w, 0.2045, d, 0xc2bdaa, stone);
     box(x, upper - 0.216, z, w, 0.023, d, 0xe6ded2, mat.base, false);
     deck(x, z, w, d, upper);
   }
@@ -175,7 +175,7 @@ export function splitParking(k, bike) {
   seededLayout(9553, () => westStore(k, bike));
   guard(ur, dr, g.lip - 0.066, upper);
   masonry(ur,dl,g.lip,g.lip+.158,lower,upper-.135,0xb9b19a);
-  masonry(dr,dr+.102,g.lip,g.door,lower,upper,0xb1aaa1);
+  masonry(dr,dr+.102,g.lip,g.door,lower,upper-.2275,0xb1aaa1);
   k.railing(dr+.068,(g.lip+g.door)/2,.135,rampLen,lower,upper+1.029, upper).pad=.085;
 
   // Carry the same low stone sill and brown rail past the old outside
@@ -212,7 +212,9 @@ export function splitParking(k, bike) {
   masonry(eastWall,g.r,two.lip-two.length,two.lip+two.front,lower-.075,minBase+3.685,0xb4b3ab);
   // The lower landing ends at the retaining wall below the court windows.
   masonry(eastWall,g.r,two.lip+two.front,g.door-.25,lower-.051,upper-.17,0xb4b3ab);
-  masonry(dr,join.left,g.lip+.125,g.door-.283,lower-.05,upper-.22,0xbfbcb2);
+  // The motor ramp already has a full-length 102 mm side lining.
+  // Start the fill behind it so its face cannot flicker through the rail.
+  masonry(dr+.102,join.left,g.lip+.125,g.door-.283,lower-.05,upper-.2275,0xbfbcb2);
   for (const [x,s] of [[join.left,1],[eastWall,-1]]) {
     box(x+s*.028,lower+.957,(g.lip+g.door)/2,.067,.179,rampLen-.6,blue,mat.base,false);
   }
@@ -439,7 +441,7 @@ function westStore(k, bike) {
     const w=x1-x0,d=z1-z0,x=(x0+x1)/2,z=(z0+z1)/2;
     ground(x,z,w,d,0xaaa594,lower,mat.granite);
     if(!belowLobby) {
-      block(x,upper-.108,z,w,.216,d,0xb3b0a6,mat.granite);
+      block(x,upper-.067,z,w,.134,d,0xb3b0a6,mat.granite);
       block(x,upper-.185,z,w,.102,d,0xe8e4dc);
     }
     const motors=wall(x,z,w,d,lower-.08,upper-.11);

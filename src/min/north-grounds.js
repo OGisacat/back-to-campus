@@ -127,11 +127,6 @@ export function northTerraces(k, plants) {
   for (const h of [0.385, 0.965]) box(N.upperX, h, edgeZ, 0.056, 0.046, span, rail);
   for (let i = 0; i <= 17; i++) pole(N.upperX, 0.51, N.northWall - (i * span) / 17, 0.038, 0.974, rail);
   k.railing(N.upperX, edgeZ, 0.255, span, LOW - 0.044, 1.036, 0);
-  for (let i = 0; i <= 12; i++) {
-    const x = N.lowerX + (i * dx) / 12;
-    const y = LOW + (i * drop) / 12;
-    for (const z of [-68.6, -51.97]) box(x, y + 0.011, z, 0.048, 0.019, 1.48, 0xaa9886, mat.base, false);
-  }
   northCourts(k, plants);
   eastApproach(k, plants);
   layoutSeed(1550853198);

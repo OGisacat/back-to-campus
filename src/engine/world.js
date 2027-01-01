@@ -171,7 +171,7 @@ export async function world(canvas, checkpoint) {
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(62, 1, 0.08, 900);
+    camera = new T.PerspectiveCamera(62, 1, .12, 900);
   const weather = skyKit(scene, renderer),
     kit = makeKit(scene);
   buildings(kit);
@@ -230,6 +230,13 @@ export async function world(canvas, checkpoint) {
     cubicles.update(p, dt);
     utility.update(p,dt);
     camera.position.set(p.x, p.y, p.z);
+    // Above the roofs, spend depth precision on the distant buildings
+    // instead of on the first few centimetres in front of the lens.
+    const near = .12 + clamp((p.y - 30) * .04, 0, 1.88);
+    if (camera.near !== near) {
+      camera.near = near;
+      camera.updateProjectionMatrix();
+    }
     // Moderate lens rise at the matching photograph: keep the horizon
     // steady and reduce convergence on the tall corner windows. Fade this
     // projection smoothly as the visitor walks away or looks elsewhere.

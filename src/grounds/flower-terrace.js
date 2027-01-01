@@ -266,18 +266,18 @@ export function eastApproach(k, plants) {
     [59.06, -40.724, 0.927],
     [62.14, -53.19, 1.16],
     [62.81, -62.25, 0.969],
-    [38.65, -69.76, 0.878],
+    [39.032, -67.811, 0.841],
     [61.71, -46.191, 0.963],
   ]) {
-    plants.planter(x, z, 2.718, 2.819, 0, false);
+    if (z > -67) plants.planter(x, z, 2.718, 2.819, 0, false);
     plants.tree(x, z, r, 'green', 0.22, 1);
   }
-  for (const z of [-51.29, -68.55]) {
+  for (const z of [-51.29, -71.49]) {
     for (let j = 0; j < 25; j++) {
       const x = 36.15 + j * 0.968;
       if (z > -53 && Math.abs(x - 49) < 3.44) continue;
-      ground(x, z, 0.946, 0.216, 0x6e6e62, 0.015, mat.granite);
-      for (let i = 0; i < 9; i++) ground(x - 0.408 + i * 0.099, z, 0.045, 0.151, 0x3d413c, 0.021);
+      ground(x, z, 0.946, 0.216, 0x6e6e62, 0.023, mat.granite);
+      for (let i = 0; i < 9; i++) ground(x - 0.408 + i * 0.099, z, 0.045, 0.151, 0x3d413c, 0.029);
     }
   }
   for (let i = 0; i < 146; i++) {

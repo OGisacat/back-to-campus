@@ -47,7 +47,7 @@ export function galleryBoard(k,room,edge,width) {
   const bar=(x,y,z,w,h,d,col)=>box(x,y,z,w,h,d,col,mat.base,false);
   bar(0,1.779,edge+.092,width-.056,1.113,.073,0xe6e2d9);
   bar(0,1.792,edge+.14,sheet+.065,.95,.06,0x877964);
-  board(0,1.792,edge+.176,sheet,.911,artwork(id));
+  board(0,1.792,edge+.194,sheet,.911,artwork(id));
   for(let s of [-1,1]){
     bar(0,1.792+s*.481,edge+.156,sheet+.144,.032,.087,0xc0baae);
     bar(s*(sheet/2+.028),1.792,edge+.157,.036,.978,.086,0x948c80);

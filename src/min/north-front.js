@@ -182,8 +182,11 @@ export function courtFronts(k) {
     function arc(y, h, off, color, m = mat.base) {
       const r = R + off;
       put('yiFan', -projection, y, 0, 2 * r, h, 2 * r, color, m);
-      box((straight + off-projection) / 2, y, r / 2, straight + off+projection, h, r, color, m);
-      box(-R-(projection+off)/2,y,-(returnLength+off)/2,projection+off,h,returnLength+off,color,m);
+      // Each course already steps out on the road side. Set its return
+      // back as well so the trim never shares a face inside the arcade.
+      const inset = (off + .028) * .6;
+      box((straight + off-projection) / 2, y, (r+inset)/2, straight + off+projection, h, r-inset, color, m);
+      box(-R-(projection+off+inset)/2,y,-(returnLength+off)/2,projection+off-inset,h,returnLength+off,color,m);
     }
     arc(3.518, 0.26, 0.021, 0xb3b0a5, mat.gray);
     arc(4.528, 1.872, -0.018, 0x829399, mat.facade);

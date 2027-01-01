@@ -45,7 +45,7 @@ export function staffHall(k) {
     box(0, 4.36, 0, w + 0.85, 0.34, d + 0.85, 0xc7bca8, mat.facade);
     box(0, 4.56, 0, w + 1.04, 0.105, d + 1.04, cream);
     wall(0, 0, w + 1.04, d + 1.04, 4.18, 4.62);
-    // Low parapet, service vents and the projecting, pale concrete cornice.
+    // Low parapet and the projecting, pale concrete cornice.
     for (const s of [-1, 1]) {
       for (const [a, b, W, D] of [
         [0, s * 5.9, w, 0.22],
@@ -55,13 +55,41 @@ export function staffHall(k) {
         box(a, 5.101, b, W + 0.14, 0.095, D + 0.14, cream);
         wall(a, b, W + 0.14, D + 0.14, 4.53, 5.15);
       }
-      for (const a of [2.4, 7.15]) {
-        box(s * a, 4.99, -4.68, 1.68, 0.82, 0.93, metal, mat.gray);
-        box(s * a, 5.53, -4.68, 1.41, 0.42, 0.77, dark);
-        box(s * a, 5.77, -4.68, 1.93, 0.14, 1.18, silver);
-        wall(s * a, -4.68, 1.9, 1.14, 4.58, 5.84);
-        for (let i = 0; i < 3; i++) beam(s * a, 5.42 + i * 0.106, -4.272, 1.48, 0.04, 0.087, silver);
+    }
+    // High windows behind the garden wall in the drill photographs.
+    // Only the rear of the kitchen rises above the original dining room.
+    // The stepped roof and its pale metal end are estimates from above.
+    const backX=-2.244, rear=-7.47;
+    box(backX,1.993,-6.771,12.314,3.992,1.398,0xb3aa96,mat.facade);
+    box(backX,4.056,-6.883,12.725,.166,2.156,0xa5a08d,mat.granite);
+    box(backX,5.345,-5.036,12.296,2.416,4.862,0xd3cdbb,mat.facade);
+    box(backX,6.611,-5.017,12.671,.185,5.37,0xa8a595,mat.granite);
+    box(backX,6.731,-5.013,12.794,.104,5.483,0xc9c5b5);
+    box(backX,6.783,-5.017,12.464,.036,5.142,0x918d7c,mat.gray);
+    wall(backX,-5.146,12.333,4.845,4.059,6.796);
+    for(const a of [-7.462,-4.097,-.697,2.507]) {
+      for(const y of [2.796,5.414]) {
+        beam(a,y,rear-.037,1.812,1.233,.116,metal);
+        beam(a,y,rear-.113,1.671,1.092,.086,0x7e8e8d,mat.glass);
+        for(let i=-5;i<=5;i++)beam(a+i*.15,y,rear-.176,.019,1.156,.032,steel);
+        beam(a,y+.149,rear-.213,1.726,.054,.046,cream);
+        beam(a,y-.617,rear-.097,1.906,.097,.369,trim,mat.granite);
       }
+    }
+    for(const a of [-5.77,-2.4,.967])beam(a,2.736,rear-.034,1.482,1.314,.086,0x9c5849,mat.facade);
+    for(const a of [-8.432,3.947])pole(a,3.279,rear-.124,.071,6.552,0x8c8978);
+    box(7.235,2.157,-6.839,6.64,4.31,1.599,0xbdb7a7,mat.gray);
+    box(7.233,4.421,-6.891,6.747,.257,1.855,0xacaba2,mat.granite);
+    box(7.266,4.921,-5.201,6.677,.638,5.152,0x939b9a,mat.facade);
+    box(7.256,5.318,-5.243,6.907,.172,5.408,0xc2c7c1);
+    for(let i=0;i<27;i++)beam(4.033+i*.248,5.417,-5.243,.044,.045,5.389,0x9da9a6);
+    wall(7.251,-5.195,6.79,5.283,4.124,5.441);
+    for(const a of [-6.65,1.88]) {
+      box(a,4.971,-1.717,1.578,.773,.935,metal,mat.gray);
+      box(a,5.409,-1.717,1.327,.25,.775,dark);
+      box(a,5.615,-1.718,1.81,.155,1.117,silver);
+      wall(a,-1.717,1.84,1.14,4.58,5.685);
+      for(let i=0;i<2;i++)beam(a,5.366+i*.109,-1.313,1.364,.027,.079,silver);
     }
     // Paired transoms above tall screened openings. The eye-level glazing
     // is open between bars, so you can see the dining tables from the lane.

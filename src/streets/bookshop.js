@@ -173,12 +173,11 @@ export function shopfront(k, { left, right, back, front }) {
     for (let i = -5; i <= 5; i++) box(i * 0.545, 0.114, 1.875, 0.006, 0.006, 3.531, 0x948474, mat.base, false);
     for (let j = 0; j < 7; j++) box(0, 0.115, 0.208 + j * 0.546, width, 0.006, 0.006, 0x97866f, mat.base, false);
     box(0, 0.091, 3.738, width + 0.019, 0.137, 0.225, 0xccc0b3, mat.granite);
-    box(0, 2.795, depth / 2, width, 0.283, depth, 0xd9d6c4);
     wall(0, depth / 2, width, depth, 2.635, 3.779);
     box(0, 1.407, 0.223, width, 2.629, 0.211, 0x6c584a);
     for (const s of [-1, 1]) {
       const jamb = s * (h - 0.229);
-      box(s * (h - 0.135), 1.635, depth / 2, 0.282, 3.27, depth, clear, mat.facade);
+      box(s * (h - 0.135), 1.3175, depth / 2, 0.282, 2.635, depth, clear, mat.facade);
       wall(s * (h - 0.135), depth / 2, 0.282, depth, 0, 3.41);
       box(jamb, 1.515, glass, 0.478, 3.054, 0.292, trim);
       box(jamb, 0.289, glass + 0.125, 0.479, 0.494, 0.089, 0x867965, mat.granite);
@@ -207,23 +206,26 @@ export function shopfront(k, { left, right, back, front }) {
       for (const a of [-1, 1])
         box(i * bookWidth, 2.57, 1.52 + 0.061 * a, 1.258, 0.034, 0.041, 0xffffff, lamp, false);
     }
-    box(0, 3.099, depth / 2, width, 1.177, depth, 0xe7dfc6);
+    box(0, 3.16125, depth / 2, width, 1.0525, depth, 0xe7dfc6);
     box(0, 3.142, depth + 0.037, width - 0.074, 1.101, 0.139, 0xebe5d6);
     board(0, 3.151, depth + 0.121, width - 0.171, 1.035, manual);
     box(0, 3.749, depth + 0.032, width + 0.089, 0.098, 0.429, 0xece0c5);
+    // Adjoining stripes meet at the same edge. Overlapping their
+    // differently coloured faces produced alternating lines on the cloth.
+    const stripe = (width - .489) / 54;
     for (let i = 0; i < 54; i++) {
-      const x = ((i - 26.5) * (width - 0.489)) / 54;
+      const x = (i - 26.5) * stripe;
       const shade = i % 2 ? 0x507c9b : 0xf4e9d7;
-      put('box', x, 2.471, depth + 0.629, (width - 0.489) / 54 + 0.004, 0.039, 1.231, shade, mat.base, [0.283, 0, 0]);
-      box(x, 2.234, depth + 1.212, (width - 0.489) / 54 + 0.003, 0.178, 0.026, shade, mat.base, false);
+      put('box', x, 2.471, depth + 0.629, stripe, 0.039, 1.231, shade, mat.base, [0.283, 0, 0]);
+      box(x, 2.234, depth + 1.212, stripe, 0.178, 0.026, shade, mat.base, false);
       put(
         'cyl',
         x,
         2.148,
         depth + 1.213,
-        (width - 0.489) / 54,
+        stripe,
         0.03,
-        (width - 0.489) / 54,
+        stripe,
         shade,
         mat.base,
         [half, 0, 0],

@@ -136,10 +136,12 @@ export function northGround(k, plants) {
     box(-40.638, LOW + 0.017, z, 0.045, 0.021, 1.838, 0xb3ad9e, mat.base, false);
   }
   // Gate to the lane beside Min Yuan. Its exact historical position is interpretive.
-  ground(-66, 9, 10, 163, 0xbdb5a6, LOW, mat.paving);
+  // Continuous paving between the north end and the approach ramp.
+  // Do not draw a second pavement at the same height at either end.
+  ground(-66, 9.95, 10, 154.1, 0xbdb5a6, LOW, mat.paving);
   ground(-66, -82.8, 10, 31.4, 0xb8b4a6, LOW, mat.paving);
   slab(-71, -61, 87, 90, LOW, -1.05);
-  ground(-66, 77.51, 10, 21.16, 0xbcb6a6, LOW, mat.paving);
+  ground(-66, 88.75, 10, 3.5, 0xbcb6a6, LOW, mat.paving);
   // At the end of the tree walk a small white-and-blue booth is visible
   // beside a red barred gate. Leave a clear pedestrian opening into the lane.
   const cream = 0xf4efdf,

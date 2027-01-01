@@ -160,7 +160,8 @@ export const spots = [
     en: 'Qinxue Hall',
     alias: '勤学楼 qinxue 北边',
     pin: [49, -87],
-    pose: [43.17, -69.41, 0.277, 0.354, 0],
+    pose: [43.17, -72.23, 0.428, 0.376, 0],
+    portrait: [45.9, -71.58, .225, .314, 0],
     note: [
       '沿教工食堂西侧的小路往北走，绕过食堂就能看到勤学楼。',
       'Qinxue Hall is at the north end of the old campus plan.',
@@ -1128,8 +1129,8 @@ export const spots = [
     pose: EAST.landmark,
     portrait: EAST.portrait,
     note: [
-      '沿教工食堂和勤学楼之间的路往东走，尽头是铁门，旁边有白色小屋和蓝棚。门的位置和外观按校友照片推定。',
-      'At the end of the lane between the staff canteen and Qinxue Hall. Reconstructed from alumni photos.',
+      '从勤学楼和食堂之间往东走，尽头是铁门、白屋和蓝棚。回头望向毅苑，左边是竹丛和花墙，右边是勤学楼的窗。',
+      'Look back from the gate towards Yi Yuan. Bamboo and flowers line the left of the lane, with the windows of Qinxue Hall on your right.',
     ],
   },
   {
