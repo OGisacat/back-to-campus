@@ -50,8 +50,9 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
     }
     return signCache.get(id);
   };
+  const fixture = { w: 1.46, h: 0.095, d: 0.277 };
   const light = (x, y, z) => {
-    box(x, y, z, 1.46, 0.095, 0.277, 0xacaea6, mat.base, false);
+    box(x, y, z, fixture.w, fixture.h, fixture.d, 0xacaea6, mat.base, false);
     for (const a of [-0.068, 0.068])
       box(x, y - 0.064, z + a, 1.29, 0.05, 0.056, 0xffffff, y > 5 ? dayLamp : lamp, false, false);
   };
@@ -317,10 +318,15 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
         const rise=base+r;
         const land = (length + run) / 2;
         deck(0, -land, width, length - run, rise);
-        box(0, rise - 0.11, -land, width, 0.22, length - run, 0xd1cabd, mat.granite);
+        const slab = 0.22;
+        box(0, rise - slab / 2, -land, width, slab, length - run, 0xd1cabd, mat.granite);
         box(0, rise + 0.007, -run - 0.09, width, 0.014, 0.113, 0x90483a, mat.base, false);
         if(enclosed) light(0, i===b.floors-2 ? b.height-.58 : top+b.step/2-.303, -land);
-        else light(0, rise + 2.61, -land);
+        else if (b.openGround) {
+          // Mount beneath the next landing, or the lowest cornice slab at the roof.
+          const ceiling = i === b.floors - 2 ? b.height - 0.505 : top + b.step / 2 - slab;
+          light(0, ceiling - fixture.h / 2, -land);
+        } else light(0, rise + 2.61, -land);
         // Window sill / wall below the upper-storey window. Enclose the end of
         // the landing, including the lintel of the ground-floor arcade.
         const inset = -length + 0.211;
@@ -788,7 +794,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
     });
   }
 
-  function gallery(w, x0, y, z, span, h, n, ground = false) {
+  function gallery(w, x0, y, z, span, h, n, cores, ground = false) {
     // The open arcade has continuous pale paving. Keep its ceiling lamps,
     // but reserve the red runner and its border lines for the floors above.
     const y0 = y + .01;
@@ -801,7 +807,11 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
     }
     for (let j = 0; j < n; j++) {
       const x = x0 - w / 2 + ((j + 0.5) * w) / n;
-      light(x, y + h - 0.423, z);
+      // The ceiling follows the floor above, including its stair openings.
+      const overStairs = cores.some(c =>
+        Math.abs(x - c.x) < (c.width + fixture.w) / 2 &&
+        z + fixture.d / 2 > c.back && z - fixture.d / 2 < c.lip);
+      if (!overStairs) light(x, y + h - 0.423, z);
       if (!ground) box(x - w / n / 2, y0 + 0.002, z, 0.094, 0.01, span - 0.611, 0xebdaba, mat.base, false);
     }
   }
@@ -989,7 +999,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
           k.contact(cx, 0.17, 2.21, 2.16, baseOffset + 0.019);
         }
         for (const s of [-1, 1]) {
-          if (key !== 'mn' && key !== 'mw') gallery(w, 0, -rise, s * d * 0.243, 2.93, 4+rise, n, true);
+          if (key !== 'mn' && key !== 'mw') gallery(w, 0, -rise, s * d * 0.243, 2.93, 4+rise, n, cores, true);
         }
       }
       const facilities = cfg.facilities || serviceRuns[key];
@@ -1228,7 +1238,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
           local(cut/2,0,0,0,()=>minPassage(k,w-cut,y,corridor,hall,step,bays,key==='mn'?MIN_PASSAGE.alongZ-MIN_NORTH.lip:null));
           for(let j=0;j<bays;j++) light(cut/2+(w-cut)*((j+.5)/bays-.5),y+step-.423,corridor+.22);
         } else if(central)innerPassage(k,w,y,corridor,hall,step);
-        else gallery(w,0,y,corridor,hall,step,n);
+        else gallery(w,0,y,corridor,hall,step,n,cores);
         if (key === 'mw') {
           // Extend the gallery paving across the short joint to the north
           // wing. The field end has a level floor and light from the west.

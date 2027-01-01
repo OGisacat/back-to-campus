@@ -634,6 +634,32 @@ async function test() {
               'closed-east-return',[z,height],'solid above and below the slab');
           }
         }
+        // Check the built fixtures, including the wings rotated by 90 degrees.
+        // Each stair opening should have only the lamps under the next landing or roof.
+        const lamps=[];
+        for(const mesh of k.scene.children){
+          if(!mesh.isInstancedMesh || mesh.material!==k.mat.base)continue;
+          const a=mesh.instanceMatrix.array;
+          for(let i=0;i<mesh.instanceMatrix.count*16;i+=16){
+            if(Math.abs(a[i+5]-.095)>.0001 || Math.abs(Math.hypot(a[i],a[i+2])-1.46)>.001 ||
+              Math.abs(Math.hypot(a[i+8],a[i+10])-.277)>.001)continue;
+            lamps.push({x:a[i+12],top:a[i+13]+a[i+5]/2,z:a[i+14],
+              w:Math.abs(a[i])+Math.abs(a[i+8]),d:Math.abs(a[i+2])+Math.abs(a[i+10])});
+          }
+        }
+        for(const key of ['cc','cn','cs','yn','ys']){
+          const b=byKey(key);
+          for(const s of b.stairs){
+            const inside=lamps.filter(f=>Math.abs(f.x-s.x)<(f.w+s.w)/2 && Math.abs(f.z-s.z)<(f.d+s.d)/2);
+            const id=key+'-'+s.number;
+            check(inside.length===s.paths.length,'only-landing-lights',id,inside.length);
+            for(const [i,[,left,right]] of s.paths.entries()){
+              const ceiling=i+1<s.paths.length ? s.paths[i+1][1].y-.22 : b.y+b.height-.505;
+              check(inside.some(f=>Math.hypot(f.x-(left.x+right.x)/2,f.z-(left.z+right.z)/2,f.top-ceiling)<.002),
+                'landing-light-mounted',id,i+1);
+            }
+          }
+        }
         // Inspect the actual, batched floor strips, including their border.
         // No arcade should retain the two long red, cream-edged bands.
         let redAtGrade=0,upperBands=0;
