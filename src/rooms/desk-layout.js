@@ -3,22 +3,30 @@
 // rotated together, so the board is on the right when seen from the hall.
 const seatRows = 6;
 const layouts = new Map();
-export function deskLayout(depth, era = '') {
-  const key = depth.toFixed(3) + era;
+export function deskLayout(depth, era = '', endSpace = 0) {
+  const key = depth.toFixed(3) + ':' + era + ':' + endSpace.toFixed(3);
   if (layouts.has(key)) return layouts.get(key);
   const early = era === 'early',
     later = era === 'later',
     narrow = depth < 8.35;
   const rows = early ? 8 : seatRows;
   const count = early ? 4 : later ? 5 : narrow ? 4 : 5;
-  const pitch = early ? 1.51 : later ? 1.21 : narrow ? 1.448 : depth < 10.6 ? 1.774 : 2.085;
   const half = later ? 0.232 : narrow ? 0.273 : 0.288;
   const span = later ? 0.934 : 2 * half + 0.542;
+  // Preserve the size of each paired desktop. Share the added depth
+  // between the inner aisles and the paths by the windows and doors.
+  const pitch = early ? (depth - 2*.83 - span)/(count-1)
+    : later ? (depth - 2*.73 - span)/(count-1)
+    : narrow ? 1.448 : depth < 10.6 ? 1.774 : 2.085;
   const pairs = Array.from({ length: count }, (_, i) => {
     const center = ((count - 1) / 2 - i) * pitch;
     return [center + half, center - half];
   });
-  const desk = (i) => (early ? -2.524 + i * 0.728 : -2.184 + i * 0.857);
+  // Distribute part of each longer bay between the existing rows.
+  // Keep the rest free for the blackboards, lectern and door swings.
+  const spread = Math.min(endSpace*.62, rows * (early ? .094 : .081));
+  const rowPitch = (early ? .728 : .857) + 2*spread/rows;
+  const desk = (i) => (early ? -2.524 : -2.184) - spread + i*rowPitch;
   const bench = (i) => desk(i + 1) - (early ? 0.38 : 0.454);
   const front = desk(0) - 0.227,
     end = bench(rows - 1) + 0.214;
@@ -46,7 +54,7 @@ export function registerDesks(kit, room, wall, facing) {
   const min = room.block.key === 'mn' || room.block.key === 'mw';
   const scale = room.furnitureScale;
   const setup = (era) => {
-    const plan = deskLayout(room.depth, era);
+    const plan = deskLayout(room.depth, era, room.endSpace / scale);
     const sections = plan.pairs.map(([a, b]) => {
       const centre = min ? (plan.front + plan.end) / 2 : 0.187;
       const length = min ? plan.end - plan.front : 5.121;

@@ -503,17 +503,25 @@ export function minFloorWalk(requested, directory) {
     [26.71,westX,alongZ+.25,-.31,.126],
     [27.5,westX+.289,alongZ,.688,.098],
     ...throughElbow(20.57).slice(7,8));
-  for(let j=3;j<6;j++){
-    const t=31.925+(j-3)*4.553, sign=rooms[j].signCenter.x;
+  // Follow the actual spacing of the signs. Walk up to stair 2 just
+  // after the final door, then give each washroom entrance its own beat.
+  const northStart=30.95;
+  const signs=rooms.slice(3).map(r=>r.signCenter.x);
+  const visits=signs.map(x=>northStart+(x-signs[0])/2);
+  for(const [j,sign] of signs.entries()){
+    const t=visits[j];
     keys.push([t,sign-2.71,z,.958,.17],
       [t+.893,sign-1.313,z,.777,.19],
       [t+2.31,sign+1.59,z,1.344,.064]);
   }
-  keys.push([47.992,two.x-1.58,z,.943,.224],
-    [49.418,two.x+.302,z+.152,1.279,.164],
-    [50.71,two.x+2.45,z+.236,.968,.198],
-    [52.036,two.x+4.715,z+.046,1.03,.139],
-    [53.523,north.wc1-.12,alongZ,1.569,.015]);
+  const stairsAt=visits[2]+3.48, washAt=stairsAt+2.90, linkAt=washAt+4.31;
+  keys.push([stairsAt,two.x-1.58,z,.943,.224],
+    [stairsAt+1.41,two.x+.302,z+.152,1.279,.164],
+    [washAt,north.wc0+.09,z+.236,.931,.211],
+    [washAt+1.49,north.wc0+2.43,z+.046,1.255,.124],
+    [washAt+2.82,north.wc1-3.47,z,.878,.187],
+    [linkAt,north.wc1-1.19,z,1.292,.069],
+    [linkAt+1.383,north.wc1-.12,alongZ,1.569,.015]);
   return {
     end: keys[keys.length-1][0],
     pose(t) {
@@ -528,10 +536,10 @@ export function minFloorWalk(requested, directory) {
       if(t>=20.4 && t<24.65)return [prefix+'书架与洗手台',prefix+'Book corner and washbasin'];
       if(t>=24.65 && t<27.15)return [prefix+'黑屏左侧 · 办公二',prefix+'Office B, left of the screen'];
       if(t>=27.15 && t<30.35)return [prefix+'右转，直走到北楼',prefix+'Right into the north gallery'];
-      if(t>52.39)return [prefix+'北楼 · 短廊',prefix+'North · Passage'];
-      if(t>49.27)return [prefix+'北楼卫生间',prefix+'North · Restrooms'];
-      if(t>46.968)return [prefix+'北楼 · 2 号楼梯',prefix+'North · Stair 2'];
-      const j=t<18.5 ? (t<9.585?0:t<14.05?1:2) : (t<34.545?3:t<39.087?4:5);
+      if(t>linkAt)return [prefix+'北楼 · 短廊',prefix+'North · Passage'];
+      if(t>washAt-.45)return [prefix+'北楼卫生间',prefix+'North · Restrooms'];
+      if(t>stairsAt-.47)return [prefix+'北楼 · 2 号楼梯',prefix+'North · Stair 2'];
+      const j=t<18.5 ? (t<9.585?0:t<14.05?1:2) : (t<visits[1]-1.51?3:t<visits[2]-1.51?4:5);
       const r=rooms[j];
       return [prefix+r.block.wing+' · '+r.label,
         prefix+(j<3?'West':'North')+(r.code?' · Class '+r.code%100:' · Study room')];

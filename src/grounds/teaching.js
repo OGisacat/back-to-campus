@@ -211,14 +211,24 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
         const base=basement ? foot : i ? i*b.step : bottom;
         const top=basement ? bottom : (i+1)*b.step;
         const r=(top-base)/2, lowHeader=enclosed && i<=0;
-        if(!basement)item.levelPoses.push(
+        if (hasLower && i > 0) {
+          // Keep the sign above stair 2 clear of the phone HUD. Aim through
+          // the opening towards the rising flight (descending at the top).
+          const dx = i === b.floors - 1 ? -2.82 : 2.82;
+          const distance = 2.46;
+          const eye = at(dx,base,MIN_SECOND.front+distance);
+          const yaw = -k.bearing() - Math.atan2(dx,distance);
+          item.levelPoses.push(pose(eye,yaw,.246));
+          item.portraitPoses ??= [null];
+          item.portraitPoses.push(pose(eye,yaw,.32));
+        } else if(!basement)item.levelPoses.push(
           pose(
             at(
-              west ? 2.894 : enclosed ? (i === b.floors - 1 ? -.045 : .045) : i === b.floors - 1 ? offset : i === 0 && b.name === '诚苑' && b.key !== 'cc' ? -1.78 : -offset,
+              west ? 2.894 : enclosed ? .045 : i === b.floors - 1 ? offset : i === 0 && b.name === '诚苑' && b.key !== 'cc' ? -1.78 : -offset,
               base,
               west ? plan.front + (i ? 2.011 : 2.302) : enclosed ? 2.538 : i === 0 && b.name === '诚苑' ? (b.key === 'cc' ? 6.38 : 2.4) : 1.46,
             ),
-            -k.bearing() + (west ? (i ? -.955 : -.899) : enclosed ? (i === b.floors-1 ? .248 : -.248) : 0),
+            -k.bearing() + (west ? (i ? -.955 : -.899) : enclosed ? -.248 : 0),
             west ? (lowHeader?.066:.204) : i === b.floors - 1 ? -0.32
               : i === 0 && b.name === '诚苑' ? (b.key === 'cc' ? 0.016 : 0.176)
               : 0.085,
@@ -543,9 +553,9 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
       // Office 1 faces the lobby. Office 2 has its sign at the end
       // adjoining the classroom, immediately left of the black panel.
       const rear = officeOne ? -a : a*facing;
-      // Extra floor at the two ends of the wider first bay. Do not stretch
-      // the desks, podium or their collision boxes into the door aisles.
-      const endSpace = b.key==='mn' && isClass && index===4 ? (w-MIN_ROOM.length)/2 : 0;
+      // Move the boards and teaching platform out to the end walls while
+      // keeping the same size desks in all three north bays.
+      const endSpace = b.key==='mn' && isClass ? (w-MIN_ROOM.length)/2 : 0;
       const furnitureScale = (w-2*endSpace)/8.4;
       const frameColour=isClass?0xb7bca8:0x805945;
       const room = {
@@ -992,7 +1002,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
               if(key==='mn'){
                 face(-halfWidth,outer,0,3);
                 face(start,MIN_NORTH.roomEdges[1]-x,0,4);
-                face(MIN_NORTH.roomEdges[1]-x,end,0,3*(count-1));
+                face(MIN_NORTH.roomEdges[1]-x,end,0,4*(count-1));
               }else{
                 face(outer,start,-setback,2);
                 face(start,end,-setback,3*count);
@@ -1207,19 +1217,15 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
             const a=MIN_STAFF, cx=(a.east+a.west)/2-x;
             classroom(b,7,floor,cx,a.firstZ-z,a.span,a.east-a.west,half,0,'office','教师办公室（一）');
             classroom(b,8,floor,cx,a.secondZ-z,a.east-a.west,MIN_ROOM.depth,0,0,'office','教师办公室（二）');
-            // The only blank bay is at the east end, next to stair 2.
-            const closeBay = (left,right) => {
-              const span = right-left, center = (left+right)/2-x;
-              const panes = Math.max(2,Math.round(span/1.07));
-              box(center,y+1.164,lip,span,2.328,.144,0xf3f0e6,mat.tile);
-              box(center,y+.069,lip+.071,span,.138,.051,0x80796f,mat.granite,false);
-              box(center,y+3.574,lip,span,.876,.145,0xf3f1e9);
-              box(center,y+2.739,lip,span,.796,.047,0x99abad,mat.glass,false);
-              for(let u=0;u<=panes;u++)box(center+(u/panes-.5)*span,y+2.732,lip,.054,.826,.148,0xe6dfce,mat.base,false);
-              for(const h of [2.332,3.134])box(center,y+h,lip,span,.064,.162,0xe6dfce,mat.base,false);
-              wall(center,lip,span,.149,y,y+step);
-            };
-            closeBay(MIN_NORTH.roomsEnd,MIN_SECOND.x-MIN_SECOND.width/2);
+            // Cap the narrow joints on either side of the stair walls.
+            // The three sets of door jambs all stay on the gallery line.
+            const halfStair = MIN_SECOND.width / 2;
+            for (const [left,right] of [
+              [MIN_NORTH.roomsEnd, MIN_SECOND.x - halfStair],
+              [MIN_SECOND.x + halfStair, MIN_NORTH.wc0],
+            ]) {
+              box((left+right)/2-x, y+step/2, lip, right-left, step, .186, 0xeee8d9, mat.facade);
+            }
             const returnWidth = MIN_LINK.left - MIN_NORTH.wc1;
             const returnX = halfWidth - returnWidth/2;
             box(returnX, y+step/2, lip, returnWidth, step, .177, 0xf1eee5, mat.facade);

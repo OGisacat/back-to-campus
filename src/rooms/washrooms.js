@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { buildCubicles } from './cubicles.js';
 import { surface, labelTexture } from '../engine/kit.js';
-import { level, isMin, MIN_WEST, MIN_NORTH } from '../grounds/terrain.js';
+import { level, isMin, MIN_WEST, MIN_NORTH, northWashroomView } from '../grounds/terrain.js';
 
 // The later Cheng plans show men / utility / women from each outer stair
 // toward the classrooms. All other locations are model estimates.
@@ -79,10 +79,10 @@ export function washroomBuilder(k) {
       const min = b.key === 'mn';
       // Approach from the end of the gallery. A head-on shot of the
       // midpoint would fill a portrait display with the utility closet.
-      const side = b.key === 'cs' || min ? -1 : 1;
+      const side = b.key === 'cs' ? -1 : 1;
       const doorShift = Math.max(.161, 1.797 - slot / 2);
       const approach = b.step < 4 ? 1.936 : 2.476;
-      const offset = min ? .18 : -.26;
+      const offset = -.26;
       const ref = at(midpoint + side * (width / 2 + offset), i * b.step, top + approach);
       // Centre the angle subtended by the near sign, not the entire bay.
       const lateral = slot / 2 - doorShift + offset;
@@ -95,8 +95,8 @@ export function washroomBuilder(k) {
         utilities: !!closet,
         rooms: [],
         ...footprint(midpoint, top - depth / 2, width, depth),
-        pose: pose(ref, -k.bearing() - side * (min ? .838 : .685), .181),
-        portrait: pose(ref, -k.bearing() - side * sight, signPitch),
+        pose: min ? northWashroomView(i+1) : pose(ref, -k.bearing() - side * .685, .181),
+        portrait: min ? northWashroomView(i+1) : pose(ref, -k.bearing() - side * sight, signPitch),
       };
       b.facilities.push(row);
       local(midpoint, i * b.step, top, 0, () => {
@@ -129,9 +129,9 @@ export function washroomBuilder(k) {
           // Align the entrance with the walkable lane past the sink and stall jambs.
           const dx = center + s * doorShift;
           const compact = depth < 7;
-          const viewU = vestibule ? 1.797 : compact ? 1.78 : male ? .54 : slot - .815;
+          const viewU = min ? 2.055 : vestibule ? 1.797 : compact ? 1.78 : male ? .54 : slot - .815;
           const viewT = vestibule ? 3.173 : compact ? 1.29 : male ? 3.28 : 5.19;
-          const viewTurn = vestibule ? (male ? .35 : -.594) : compact ? (male ? .068 : -.225) : male ? Math.atan2(slot - .91, 1.25) : -.659;
+          const viewTurn = min ? (male ? .177 : -.243) : vestibule ? (male ? .35 : -.594) : compact ? (male ? .068 : -.225) : male ? Math.atan2(slot - .91, 1.25) : -.659;
           const data = {
             ...footprint(center, -depth / 2, slot, depth),
             male,
@@ -140,7 +140,7 @@ export function washroomBuilder(k) {
             entry: pose(at(dx, 0, -1.353), -k.bearing(), -0.095),
             // Floor picker shortcuts land in the aisle without changing
             // the front doorway used for continuous walking and the map.
-            inside: pose(at(center + s * (viewU - slot / 2), 0, -viewT), -k.bearing() + s * viewTurn, -.362),
+            inside: pose(at(center + s * (viewU - slot / 2), 0, -viewT), -k.bearing() + s * viewTurn, min ? -.195 : -.362),
           };
           row.rooms.push(data);
           const doorWidth = 1.292;

@@ -5,7 +5,7 @@ import { courtView, approachView } from '../walks/north-walk.js';
 import { HALL, insideHall } from '../grounds/staff-hall.js';
 import { BED, benchX, benchZ } from '../grounds/flower-terrace.js';
 import { PRACTICE, onBadminton } from '../grounds/courtyard.js';
-import { YARD, MIN_ACCESS as access, onMinRamp, minViewPose, atWestMouth, WEST_MOUTH as mouth, WEST_BIKES, MIN_SECOND, MIN_NORTH as north, YI_NORTH as yi, MIN_HALL as hall, MIN_FIRST as first, MIN_STAFF as staff, GARAGE as g } from '../grounds/terrain.js';
+import { YARD, MIN_ACCESS as access, onMinRamp, minViewPose, atWestMouth, WEST_MOUTH as mouth, WEST_BIKES, MIN_SECOND, MIN_ROOM, MIN_NORTH as north, northWashroomView, YI_NORTH as yi, MIN_HALL as hall, MIN_FIRST as first, MIN_STAFF as staff, GARAGE as g } from '../grounds/terrain.js';
 // Local, campus-aligned coordinates in metres. The map pins and camera positions
 // are intentionally separate so a person arrives facing the selected building.
 import { SOUTH, GATE } from '../grounds/south-grade.mjs';
@@ -483,7 +483,7 @@ export const spots = [
     en: 'Min · Classroom',
     short: '敏苑教室',
     alias: '敏苑 教室 黑板 班级',
-    pin: [(north.rooms+north.roomEdges[1])/2,north.lip-3.54],
+    pin: [(north.rooms+north.roomEdges[1])/2,north.lip-MIN_ROOM.depth/2],
     pose: minViewPose(3,north.rooms+.746,north.lip-2.396,1.35,-.124),
     note: [
       '三楼十班紧挨办公二，两道门都在楼梯间背后。向东经过十一班就能看见院子。',
@@ -948,8 +948,8 @@ export const spots = [
     en: 'Min · Restrooms',
     alias: '初三楼 敏苑北楼 2号梯 厕所 男厕 女厕 小便池 蹲位 隔间 洗手间 wc',
     pin: [(north.wc0+north.wc1)/2,north.lip-.87],
-    pose: minViewPose(2,north.wc0-.23,north.lip+2.43,.962,.139),
-    portrait: minViewPose(2,north.wc0-.23,north.lip+2.43,.577,.325),
+    pose: northWashroomView(2),
+    portrait: northWashroomView(2),
     note: [
       '从六班过 2 号楼梯，男女卫生间各有入口，进门是洗手区，里面是隔间。沿红色走道往前，穿过收起的伸缩门可以去毅苑。',
       'Past Stair 2, separate entrances lead to the sinks and the stalls beyond. Follow the red strip through the folded gate to Yi.',
@@ -1231,9 +1231,9 @@ export const spots = [
     en: 'Min · Class 5',
     short: '五班教室',
     alias: '初三五班 5班 五班 教室 长边 课桌 座位 排数 2016',
-    pin: [north.middle, north.lip-3.54],
-    pose: minViewPose(2, north.middle-3.479, north.lip-.833, 1.162, -0.122),
-    portrait: minViewPose(2, north.middle-3.523, north.lip-2.251, 1.344, -0.106),
+    pin: [north.middle, north.lip-MIN_ROOM.depth/2],
+    pose: minViewPose(2, north.roomEdges[1]+.731, north.lip-.833, 1.162, -0.122),
+    portrait: minViewPose(2, north.roomEdges[1]+.687, north.lip-2.251, 1.344, -0.106),
     note: [
       '从过道往窗外看，讲台在右手。切换年代，双人桌从四列八排换成五列六排。',
       'The board is to your right from the corridor. Switch eras to see the two desk layouts.',

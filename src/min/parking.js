@@ -346,7 +346,7 @@ export function splitParking(k, bike) {
   }));
   // Perimeter support piers continue to the lower storey. The inside row
   // clears both entries and lets the visitor see along the central aisle.
-  for (const x of [-41.15, -35.56, -30.217, -26.53, -22.963, -18.82, join.left, join.divider, g.r]) {
+  for (const x of [-41.15, -35.56, -30.217, -26.53, -22.963, join.left, join.divider, g.r]) {
     for (const z of [g.back + 0.36, g.lip - 0.301]) {
       box(x, (lower + minBase + 3.69) / 2, z, 0.313, minBase + 3.69 - lower, 0.376, 0xaeaaa1, mat.gray);
       wall(x, z, 0.337, 0.369, lower - 0.03, minBase + 3.692);
@@ -388,7 +388,9 @@ export function splitParking(k, bike) {
         }
       }
     }
-    for (const z of [g.stairZ-.846,g.stairZ+.846]) box(-27.77, y + 0.009, z, 28.412, 0.015, 0.05, 0xe0c990, mat.base, false);
+    const stripeStart = g.l + .858, stripeEnd = join.divider - .095;
+    for (const z of [g.stairZ-.846,g.stairZ+.846])
+      box((stripeStart+stripeEnd)/2, y+.009, z, stripeEnd-stripeStart, .015, .05, 0xe0c990, mat.base, false);
     for (let j = 0; -40.404 + 2.453*j < join.laneX-.56; j++)
       box(-40.404 + 2.453 * j, y + 0.011, g.stairZ, 0.891, 0.017, 0.027, 0xe1dcc7, mat.base, false);
     const lightY = eaves(y);

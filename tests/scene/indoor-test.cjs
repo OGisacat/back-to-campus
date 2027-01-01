@@ -259,9 +259,27 @@ async function test() {
                     j===1 ? sides[0]&&sides[3]&&edge-rear<1.45 : sides[2]&&sides[3],
                 'six-door-setout',room.id,[rear,front,edge]);
             }
+            const stairWest=east.x-east.width/2, stairEast=east.x+east.width/2;
+            const wallGap=stairWest-(north[2].x+north[2].width/2);
+            check(wallGap>=0 && wallGap<.16 && north.every((r,index)=>
+              !index || Math.abs(r.x-r.width/2-(north[index-1].x+north[index-1].width/2))<.001),
+              'class-to-stair-joints',i,wallGap);
+            const facility=north[0].block.facilities.find(row=>row.floor===i+1);
+            check(facility && Math.abs(facility.x-facility.w/2-stairEast-.2)<.001 &&
+              facility.rooms.length===2 && facility.rooms[0].door[0]<-9.5 && facility.rooms[1].door[0]<-5.8,
+              'stair-and-washrooms-together',i,facility?.rooms.map(r=>r.door[0]));
             const stairDoors=k.doors.filter(leaf=>leaf.id?.startsWith('mn-stair2-'+i+'-'));
             check(stairDoors.length===2 && stairDoors.every(d=>Math.abs(d.center.z-northWing.lip)<.001),
               'flush-stair-two',i,northWing.lip);
+            const stair=north[0].block.stairs.find(s=>s.number===2);
+            for(const start of [stair.levelPoses[i],stair.portraitPoses[i]]){
+              const [x,z,yaw]=start, dx=east.x-x, dz=z-northWing.lip;
+              check(Math.hypot(dx,dz)>3.5 && Math.abs(dx-dz*Math.tan(yaw))<.01,
+                'doorway-in-view',i,start);
+              m.place(start);
+              aim(east.x,northWing.lip);
+              check(near(east.x,northWing.lip,minFloor(i+1)),'stair-from-map',i,start);
+            }
             check(Math.abs(northWing.front-garage.door)<.001,'flush-arcade',i,northWing.front);
             const y=minFloor(i+1);
             // Walk along the classroom side of the west gallery, through
@@ -372,11 +390,17 @@ async function test() {
             const {rows,pairs,seats}=arrangement(r);
             check(rows===(modern?6:8) && pairs.length===(modern?5:4) && rows*seats.length===(modern?60:64),
               'min-seating',r.id,modern);
-            const length=r.block.key==='mn'&&r.number%100===4 ?
-              northWing.roomEdges[1]-MIN_STAFF.east : MIN_ROOM.length;
+            const length=r.block.key==='mn' ? (r.number%100===4 ? 11.55 : 10.5) : 8.42;
             check(Math.abs(r.furnitureScale*8.4-MIN_ROOM.length)<.001,'same-desk-size',r.id,r.furnitureScale);
-            check(r.width>r.depth*1.16 && Math.abs(r.width-length)<.001,
+            check(r.width>r.depth && Math.abs(r.depth-7.56)<.001 && Math.abs(r.width-length)<.001,
               'long-wall-on-gallery',r.id,[r.width,r.depth]);
+            const {front,end,span,desk}=arrangement(r);
+            const rowPitch=(desk(1)-desk(0))*r.furnitureScale;
+            const pairGap=Math.abs(pairs[0][0]-pairs[1][0])-span;
+            check(front*r.furnitureScale>-r.width/2+1.35 && end*r.furnitureScale<r.width/2-1 &&
+              pairGap>.34 && Math.abs(span-(modern?.934:1.088))<.001 &&
+              rowPitch<1.04 && (r.block.key!=='mn'||rowPitch>.87),
+              'min-aisles-and-row-spacing',r.id,[front,end,pairGap,rowPitch]);
             const ca=Math.cos(r.angle),sa=Math.sin(r.angle);
             const used=new Set();
             for(let j=1;j<=rows;j++)for(let a=1;a<=seats.length;a++){

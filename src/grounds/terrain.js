@@ -190,7 +190,9 @@ export function minViewPose(floor,x,z,yaw,pitch=0) {
   return [x,z,yaw,pitch,minDeck(floor)-level(x,z)+.022];
 }
 export const isMin = key => key === 'mn' || key === 'mw';
-export const MIN_ROOM = Object.freeze({ depth: 7.08, length: 8.42, inset: 1.001 });
+// Depth runs from the gallery to the outside windows. The west rooms
+// set the size of the desks, independent of the longer north classrooms.
+export const MIN_ROOM = Object.freeze({ depth: 7.56, length: 8.42, inset: 1.001 });
 export const MIN_HALL = Object.freeze({
   entrance: -73.614, back: -79.48, left: -45.26, right: -35.06,
   entry: -39.67, opening: 2.96, transom: 2.462, floor: 1.106,
@@ -272,19 +274,31 @@ export const MIN_STAFF = Object.freeze({
   split: officeSplit, firstZ: (MIN_ATRIUM.back + officeSplit)/2, span: MIN_ATRIUM.back - officeSplit,
   secondZ: northLip - MIN_ROOM.depth / 2,
 });
-// Keep the rear door of the middle room just inside the stair tower
-// and the other three doors outside. Only the first bay reaches farther west.
+// Keep the middle room's rear door behind the tower. The two open
+// bays now reach the actual stair partition, with no unused room between.
 const firstEnd = MIN_HALL.right - 2.07;
-const roomEdges = Object.freeze([MIN_STAFF.east, firstEnd, firstEnd + MIN_ROOM.length, firstEnd + 2 * MIN_ROOM.length]);
-const stairWidth = 4.36, eastStair = -12.4;
+const northClassLength = 10.5;
+const roomEdges = Object.freeze([
+  MIN_STAFF.east, firstEnd, firstEnd + northClassLength, firstEnd + 2 * northClassLength,
+]);
+const stairWidth = 4.36, jamb = .13;
+const eastStair = roomEdges[3] + jamb + stairWidth / 2;
+const linkStart = -2;
 export const MIN_NORTH = Object.freeze({
   roomEdges, rooms: roomEdges[0], roomsEnd: roomEdges[3], middle: (roomEdges[1]+roomEdges[2])/2,
   firstDoor: roomEdges[0] + MIN_ROOM.inset,
-  wc0: eastStair + stairWidth/2 + .2, wc1: eastStair + stairWidth/2 + 5.9,
+  // Both entrances move west. Widen the paired wash areas instead of
+  // leaving a new blind bay between the washrooms and the straight link.
+  wc0: eastStair + stairWidth/2 + .2, wc1: linkStart - 2.32,
   lip: northLip, front: northFront, rear: northLip - MIN_ROOM.depth,
   hall: northFront - northLip,
   shift: northLip - MIN_HALL.back,
 });
+// A diagonal approach from the stair end keeps both signs and their
+// thresholds visible when the two door choices appear on a phone.
+export function northWashroomView(floor) {
+  return minViewPose(floor, MIN_NORTH.wc0-1.56, MIN_NORTH.lip+2.445, 1.06, .154);
+}
 // White single door on the courtyard side, between stair 1 and the
 // first open bay. It uses the pocket behind the two lift shafts.
 export const MIN_SIDE_ROOM = Object.freeze({
@@ -302,7 +316,7 @@ export const MIN_TURN = { x: -47.09, z: -76.93, width: 3.18 };
 // From class 4 the runner goes straight through the end portal by stair 2.
 const linkZ = MIN_PASSAGE.alongZ;
 export const MIN_LINK = Object.freeze({
-  left: -2, right: 2.012, gateX: 0, front: linkZ+1.23, rear: linkZ-1.23, step: 4,
+  left: linkStart, right: 2.012, gateX: 0, front: linkZ+1.23, rear: linkZ-1.23, step: 4,
 });
 // The upper link is a straight, level span. The connecting passage
 // inside Yi occupies the end of its own floor plate, behind the west wall.
@@ -414,7 +428,10 @@ export function westRampPart(x, z) {
 // The landing, classroom band and celebration decorations share these piers.
 export const MIN_PIERS = Object.freeze([
   -58,-53.29,-48.68,MIN_ATRIUM.left,MIN_HALL.right,
-  -30,-23,-17.56,-13.24,-7.98,-2,
+  -30,-23,
+  // Keep the last class door and stair sign clear from the yard.
+  MIN_NORTH.roomsEnd + jamb/2, eastStair + stairWidth/2,
+  (MIN_NORTH.wc0 + MIN_NORTH.wc1)/2, linkStart,
 ]);
 const cuts = [
   [WEST_STORE.left, GARAGE.r, GARAGE.back, GARAGE.door],

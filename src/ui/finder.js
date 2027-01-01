@@ -156,7 +156,7 @@ export function finder({ kit, move, jump, lang, notify, initialClass, walkFloor,
       el.appendChild(tag);
       part(tag, col, row, w, h);
     };
-    const room = (key, num, col, row, w = 1, h = 1) => {
+    const room = (key, num, col, row, w = 1, h = 1, container = el) => {
       const r = dir.byId.get(key + '-' + (f * 100 + num));
       if (!r) return;
       let text = r.code
@@ -169,7 +169,7 @@ export function finder({ kit, move, jump, lang, notify, initialClass, walkFloor,
             ? tr('阶梯', 'Hall')
             : '–';
       const btn = button(
-        el,
+        container,
         text,
         () => {
           if (!r.code) {
@@ -259,10 +259,17 @@ export function finder({ kit, move, jump, lang, notify, initialClass, walkFloor,
         lift.setAttribute('aria-label',tr(car===1?'左侧电梯':'右侧电梯',car===1?'Left lift':'Right lift'));
         part(lift,3+car,2);
       }
-      // The first north room shares the partition beside office 2.
-      room('mn',4,2,1,3);
-      room('mn',5,5,1,2);
-      room('mn',6,7,1,2);
+      // Divide the run from office B to stair 2 by the actual bay
+      // lengths, independently of the stair and lift buttons below it.
+      const north = document.createElement('div');
+      north.className = 'northClassrooms';
+      part(north,2,1,7);
+      el.appendChild(north);
+      const bays = [4,5,6];
+      north.style.gridTemplateColumns = bays.map(n =>
+        'minmax(0,' + dir.byId.get('mn-' + (f*100+n)).width + 'fr)'
+      ).join(' ');
+      bays.forEach((n,i)=>room('mn',n,i+1,1,1,1,north));
       stair(2,9,1);
       marker(tr('常开','Door'),2,3,1);
       const foyer=button(el,tr('电梯厅','Lobby'),()=>visitHall(f));
@@ -276,7 +283,7 @@ export function finder({ kit, move, jump, lang, notify, initialClass, walkFloor,
       stair(3,1,7);
       for(const [id,col,row,span] of [['mn',10,1,1],['mw',1,8,2]]) {
         if(!facilityAt(ordered.find(u=>u.key===id),f))continue;
-        const wc=button(el,tr(id==='mw'?'卫生间':'卫','WC'),()=>visitFacility(id,f));
+        const wc=button(el,tr('卫生间','WC'),()=>visitFacility(id,f));
         wc.className='floorWC';
         wc.dataset.facility=id;
         wc.title=id==='mw'?'敏苑西楼端头卫生间':'敏苑北楼卫生间';
@@ -298,12 +305,12 @@ export function finder({ kit, move, jump, lang, notify, initialClass, walkFloor,
       (cheng
         ? '诚苑二楼以上按校方图排布。由 3、4 号梯往教室依次是男卫生间、工具房、女卫生间。'
         : min
-          ? '敏苑二至五楼每层 6 个班。电梯厅对面是办公一，过了书架，办公二右边就是北楼第一间教室。'
+          ? '敏苑二至五楼每层 6 个班。从办公二往东走，依次是三间教室、2 号梯和卫生间。'
           : '按模型布局绘制。') + (min ? '点班号切换，点楼梯可前往。' : '点班号切换，点箭头到楼梯。'),
       (cheng
         ? 'Layout based on school plans from 2025–26. '
         : min
-          ? 'Office A faces the lobby. Office B is beside the first north classroom. '
+          ? 'The three north classrooms run from Office B to Stair 2. The restrooms are just beyond. '
           : 'Model layout. ') + 'Numbers are sample class labels. Tap to select a class or visit the stairs.',
     );
   }

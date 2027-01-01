@@ -154,6 +154,25 @@ const wk = process.argv.includes('--webkit');
         Math.abs(first.left-two.right-gap)<1 && turn.top>=two.bottom && turn.bottom<=one.top;
     });
     assert(officePlan,'Office B must adjoin the first classroom above the turn');
+    const normal=p.viewportSize();
+    for(const [width,height] of [[320,568],[390,780],[768,812]]){
+      await p.setViewportSize({width,height});
+      const valid=await p.locator('#roomSketch').evaluate(el=>{
+        const row=[...el.querySelectorAll('[data-sketch^="mn-"]')];
+        const stairs=[...el.querySelectorAll('.floorStair')].find(b=>b.textContent==='2梯');
+        const wc=el.querySelector('[data-facility="mn"]');
+        const boxes=[...row,stairs,wc].map(b=>b.getBoundingClientRect());
+        const gap=parseFloat(getComputedStyle(el).columnGap);
+        return row.length===3 && wc.textContent==='卫生间' &&
+          Math.abs(boxes[1].width-boxes[2].width)<1 &&
+          Math.abs(boxes[0].width/boxes[1].width-1.1)<.02 &&
+          boxes.every((b,i)=>Math.abs(b.top-boxes[0].top)<1 &&
+            (!i||Math.abs(b.left-boxes[i-1].right-gap)<1)) &&
+          [...el.querySelectorAll('button')].every(b=>b.scrollWidth<=b.clientWidth+1);
+      });
+      assert(valid,'Min classroom proportions, stair and restroom labels at '+width);
+    }
+    await p.setViewportSize(normal);
     await shot('plan-24');
     const tourSelector='#roomSketch [data-minfloor="5"]';
     assert.equal(await p.locator('#roomSketch [data-office]').count(),2);

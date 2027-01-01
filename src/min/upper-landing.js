@@ -4,7 +4,7 @@ import { sideRoom } from './side-room.js';
 import { half, PI, labelTexture, surface, paintMat } from '../engine/kit.js';
 import {
   MIN_HALL as hall, MIN_FIRST as stair, MIN_ATRIUM as bay,
-  MIN_STAFF as staff, MIN_PASSAGE as path, MIN_NORTH as north, MIN_SECOND,
+  MIN_STAFF as staff, MIN_PASSAGE as path, MIN_NORTH as north, MIN_LINK,
 } from '../grounds/terrain.js';
 
 // 2023 walk, 03:29–03:50. The white doors open towards the landing.
@@ -193,11 +193,12 @@ function galleryBoard(k,base) {
       g.restore();
     }
   }));
-  // The noticeboard is on the open gallery beyond the last classroom.
-  const at = north.lip;
-  const displayX=(north.roomsEnd+MIN_SECOND.x-MIN_SECOND.width/2)/2;
-  box(displayX,base+1.69,at+.103,2.969,1.159,.053,0x806a58,mat.base,false);
-  board(displayX,base+1.69,at+.137,2.899,1.072,work);
+  // Use the return at the straight link for the gallery display. Keep
+  // the artwork off classroom windows, the stairs and both washroom doors.
+  const at = north.lip, width=MIN_LINK.left-north.wc1-.28;
+  const displayX=(north.wc1+MIN_LINK.left)/2;
+  box(displayX,base+1.69,at+.112,width,width*.375+.058,.053,0x806a58,mat.base,false);
+  board(displayX,base+1.69,at+.145,width-.06,(width-.06)*.375,work);
 }
 
 function passageFinish(k,base) {

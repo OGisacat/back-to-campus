@@ -2456,8 +2456,14 @@ dialog[open] {
   grid-template-rows: 29px 29px 29px 30px 15px 30px 16px;
 }
 #roomSketch.min {
-  grid-template-columns: minmax(37px,1.4fr) repeat(9, minmax(0, 1fr));
+  grid-template-columns: minmax(37px,1.65fr) minmax(18px,.8fr) repeat(3,minmax(22px,1fr))
+    repeat(3,minmax(0,1fr)) minmax(22px,1fr) minmax(38px,1.38fr);
   grid-template-rows: repeat(3,30px) repeat(5,26px);
+}
+#roomSketch.min .northClassrooms {
+  min-width: 0;
+  display: grid;
+  gap: inherit;
 }
 #roomSketch.other {
   grid-template-columns: repeat(5, minmax(0, 1fr));
