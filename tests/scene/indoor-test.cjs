@@ -264,6 +264,19 @@ async function test() {
               'flush-stair-two',i,northWing.lip);
             check(Math.abs(northWing.front-garage.door)<.001,'flush-arcade',i,northWing.front);
             const y=minFloor(i+1);
+            // Walk along the classroom side of the west gallery, through
+            // the strip previously blocked by the stair enclosure.
+            const room=rooms.find(r=>r.block===westEnd && r.number%100===1);
+            const wallX=room.x+room.w/2, aisleX=wallX+.55, third=westEnd.stairs[0];
+            const leaves=k.doors.filter(d=>d.id?.startsWith('mw-stair3-'+i+'-'));
+            check(leaves.length===2 && leaves.every(d=>Math.abs(d.center.x-wallX)<.001) &&
+              third.x-third.w/2>=room.x-room.w/2-.001,'flush-stair-three',i,wallX);
+            const from=third.z-third.d/2-.55, to=third.z+third.d/2+.55;
+            m.place([aisleX,from,Math.PI,0,y-level(aisleX,from)+.01]);
+            for(const z of [to,from]){
+              aim(aisleX,z);
+              check(near(aisleX,z,y),'west-gallery-clear',i,[aisleX,z,y]);
+            }
             for(const x of [-43.51,-40.11,-36.32])for(const z of [g.upperLandingZ,-76.79,-74.25,bay.front-1.16]){
               const loc=where(k,{x,z,y:y+1.69});
               check(!loc?.room && loc?.name.includes('电梯厅') && Math.abs(m.limits(x,z,y+1.69)?.min-y-1.69)<.04,
@@ -420,6 +433,9 @@ async function test() {
               'one-double-door-per-floor',owner.key+'-'+i,pair.length);
             check(pair.length===2&&Math.abs(pair[0].center.y-(i?owner.y+4*i:garage.upper))<.005,
               'threshold-meets-landing',owner.key+'-'+i,pair[0]?.center.y);
+            if(owner===westEnd)check(pair.length===2 &&
+              Math.hypot(pair[0].center.x-west.doorX,pair[0].center.z-west.stairZ)<.001,
+              'west-stair-map-pin',i,[west.doorX,west.stairZ]);
           }
         }
         for(const b of k.blocks){
@@ -773,7 +789,7 @@ async function test() {
         m.place([carX,-77.71,Math.PI/2,0,lobby.floor]);
         aim(lobby.right+1,-77.71);
         check(m.p.x<lobby.right&&m.p.x>lobby.right-.67,'closed-former-side-entrance',1,lobby.right);
-        const z3=west.stairZ, door3=west.doorX, x3=west.apronX;
+        const z3=west.stairZ, inside3=MIN_WEST.lip+MIN_WEST.turn, x3=west.apronX;
         // Climb from the north ramp, walk the upper aisle into each
         // doorway, come back and roll all the way out. No teleporting.
         const cycleStart=[garage.cycleX,-74.015,-1.26];
@@ -781,7 +797,7 @@ async function test() {
         const eastPath=[[join.laneX,garage.stairZ],[join.laneX,join.lobby],[east.x,join.lobby],
           [east.x,east.lip+east.turn],[east.x-east.width/4,east.lip+east.turn]];
         const westPath=[[west.laneX,garage.stairZ],[west.laneX,west.turnZ],[x3,west.turnZ],
-          [x3,z3],[door3-MIN_WEST.front+MIN_WEST.turn,z3],[door3-MIN_WEST.front+MIN_WEST.turn,z3+east.width/4]];
+          [x3,z3],[inside3,z3],[inside3,z3+MIN_WEST.width/4]];
         for(const [name,path,st] of [['west',westPath,westEnd.stairs[0]],['north',eastPath,minBlock.stairs.find(s=>s.number===2)]]){
           const path2=path.map(([x,z])=>[x,z,garage.upper]);
           const climb=st.paths[0].slice(1).map(q=>[q.x,q.z,q.y]);

@@ -83,7 +83,9 @@ async function paths() {
     for(const [name,x,z,height] of [
       ['asphalt',-173,114,-1.22],['bridge',-173,114,4.62],['paving',-2,134,-1.05],
       ['tile',0,81,1.78],['granite',0,97,.44],['wood',3.17,-30.88,.513],
-      ['garage',-26,area.stairZ,-2.934],['garage',-49,-57.247,-.81],['garage',-49,-60.753,-1.93],['steps',two.x+1.09,two.lip-1.62,3.03],['steps',two.x-1.09,two.lip-1.62,.598],['garage',-46.55,-49.33,-.154],['steps',-50.42,-48.24,.435],
+      ['garage',-26,area.stairZ,-2.934],['garage',-49,-57.247,-.81],['garage',-49,-60.753,-1.93],['steps',two.x+1.09,two.lip-1.62,3.03],['steps',two.x-1.09,two.lip-1.62,.598],
+      ['garage',westBike.doorX+.55,westBike.stairZ,area.upper],
+      ['steps',MIN_WEST.lip-1.74,westBike.stairZ+MIN_WEST.width/4,.653],
       ['track',-30,26,0],['court',34.22,26,.8],['court',28,61,0],
       ['granite',-32.655,-72,-.938],['granite',-34.103,-74,-.296],['concrete',-16,-54,-1.26],['court',53,36.97,.8],['steps',60.58,44,1.894],['steps',MIN_FIRST.upX,-82,.544],['asphalt',-157.17,257.73,-1.05],
     ]){
@@ -315,7 +317,7 @@ async function paths() {
       if(id==='mw')route('west-cycle-deck',access);
       const stair=st.kit.blocks.find(b=>b.key===id).stairs.find(s=>s.number===n);
       const legs=stair.paths[0];
-      const start=id==='mw'?[westBike.doorX-MIN_WEST.front+MIN_WEST.turn,westBike.stairZ]:[two.x,two.lip+two.turn];
+      const start=id==='mw'?[MIN_WEST.lip+MIN_WEST.turn,westBike.stairZ]:[two.x,two.lip+two.turn];
       route(name+'-inside',[start]);
       for(const dir of [1,-1]){
         for(const [i,q]of(dir===1?legs:[...legs].reverse()).entries()){

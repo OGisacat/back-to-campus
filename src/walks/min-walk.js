@@ -257,7 +257,9 @@ const fromMotor={
     return viaCycle.phase(t-nextFlight);
   },
 };
-const wX=west.laneX,wZ=west.stairZ, insideX=-48.68+MIN_WEST.turn;
+const wX=west.laneX, wZ=west.stairZ;
+const insideX=MIN_WEST.lip+MIN_WEST.turn, westRunEnd=MIN_WEST.lip-MIN_WEST.run;
+const westBend=MIN_WEST.lip-(MIN_WEST.length+MIN_WEST.run)/2;
 const westKeys=[
   [0,g.cycleX,g.stairZ,-1.57,-.067],[6.904,wX+1.754,g.stairZ,-1.673,-.034],
   [7.692,wX,g.stairZ+.06,-2.338,-.041],[8.184,wX,g.stairZ+1.412,-3.101,-.036],
@@ -268,15 +270,15 @@ const westKeys=[
   [22.361,west.apronX,-51.651,-2.719,.058],
   [23.671,west.apronX,wZ,-1.612,.037],
   [24.542,insideX,wZ,-1.959,-.014],
-  [25.092,insideX,wZ+two.width/4,-1.704,.063],
-  [25.541,-48.68,wZ+two.width/4,-1.557,.048],
-  [27.371,-48.68-two.run,wZ+two.width/4,-1.357,.017],
-  [28.16,-53.87,wZ+two.width/4,-.761,-.078],
-  [28.833,-53.87,wZ,.032,-.104],
-  [29.58,-53.87,wZ-two.width/4,.787,-.036],
-  [30.31,-48.68-two.run,wZ-two.width/4,1.413,.094],
-  [32.195,-48.68,wZ-two.width/4,1.725,.029],
-  [32.675,insideX,wZ-two.width/4,2.161,-.043],
+  [25.092,insideX,wZ+MIN_WEST.width/4,-1.704,.063],
+  [25.541,MIN_WEST.lip,wZ+MIN_WEST.width/4,-1.557,.048],
+  [27.371,westRunEnd,wZ+MIN_WEST.width/4,-1.357,.017],
+  [28.16,westBend,wZ+MIN_WEST.width/4,-.761,-.078],
+  [28.833,westBend,wZ,.032,-.104],
+  [29.58,westBend,wZ-MIN_WEST.width/4,.787,-.036],
+  [30.31,westRunEnd,wZ-MIN_WEST.width/4,1.413,.094],
+  [32.195,MIN_WEST.lip,wZ-MIN_WEST.width/4,1.725,.029],
+  [32.675,insideX,wZ-MIN_WEST.width/4,2.161,-.043],
   [33.419,insideX,wZ,1.673,-.035],[34.249,west.apronX,wZ,.984,-.061],
   [35.32,west.apronX,wZ-1.544,.042,-.014],[38,west.apronX,-56.269,-.548,.141],
 ];
@@ -284,7 +286,7 @@ const westStairWalk={
   end:38,
   pose(t){
     const [x,z,yaw,pitch]=smoothRoute(westKeys,t);
-    const q=t<25?0:clamp((-48.68-x)/two.run,0,1);
+    const q=t<25?0:clamp((MIN_WEST.lip-x)/MIN_WEST.run,0,1);
     return [x,z,yaw,pitch,stairHeight(t,28.833,q)-level(x,z)+.015];
   },
   phase(t){

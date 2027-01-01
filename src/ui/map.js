@@ -19,7 +19,7 @@ import {
   YARD,
   wenchangX,
   GARAGE as g,
-  MIN_SECOND as two, MIN_SIDE_ROOM as store,
+  MIN_SECOND as two, MIN_WEST, MIN_SIDE_ROOM as store,
   MIN_ACCESS as access, onMinRamp,
   MIN_HALL as hall, MIN_FIRST as first, MIN_TURN as turn, MIN_ATRIUM as atrium, MIN_ROOM, MIN_STAFF, WEST_MOUTH as mouth, MIN_NORTH as north,
   MIN_LINK as link, YI_NORTH as yi, WEST_STORE, YI_RETURN as elbow,
@@ -33,6 +33,10 @@ import { clamp, PI, TAU } from '../engine/kit.js';
 import { icon } from './icons.js';
 
 const $ = (id) => document.getElementById(id);
+// In the west wing the flights run along X. Include the level landing
+// between the first riser and the doorway on all three maps.
+const westDepth = MIN_WEST.length + MIN_WEST.front;
+const westStair = {x:route.doorX-westDepth/2, z:route.stairZ, w:westDepth, d:MIN_WEST.width};
 const westPins = new Set(['sidegate', 'yardlane', 'wenchang', 'alley']);
 const courtPins = new Set(['mediahall','badminton', 'terrace', 'bloom', 'basin', 'innergame']);
 const primaryPins = new Set(
@@ -263,7 +267,7 @@ function baseMap(ctx, k) {
     rect(mx,z,5.132,.207,'#ffedc6');
     for(let i=0;i<5;i++)rect(mx+dir*(2.34-i*.241),z,.263,.321*(1+i),'#ffedc6');
   }
-  rect(-51.75,route.stairZ,6.14,4.36,'#ae6140',.23);
+  rect(westStair.x,westStair.z,westStair.w,westStair.d,'#ae6140',.23);
   // Two lanes behind the same step line, crossed at the rear only.
   const rampLane = (x, end) => {
     const depth=end-access.turnZ;
@@ -488,10 +492,11 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
       if(top){
         fill((route.laneX+route.apronX)/2,route.turnZ,route.apronX-route.laneX+1.41,1.392,passage);
         fill(route.apronX,(route.stairZ+route.turnZ)/2,1.47,route.stairZ-route.turnZ+1.38,passage);
-        fill(-51.75,route.stairZ,6.14,4.36,'#b15f40');
+        fill((route.doorX+route.apronX)/2,route.stairZ,route.apronX-route.doorX,1.47,passage);
+        fill(westStair.x,westStair.z,westStair.w,westStair.d,'#b15f40');
         c.fillStyle='#fff5d8';
         c.font='bold '+(w<140?9:11)+'px system-ui';c.textAlign='center';
-        miniText('3',X(-51.75),Y(route.stairZ));
+        miniText('3',X(westStair.x),Y(westStair.z));
       }
       fill(join.laneX,(g.stairZ+join.lobby)/2,1.69,join.lobby-g.stairZ,passage);
       fill((join.laneX+two.x)/2,join.lobby,two.x-join.laneX+1.56,1.36,passage);
@@ -614,6 +619,7 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
         for (const stair of b.stairs) {
           const a = b.key==='mn' && stair.number===2
             ? { ...stair, z:stair.z+two.front/2, d:stair.d+two.front }
+            : b.key==='mw' && stair.number===3 ? { ...stair, ...westStair }
             : inside.floor>1 && stair.upper ? stair.upper : stair;
           rect(a, '#b76142', '#facf97');
           c.strokeStyle = '#ffebcc';

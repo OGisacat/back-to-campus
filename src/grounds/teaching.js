@@ -76,18 +76,18 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
   // One visible stair tread per riser, with a smooth walking surface
   // coincident with the nosings. Adjacent storeys share the same opening.
   function stairwell(b, core) {
-    const { x, width, lip, back, n } = core;
-    const length = lip - back, run = Math.min(4.24, length - 1.74);
+    const { x, width, lip, back, n, plan } = core;
+    const length = lip - back, run = plan?.run ?? Math.min(4.24, length - 1.74);
     const halfW = width / 2,
       offset = width / 4;
-    const west = b.key==='mw' && n===3;
-    const enclosed=west || (b.key==='mn' && n===2);
+    const west = plan===MIN_WEST;
+    const enclosed=!!plan;
     const bottom=enclosed ? GARAGE.upper-b.y : -b.rise;
-    const hasLower=b.key==='mn' && n===2;
+    const hasLower=plan===MIN_SECOND;
     const foot=hasLower ? GARAGE.lower-b.y : bottom;
     const title = (n ? n + ' 号' : '') + '楼梯';
     const bounds = k.footprint(x, (lip + back) / 2, width, length);
-    const item = { ...bounds, title, run, enclosed, landingOffset:west ? MIN_WEST.turn : enclosed ? MIN_SECOND.turn : .84, risers: Math.round(b.step / .334), levelPoses: [], paths: [], number: n };
+    const item = { ...bounds, title, run, enclosed, landingOffset:plan?.turn ?? .84, risers: Math.round(b.step / .334), levelPoses: [], paths: [], number: n };
     b.stairs.push(item);
     k.flights.push(item);
     local(x, 0, lip, 0, () => {
@@ -216,9 +216,9 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
             at(
               west ? 2.894 : enclosed ? (i === b.floors - 1 ? -.045 : .045) : i === b.floors - 1 ? offset : i === 0 && b.name === '诚苑' && b.key !== 'cc' ? -1.78 : -offset,
               base,
-              west ? (i ? 2.604 : 2.302) : enclosed ? 2.538 : i === 0 && b.name === '诚苑' ? (b.key === 'cc' ? 6.38 : 2.4) : 1.46,
+              west ? plan.front + (i ? 2.011 : 2.302) : enclosed ? 2.538 : i === 0 && b.name === '诚苑' ? (b.key === 'cc' ? 6.38 : 2.4) : 1.46,
             ),
-            -k.bearing() + (west ? -1.025 : enclosed ? (i === b.floors-1 ? .248 : -.248) : 0),
+            -k.bearing() + (west ? (i ? -.955 : -.899) : enclosed ? (i === b.floors-1 ? .248 : -.248) : 0),
             west ? (lowHeader?.066:.204) : i === b.floors - 1 ? -0.32
               : i === 0 && b.name === '诚苑' ? (b.key === 'cc' ? 0.016 : 0.176)
               : 0.085,
@@ -228,14 +228,16 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
         // One double door opens onto a shared landing. The rail and both
         // flights start behind it. Keep the whole turn free of door posts.
         if (enclosed) {
-          const { opening } = MIN_SECOND;
-          const front = west ? MIN_WEST.front : MIN_SECOND.front;
-          const jamb=opening/2, wallWidth=halfW-jamb;
+          const { opening, front } = plan;
+          const jamb=opening/2;
           // The West parking door has a shorter head. Its jambs and
           // lintel end at the soffit, not in the floor above.
           const height=top-base-(lowHeader?.225:.08);
           for (const side of [-1,1]) {
-            const u=side*(halfW+jamb)/2, edge=side*(halfW+.054);
+            // Close the narrow joints to the washroom and first classroom
+            // without narrowing the stair or extending into the gallery.
+            const end=west && i>0 ? (side<0 ? x-plan.wc1 : plan.rooms-x) : halfW;
+            const u=side*(end+jamb)/2, wallWidth=end-jamb, edge=side*(halfW+.054);
             box(edge,base+height/2,front/2,.135,height,front+.1,0xebe7d7);
             wall(edge,front/2,.135,front+.074,base,base+height).pad=.16;
             box(u,base+height/2,front,wallWidth,height,.208,0xeee8d9,mat.facade);
@@ -800,13 +802,13 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
     const lip = corridor - hall / 2,
       reach = halfDepth + lip;
     const cores = cfg.stairs.map(([x, id]) => {
-      const north = key === 'mn' && id === 2;
-      const mouth = north ? lip - MIN_SECOND.front : lip;
+      const plan = key==='mn' && id===2 ? MIN_SECOND : key==='mw' && id===3 ? MIN_WEST : null;
+      const mouth = lip - (plan?.front ?? 0);
       return {
-        x, n: id,
-        width: north ? MIN_SECOND.width : 4.36,
+        x, n: id, plan,
+        width: plan?.width ?? 4.36,
         lip: mouth,
-        back: mouth - (north ? MIN_SECOND.length : Math.min(6.14, reach - .19)),
+        back: mouth - (plan?.length ?? Math.min(6.14, reach - .19)),
       };
     });
     // Both teaching blocks have the same raised upper floors. Keep the

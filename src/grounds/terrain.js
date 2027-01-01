@@ -313,15 +313,15 @@ export const YI_NORTH = Object.freeze({
   lip: yiFront - yiHall, alongZ: yiFront - yiHall / 2,
 });
 export const YI_RETURN = {x:5.25, back:YI_NORTH.front, bend:-72.023, radius:3.238};
-export const MIN_WEST = {stair:-9.67, front:1.065, turn:.535, wc0:-17.96, wc1:-12.022, rooms:18-3*MIN_ROOM.length};
-// The two flights meet behind a single entrance. Keep a clear strip
-// between the end of the middle rail and the inside of its wall.
-// Recess both runs and their turning space. The jambs stay on the
-// classroom wall instead of building a vestibule out in the gallery.
-const landing = .75;
+// Stairs 2 and 3 both turn behind the classroom wall. The lip is the
+// first riser, set back from the door along Z in North and X in West.
+const minStair = {width:stairWidth, run:4.24, length:6.14, front:.75, turn:.391, opening:2.16};
+export const MIN_WEST = {
+  ...minStair, stair:-9.67, lip:MIN_STAFF.east-minStair.front,
+  wc0:-17.96, wc1:-12.022, rooms:18-3*MIN_ROOM.length,
+};
 export const MIN_SECOND = {
-  x: eastStair, lip: northLip - landing, width: stairWidth, run: 4.24, length: 6.14,
-  front: landing, turn: .391, opening: 2.16,
+  ...minStair, x:eastStair, lip:northLip-minStair.front,
 };
 // The two parking decks occupy the same footprint. Terrain is the bottom
 // surface. The upper lane and concrete slab are independently walkable meshes.
@@ -375,7 +375,7 @@ export const WEST_BIKES = Object.freeze({
   turnZ: -53.96,
   apronX: -46.554,
   stairZ: -59 - MIN_WEST.stair,
-  doorX: -48.68 + MIN_WEST.front,
+  doorX: MIN_WEST.lip + MIN_WEST.front,
 });
 // Behind the grades a shared spine on each level joins the north
 // parking aisles. Only the upper aisle can turn towards stair 3.
@@ -385,7 +385,7 @@ export const westBikeAisles = [
   [spine - 0.91, GARAGE.l + 0.41, aisleRear, aisleFront],
   [spine - 0.91, -46.035, -54.74, -53.15],
   [-47.32, -46.035, -54.74, -46.858],
-  [-54.94, -46.035, -51.636, -47.024],
+  [MIN_WEST.lip - MIN_WEST.length - .12, -46.035, -51.636, -47.024],
 ];
 export function westCycleAisle(x, z) {
   if (x >= spine && x <= WEST_MOUTH.lip + 0.28 && Math.abs(z - WEST_MOUTH.cycleZ) < 0.961) return true;

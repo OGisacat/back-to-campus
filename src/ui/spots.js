@@ -5,7 +5,7 @@ import { courtView, approachView } from '../walks/north-walk.js';
 import { HALL, insideHall } from '../grounds/staff-hall.js';
 import { BED, benchX, benchZ } from '../grounds/flower-terrace.js';
 import { PRACTICE, onBadminton } from '../grounds/courtyard.js';
-import { YARD, MIN_ACCESS as access, onMinRamp, minViewPose, atWestMouth, WEST_MOUTH as mouth, MIN_SECOND, MIN_NORTH as north, YI_NORTH as yi, MIN_HALL as hall, MIN_FIRST as first, MIN_STAFF as staff, GARAGE as g } from '../grounds/terrain.js';
+import { YARD, MIN_ACCESS as access, onMinRamp, minViewPose, atWestMouth, WEST_MOUTH as mouth, WEST_BIKES, MIN_SECOND, MIN_NORTH as north, YI_NORTH as yi, MIN_HALL as hall, MIN_FIRST as first, MIN_STAFF as staff, GARAGE as g } from '../grounds/terrain.js';
 // Local, campus-aligned coordinates in metres. The map pins and camera positions
 // are intentionally separate so a person arrives facing the selected building.
 import { SOUTH, GATE } from '../grounds/south-grade.mjs';
@@ -933,9 +933,9 @@ export const spots = [
     short:'西楼自行车棚',
     en:'West bike store · Stair 3',
     alias:'单车 西楼 3号梯 三号楼梯 3号楼梯 停车 双开门',
-    pin:[-47.615,-49.33],
-    pose:[-46.378,-52.258,-2.617,.066,1.119],
-    portrait:[-46.378,-52.258,-2.709,.212,1.119],
+    pin:[WEST_BIKES.doorX,WEST_BIKES.stairZ],
+    pose:[-46.378,-52.258,-2.42,.033,1.119],
+    portrait:[-46.378,-52.258,-2.475,.163,1.119],
     note:[
       '从 3 号梯下到自行车层。西楼中段和北楼各有一对坡道，下单车坡可回院子。',
       'Stair 3 ends upstairs in the bike store. Follow the marked aisle to the West or North ramp.',
