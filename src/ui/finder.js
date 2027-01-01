@@ -1,7 +1,7 @@
 import { rampEntrance, findSpot } from './spots.js';
 import { MIN_HALL as hall, LOW, minDeck, minViewPose, level as terrainHeight } from '../grounds/terrain.js';
 import { facingClass, signCopy, signSize, paintClassSign, pickClassSign } from '../rooms/class-sign.js';
-import { galleryPose, linkPose } from '../min/gallery-gate.js';
+import { linkPose } from '../min/gallery-gate.js';
 import { chairView, arrangement } from '../rooms/desk-layout.js';
 import { gradeNames, className, where, placeName, facilityAt } from '../engine/directory.js';
 const $ = (id) => document.getElementById(id);
@@ -118,7 +118,10 @@ export function finder({ kit, move, jump, lang, notify, initialClass, walkFloor,
       en:f===1?'Ground floor gate':fromYi?'Link to Min':'Link to Yi',pose:linkPose(f,fromYi)});
   }
   function visitCorner(f){
-    jump({zh:'敏苑 '+f+'F · 西楼转角',en:'Min · West turn',pose:galleryPose(f-1)});
+    const turn=findSpot('officeb');
+    const onFloor=([x,z,yaw,pitch])=>minViewPose(f,x,z,yaw,pitch);
+    jump({zh:'敏苑 '+f+'F · 办公二门口',en:'Min '+f+'F · Office B entrance',
+      pose:onFloor(turn.pose),portrait:onFloor(turn.portrait)});
   }
   function visitOffice(f,number=1){
     if(f===3&&number===1)return jump(findSpot('minoffice'));
@@ -242,11 +245,12 @@ export function finder({ kit, move, jump, lang, notify, initialClass, walkFloor,
         const tag=button(el,tr(n===1?'办公一':'办公二',n===1?'A':'B'),()=>visitOffice(f,n));
         tag.dataset.office=String(n);
         tag.setAttribute('aria-label',tr('教师办公室（'+(n===1?'一':'二')+'）','Staff office '+n));
-        part(tag,1,n===1?3:1,1,n===1?1:2);
+        part(tag,1,n===1?3:1);
       }
       const turn=button(el,tr('转角','Turn'),()=>visitCorner(f));
-      part(turn,2,1,1,2);
-      turn.title=tr('书架和洗手台旁的转角','Turn by the shelves and washbasin');
+      part(turn,1,2,2);
+      turn.title=tr('办公二与北楼第一间教室门口','Office B and first classroom doors');
+      turn.dataset.corner=String(f);
       stair(1,3,2);
       for (const car of [1,2]) {
         const lift=button(el,tr(car===1?'左梯':'右梯',car===1?'L':'R'),()=>visitLift(f,car));
@@ -255,9 +259,10 @@ export function finder({ kit, move, jump, lang, notify, initialClass, walkFloor,
         lift.setAttribute('aria-label',tr(car===1?'左侧电梯':'右侧电梯',car===1?'Left lift':'Right lift'));
         part(lift,3+car,2);
       }
-      // Two cells per room. The first spans the stair and lift bay,
-      // the middle one straddles the corner, the last is fully exposed.
-      for(let i=4;i<=6;i++)room('mn',i,3+2*(i-4),1,2);
+      // The first north room shares the partition beside office 2.
+      room('mn',4,2,1,3);
+      room('mn',5,5,1,2);
+      room('mn',6,7,1,2);
       stair(2,9,1);
       marker(tr('常开','Door'),2,3,1);
       const foyer=button(el,tr('电梯厅','Lobby'),()=>visitHall(f));
@@ -293,12 +298,12 @@ export function finder({ kit, move, jump, lang, notify, initialClass, walkFloor,
       (cheng
         ? '诚苑二楼以上按校方图排布。由 3、4 号梯往教室依次是男卫生间、工具房、女卫生间。'
         : min
-          ? '敏苑二至五楼每层 6 个班。从西楼沿门外过道走，过了书架和洗手台右转就是北楼。'
+          ? '敏苑二至五楼每层 6 个班。电梯厅对面是办公一，过了书架，办公二右边就是北楼第一间教室。'
           : '按模型布局绘制。') + (min ? '点班号切换，点楼梯可前往。' : '点班号切换，点箭头到楼梯。'),
       (cheng
         ? 'Layout based on school plans from 2025–26. '
         : min
-          ? 'From the lobby, turn left for West or right past the bookshelves for North. '
+          ? 'Office A faces the lobby. Office B is beside the first north classroom. '
           : 'Model layout. ') + 'Numbers are sample class labels. Tap to select a class or visit the stairs.',
     );
   }

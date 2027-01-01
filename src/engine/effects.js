@@ -15,12 +15,13 @@ export function paperLook(renderer) {
       const depth = new T.DepthTexture(w, h, T.UnsignedIntType);
       target = new T.WebGLRenderTarget(w, h, {
         depthTexture: depth,
-        samples: coarse ? 0 : Math.min(4, renderer.capabilities.maxSamples),
+        samples: coarse || constrained ? 0 : Math.min(4, renderer.capabilities.maxSamples),
         depthBuffer: true,
       });
       quad = new T.Mesh(
         new T.PlaneGeometry(2, 2),
         new T.ShaderMaterial({
+          defines: coarse || constrained ? { MOBILE_VIEW: 1 } : {},
           depthTest: false,
           depthWrite: false,
           uniforms: {
@@ -47,9 +48,16 @@ export function paperLook(renderer) {
      vec2 dx=vec2(1.,0.)/size,dy=vec2(0.,1.)/size;
      float g=grain(gl_FragCoord.xy);
      vec3 color=sampleAt(uv);
+     float shade=1.;
      if(z<165.){
       float ao=0.;
+      #ifdef MOBILE_VIEW
+      // Large random rotations leave a stippled shadow on flat walls.
+      // Use a small jitter within a stable eight-direction pattern.
+      float theta=(g-.5)*.29;
+      #else
       float theta=g*3.14159265;
+      #endif
       vec2 axis=vec2(cos(theta),sin(theta));
       for(int i=0;i<8;i++){
        float s=(float(i)+1.)/8.;
@@ -59,10 +67,29 @@ export function paperLook(renderer) {
        ao+=max(0.,occlude(v,z,r)+occlude(-v,z,r)-.055);
        axis=mat2(.3623,.9321,-.9321,.3623)*axis;
       }
-      color*=1.-min(.68,ao*.099)*(1.-smoothstep(95.,165.,z));
+      shade=1.-min(.68,ao*.099)*(1.-smoothstep(95.,165.,z));
      }
-     vec3 avg=(sampleAt(uv+dx)+sampleAt(uv-dx)+sampleAt(uv+dy)+sampleAt(uv-dy))*.25;
+     vec3 east=sampleAt(uv+dx),west=sampleAt(uv-dx),north=sampleAt(uv+dy),south=sampleAt(uv-dy);
+     vec3 avg=(east+west+north+south)*.25;
+     #ifdef MOBILE_VIEW
+     // Reuse the four neighbours in this pass. Smooth only along
+     // high-contrast diagonals. Keep rails, tiles and lettering crisp.
+     const vec3 luma=vec3(.299,.587,.114);
+     vec2 grad=vec2(dot(east-west,luma),dot(north-south,luma));
+     vec2 magnitude=abs(grad);
+     float high=max(magnitude.x,magnitude.y);
+     float mask=smoothstep(.04,.18,high)*smoothstep(.05,.58,min(magnitude.x,magnitude.y)/max(high,.001));
+     vec3 detail=clamp((color-avg)*.14,vec3(-.013),vec3(.013));
+     if(mask>.02){
+       vec2 tangent=vec2(-grad.y,grad.x)*.75/(high*size);
+       vec3 pair=(sampleAt(uv+tangent)+sampleAt(uv-tangent))*.5;
+       color=mix(color,pair,mask*.51);
+     }
+     color=(color+detail*(1.-mask))*shade;
+     #else
+     color*=shade;
      color+=clamp((color-avg)*.18,vec3(-.024),vec3(.024));
+     #endif
      // Depth occlusion softens glare as the viewer passes under branches.
      // Skip the radial samples completely when the sun is out of view.
      if(sunSpot.z>.5){
@@ -95,7 +122,11 @@ export function paperLook(renderer) {
        col=col*vec3(1.02,1.009,.997);
        vec2 p=uv-.5;
        col*=1.027-.19*dot(p,p);
+       #ifdef MOBILE_VIEW
+       col+=(g-.5)*.004;
+       #else
        col+=(g-.5)*.013;
+       #endif
      }
      gl_FragColor=vec4(col,1.);
     }`,

@@ -44,7 +44,7 @@ export const classroomAisle = (room) => arrangement(room).aisle;
 // furniture when the era changes, including off-screen classrooms.
 export function registerDesks(kit, room, wall, facing) {
   const min = room.block.key === 'mn' || room.block.key === 'mw';
-  const scale = room.width / 8.4;
+  const scale = room.furnitureScale;
   const setup = (era) => {
     const plan = deskLayout(room.depth, era);
     const sections = plan.pairs.map(([a, b]) => {
@@ -87,11 +87,11 @@ export function chairView(room, key) {
   const row = valid ? Math.min(+at[1], rows) : 5;
   const col = valid ? Math.min(+at[2], seats.length) : seats.length / 2 + 2;
   const z = seats[col - 1],
-    scale = room.width / 8.4;
+    scale = room.furnitureScale;
   const x = bench(row - 1) * scale;
   const ca = Math.cos(room.angle),
     sa = Math.sin(room.angle),
-    forward = x + 3.956 * scale;
+    forward = x + 3.956 * scale + room.endSpace;
   return {
     row,
     col,

@@ -161,6 +161,8 @@ async function main() {
       await verifyBell();
       if ((await get()).render === '1') {
         assert.match(await page.innerText('#here'), /正门/);
+        assert.equal(await page.locator('#notice.arrivalTip, #notice button').count(),0,
+          'no early court invitation at the gate');
         await page.evaluate(async () => {
           const ctx = observed.buses[0];
           await ctx.suspend();

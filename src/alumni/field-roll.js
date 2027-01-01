@@ -1,4 +1,4 @@
-import { Raycaster, Box3, Vector3 } from 'three';
+import { Raycaster, Box3, Vector3, MeshBasicMaterial } from 'three';
 import { wallMessage } from '../shared/centennial.cjs';
 import { liveSurface, paintMat } from '../engine/kit.js';
 
@@ -100,6 +100,44 @@ function paint(c, data) {
   c.restore();
 }
 
+// A small translucent border lights the wall around the sign. Keep the
+// interior transparent and the original hit area unchanged. This needs no
+// screen-sized bloom buffer or additional lights on the phone.
+const border=.39;
+function lightFrame(width,height) {
+  const W=512, H=Math.round(W*(height+border*2)/(width+border*2));
+  const scale=W/(width+border*2), margin=border*scale;
+  const map=liveSurface(W,H,c=>{
+    const x=margin,y=(H-height*scale)/2,w=W-2*x,h=H-2*y;
+    // Feather outwards continuously so the dark wall at night does
+    // not show a stack of nested rectangles.
+    const pixels=c.createImageData(W,H), rgb=pixels.data;
+    for(let v=0;v<H;v++)for(let u=0;u<W;u++){
+      const dx=Math.abs(u+.5-W/2)-w/2, dy=Math.abs(v+.5-H/2)-h/2;
+      if(Math.max(dx,dy)<-1)continue;
+      const d=Math.sqrt(Math.max(dx,0)**2+Math.max(dy,0)**2);
+      const core=Math.exp(-d*.215), a=4*(v*W+u);
+      rgb[a]=255;
+      rgb[a+1]=151+102*core;
+      rgb[a+2]=24+173*core;
+      rgb[a+3]=Math.min(255,(223*core+94*Math.exp(-d*.074)) * Math.min(1,(margin-d)/7));
+    }
+    c.putImageData(pixels,0,0);
+    // Paired starbursts at opposite ends of the brass trim.
+    for(const [u,v] of [[x,y],[x+w,y+h]]){
+      c.save();c.translate(u,v);
+      const halo=c.createRadialGradient(0,0,0,0,0,33);
+      halo.addColorStop(0,'#fffce0');halo.addColorStop(.35,'#ffd3599c');halo.addColorStop(1,'#ff951000');
+      c.fillStyle=halo;c.fillRect(-34,-34,68,68);
+      c.fillStyle='#fffde6';c.beginPath();c.moveTo(0,-19);
+      for(let j=0;j<4;j++){c.quadraticCurveTo(1,-1,19,0);c.rotate(Math.PI/2)}
+      c.fill();c.restore();
+    }
+  });
+  const material=new MeshBasicMaterial({map,transparent:true,depthWrite:false});
+  return {material,width:width+border*2,height:height+border*2};
+}
+
 // The display is instanced with the rest of the scenery. A bounded ray
 // against its actual face avoids raycasting every mesh on a phone.
 export function fieldRoll(k, center, width, height, hostWall) {
@@ -107,23 +145,27 @@ export function fieldRoll(k, center, width, height, hostWall) {
   const material = paintMat(texture, { emissiveMap: texture, emissive: 0xfff2dd, emissiveIntensity: 0.34 });
   // A single sweep across the actual board, with a softer, longer
   // highlight at the arrow. Leave the count texture cached between edits.
-  const sweep = { value: -1 };
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const glow=lightFrame(width,height);
+  const sweep = { value: -1 }, pulse = { value: .72 };
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   material.onBeforeCompile = shader => {
     shader.uniforms.rollSweep = sweep;
-    shader.fragmentShader = 'uniform float rollSweep;\n' +
+    shader.uniforms.rollPulse = pulse;
+    shader.fragmentShader = 'uniform float rollSweep, rollPulse;\n' +
       shader.fragmentShader.replace('#include <opaque_fragment>', `
+        vec2 uv = vMapUv;
+        float rim = min(min(uv.x, 1.-uv.x) * 2.857, min(uv.y, 1.-uv.y));
+        vec2 p = (uv - vec2(.669, .195)) * vec2(2.857, 1.);
+        p.x = max(abs(p.x) - .333, 0.);
+        float edge = 1. - smoothstep(.008, .052, rim);
+        float action = 1. - smoothstep(.0, .034, abs(length(p)-.105));
+        outgoingLight += vec3(1.,.62,.14)*rollPulse*(edge*.59 + .26*action);
         if (rollSweep >= 0.) {
-          vec2 uv = vMapUv;
           float x = uv.x + .13 * (uv.y - .5);
           float distanceToBand = abs(x - (rollSweep * 1.35 - .16));
           float band = (1. - smoothstep(0., .118, distanceToBand)) * .24;
           float glint = 1. - smoothstep(.025, .375, abs(rollSweep - .82));
-          vec2 p = (uv - vec2(.669, .195)) * vec2(2.857, 1.);
-          p.x = max(abs(p.x) - .333, 0.);
           float ring = 1. - smoothstep(0., .025, abs(length(p) - .108 - .038 * glint));
-          float rim = min(min(uv.x, 1.-uv.x) * 2.857, min(uv.y, 1.-uv.y));
-          float edge = 1. - smoothstep(.008, .05, rim);
           outgoingLight += vec3(1.,.73,.32) * (band * (1.+edge) + glint * (.55*ring+.19*edge));
         }
         #include <opaque_fragment>
@@ -149,13 +191,19 @@ export function fieldRoll(k, center, width, height, hostWall) {
   // Let an already open walk cross midnight in Kunming without reloading
   // the count or keeping any visitor information besides the summary.
   let day = Math.floor((Date.now()+28800000)/86400000);
-  function refreshDay(eye, seconds = 0) {
-    if (eye && !reduced) {
+  function refreshDay(eye, seconds = 0, dusk = 0) {
+    if (eye) {
       const dx=eye.x-center.x, dy=eye.y-center.y, dz=eye.z-center.z;
-      // No glint beyond the interaction range or behind the board.
-      sweep.value = dz>0 && dx*dx+dy*dy+dz*dz < maxRange*maxRange
-        ? (seconds % 5.6) / 1.64 : -1;
-      if (sweep.value > 1.2) sweep.value = -1;
+      const dist2=dx*dx+dy*dy+dz*dz;
+      const near=dz>0 && dist2<maxRange*maxRange;
+      const breathing=reduced.matches ? .5 : .5+.5*Math.sin(seconds*2.02);
+      // A steady golden outline carries across the running track. Animate
+      // only at tapping distance and soften the light after sunset.
+      glow.material.visible=dz>0 && dist2<55*55;
+      glow.material.opacity=(near ? .7+.3*breathing : .83)*(1-.16*dusk);
+      pulse.value=near ? .5+.5*breathing : .64;
+      sweep.value=near && !reduced.matches ? (seconds%4.45)/1.62 : -1;
+      if(sweep.value>1.2)sweep.value=-1;
     }
     const today = Math.floor((Date.now()+28800000)/86400000);
     if (today===day) return;
@@ -203,5 +251,5 @@ export function fieldRoll(k, center, width, height, hostWall) {
     }
     return true;
   }
-  return { material, update, hit, refreshDay };
+  return { material, glow, update, hit, refreshDay };
 }

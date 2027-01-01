@@ -355,12 +355,14 @@ function hallFront(k) {
       box(entry + (s * opening) / 6, (head + transom) / 2, 0, 0.067, head - transom, 0.144, trim);
     box(entry, transom, 0.028, opening, 0.09, 0.172, trim);
     box(entry, 0.019, 0.011, opening, 0.042, 0.204, 0xbdb5a6, mat.granite);
-    // One double glass door. Both leaves fold into the lobby.
+    // Swing both glass leaves past 90° against their side windows.
+    // The right stile used to hide the mirror just inside the entrance.
+    const fold=.78;
     for (const s of [-1, 1]) {
-      const w = opening / 2 - 0.058,
-        x = entry + s * (opening / 2 - 0.079);
-      k.wall(x, -w / 2, 0.097, w, 0, transom).pad = 0.112;
-      local(x, 0, -w / 2, -s * half, () => {
+      const w = opening / 2 - .058, hinge = entry + s * (opening / 2 - .079);
+      const x = hinge + s*Math.sin(fold)*w/2, z = -Math.cos(fold)*w/2;
+      local(x,0,z,-s*(half+fold),()=>{
+        for(let j=0;j<5;j++) k.wall((j-2)*w/5,0,w/5,.097,0,transom).pad=.112;
         pane(0, 1.272, 0, w - 0.06, 2.279);
         for (const h of [0.105, 1.047, 2.386])
           box(0, h, 0, w, h === 0.105 ? 0.174 : 0.073, 0.086, h === 1.047 ? 0xac352b : trim, mat.base, false);

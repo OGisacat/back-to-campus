@@ -129,6 +129,8 @@ async function check(b, mobile) {
     await p.goto(url);
     await p.waitForSelector('body[data-ready="1"]');
     assert.equal(await p.evaluate(() => window.firstFrameTarget), 'main', 'opening layer intercepted the scene');
+    const cue=p.locator('#notice.arrivalTip.show button');
+    assert.equal(await cue.count(),0);
     await p.waitForFunction(() => document.getElementById('rollCount')?.textContent === '87');
     await p.waitForTimeout(570);
     const glow = () => p.locator('#rankDoor').evaluate(el=>{
@@ -181,6 +183,37 @@ async function check(b, mobile) {
     await click(x, y);
     await verifyOpen();
     assert.equal(loads, 1);
+    // Reading the wall, the toolbar or the board tab all count as seen.
+    await p.click('#toSenior');
+    await p.waitForTimeout(2280);
+    assert.equal(await cue.count(),0,'a visitor who read the wall should not be prompted');
+    assert.equal(await p.getAttribute('#rankDoor','data-seen'),'1');
+    await p.evaluate(()=>sessionStorage.removeItem('yuss121.roll.viewed'));
+    // Approach from the lane at the top of the steps. During startup, no
+    // invite or modal. A direct visit to the yard must also start quietly.
+    await p.goto(schoolBase()+'?view=-1.023,-40.98,1.69,0,-.111&life=0');
+    await p.waitForSelector('body[data-ready="1"]');
+    await p.waitForTimeout(665);
+    assert.equal(await cue.count(),0);
+    await p.keyboard.down('w');
+    try{await cue.waitFor({state:'visible',timeout:12000})}finally{await p.keyboard.up('w')}
+    assert.match(await cue.innerText(),/查看返校榜/);
+    assert.equal(await board.count(),0);
+    await take('court');
+    await cue.click();await verifyOpen();
+    await p.reload();await p.waitForSelector('body[data-ready="1"]');
+    assert.equal(await p.getAttribute('#rankDoor','data-seen'),'1');
+    await p.click('#toSenior');await p.waitForTimeout(2400);
+    assert.equal(await cue.count(),0);
+    await p.evaluate(()=>sessionStorage.removeItem('yuss121.roll.viewed'));
+    await p.goto(schoolBase()+'?spot=court&life=0');
+    await p.waitForSelector('body[data-ready="1"]');
+    await p.waitForTimeout(930);
+    assert.equal(await cue.count(),0);
+    await p.goto(url);await p.waitForSelector('body[data-ready="1"]');await p.click('#toSenior');
+    await cue.waitFor({state:'visible',timeout:6800});
+    await p.click('#rankDoor');await verifyOpen();
+    assert.equal(await cue.count(),0);
     assert.deepEqual(errors, []);
     console.log(mobile ? 'Touch' : 'Mouse & keyboard', 'day/night wall, no misfires, repeat reads', loads);
   } finally {

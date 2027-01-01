@@ -196,6 +196,11 @@ async function test() {
     assert.equal(await page.locator('#places button').first().getAttribute('data-id'), 'court');
     await page.fill('#query', '电动车');
     assert((await page.locator('#places button').count()) >= 1);
+    for (const [name,id] of [['镜子','mirror'],['捏脸','mirror'],['返校榜','rollwall'],['庆生榜','rollwall'],['办公一','minoffice'],['教师办公室1','minoffice'],
+      ['办公二','officeb'],['办公室2','officeb'],['教师办公室二','officeb']]){
+      await page.fill('#query',name);
+      assert.equal(await page.locator('#places button').first().getAttribute('data-id'),id,name);
+    }
     await page.fill('#query', '不存在');
     assert.equal(await page.locator('#places button').count(), 0);
     await page.fill('#query', '诚苑');
@@ -331,6 +336,9 @@ async function test() {
       'stairtwo',
       'gallerygate',
       'minoffice',
+      'officeb',
+      'mirror',
+      'rollwall',
       'minfoyer',
       'westentry',
       'minfive',
@@ -482,13 +490,16 @@ async function test() {
     });
     await page.goto(origin + '/map?spot=aerial');
     await page.waitForFunction(() => document.querySelector('#scenePhoto')?.naturalWidth === 1280);
-    assert.equal(await page.locator('#tour nav button').count(), 97);
+    assert.equal(await page.locator('#tour nav button').count(), 100);
     await snap('fallback-no-webgl', 300);
     await page.locator('#tour nav button',{hasText:'一楼大厅与电梯'}).click();
     await page.waitForFunction(()=>document.querySelector('#scenePhoto')?.getAttribute('src')==='/tour/minhall.webp'
       && document.querySelector('#scenePhoto').naturalWidth===1280);
     assert.match(await page.getAttribute('#scenePhoto','alt'),/敏苑.*电梯/);
     assert.match(await page.locator('#tour p').innerText(), /WebGL/);
+    await page.goto(origin + '/?room=mn-308');
+    await page.waitForFunction(()=>document.querySelector('#scenePhoto')?.naturalWidth===1280);
+    assert.match(await page.getAttribute('#scenePhoto','alt'),/办公室（二）/);
     await page.goto(origin + '/?walk=break&tour');
     await page.waitForFunction(() => document.querySelector('#scenePhoto')?.naturalWidth === 1280);
     assert.match(await page.getAttribute('#scenePhoto', 'alt'), /正苑前排球场/);
@@ -499,7 +510,7 @@ async function test() {
       await page.goto(origin + '/?event=1&spot=' + id);
       await page.waitForFunction(() => document.querySelector('#scenePhoto')?.naturalWidth === 1280);
       assert.equal(await page.getAttribute('#scenePhoto','src'), '/tour/' + image + '.webp');
-      assert.equal(await page.locator('#tour nav button').count(), 97);
+      assert.equal(await page.locator('#tour nav button').count(), 100);
     }
     console.log('No WebGL 2, offline and anniversary photo tours passed');
     for (const [name, word] of [

@@ -69,7 +69,7 @@ export async function loadFinishes() {
     tex.wrapS = T.RepeatWrapping;
     tex.wrapT = name === 'sky' ? T.ClampToEdgeWrapping : T.RepeatWrapping;
     tex.colorSpace = T.SRGBColorSpace;
-    tex.anisotropy = name === 'sky' ? 1 : constrained ? 2 : 6;
+    tex.anisotropy = name === 'sky' ? 1 : recovering ? 2 : constrained ? 4 : 6;
     tex.needsUpdate = true;
     textures[name] = tex;
   }

@@ -81,7 +81,11 @@ function boards(k) {
   ]) {
     local(xx, 1.573, zz, angle, () => {
       box(0, 0, 0, bw + 0.043, bh + 0.048, 0.057, 0xabaea5, mat.base, false);
-      if(i===0)k.fieldRoll=fieldRoll(k,k.at(0,0,.034),bw,bh,hostWall);
+      if(i===0){
+        k.fieldRoll=fieldRoll(k,k.at(0,0,.034),bw,bh,hostWall);
+        const glow=k.fieldRoll.glow;
+        board(0,0,.048,glow.width,glow.height,glow.material);
+      }
       board(0, 0, 0.034, bw, bh, i===0?k.fieldRoll.material:sportsDisplay());
       for (let side of [-1, 1])
         for (let end of [-1, 1])

@@ -146,6 +146,17 @@ async function exercise(browser, mobile) {
       await press('#liftPanel [data-close]');
       if(side<0)await go('view=-37.44,-76.32,1.54,0,0&life=0');
     }
+    // The visible part of the freestanding glass at the right of the
+    // entrance is tappable. The centre of the lift is still a lift.
+    await go('spot=minhall');
+    await poke(width*.9,height*.5);
+    await p.waitForSelector('#returns[open] #faceOptions');
+    await press('#returns .close');
+    await go('spot=mirror');
+    await shot('mirror-approach');
+    await poke(width*.5,height*.5);
+    await p.waitForSelector('#returns[open] #faceOptions');
+    await press('#returns .close');
     const mirror='view=-39.6,-75.86,1.536,1.571,-0.092&life=0';
     await go(mirror);
     await shot('mirror');

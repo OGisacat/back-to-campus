@@ -143,6 +143,17 @@ const wk = process.argv.includes('--webkit');
     assert.equal(await p.innerText('#chosenClass'), '初三（24）班');
     assert.equal(await p.locator('#roomSketch [data-sketch]').count(), 6);
     assert.equal(await p.getAttribute('[data-sketch="mn-506"]', 'aria-pressed'), 'true');
+    // On the north-facing plan the first classroom touches office B.
+    // The corner path lies below them. Office A stays on the west side.
+    const officePlan=await p.locator('#roomSketch').evaluate(el=>{
+      const bounds=q=>el.querySelector(q).getBoundingClientRect();
+      const one=bounds('[data-office="1"]'), two=bounds('[data-office="2"]');
+      const first=bounds('[data-sketch="mn-504"]'), turn=bounds('[data-corner="5"]');
+      const gap=parseFloat(getComputedStyle(el).columnGap);
+      return Math.abs(two.left-one.left)<1 && Math.abs(two.top-first.top)<1 &&
+        Math.abs(first.left-two.right-gap)<1 && turn.top>=two.bottom && turn.bottom<=one.top;
+    });
+    assert(officePlan,'Office B must adjoin the first classroom above the turn');
     await shot('plan-24');
     const tourSelector='#roomSketch [data-minfloor="5"]';
     assert.equal(await p.locator('#roomSketch [data-office]').count(),2);

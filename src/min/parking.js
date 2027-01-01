@@ -492,6 +492,12 @@ function westStore(k, bike) {
   rail(front,(south+end)/2,half,end-south);
   rail((left+front)/2,end,0,front-left);
   rail((front+hall.left)/2,westFront,0,hall.left-front);
+  // A solid return continues the east lobby wall all the way to the
+  // first north pier. Close the lower storey as well as the upper racks.
+  const wallZ=(g.door+hall.back)/2, wallLength=hall.back-g.door;
+  const bottom=lower-.08, top=minBase+3.79;
+  block(edgeOfLift,(bottom+top)/2,wallZ,.164,top-bottom,wallLength,0xdedacc,mat.facade);
+  wall(edgeOfLift,wallZ,.164,wallLength,bottom,top).pad=.17;
   rail((edgeOfLift+edge)/2,g.door,0,edge-edgeOfLift);
   rail(left,(g.back+end)/2,-half,end-g.back);
   rail((left+g.l)/2,g.back,PI,g.l-left);

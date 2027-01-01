@@ -252,7 +252,7 @@ function paper() {
   });
 }
 
-function makeRoom(kit, kind, variant, depth, green, cornerOffice, plan=deskLayout(depth)) {
+function makeRoom(kit, kind, variant, depth, green, cornerOffice, plan=deskLayout(depth), end=0) {
   const {desk:deskX,bench:benchX,rows:seatRows}=plan;
   const group = new T.Group(),
     k = makeKit(group, kit);
@@ -294,8 +294,8 @@ function makeRoom(kit, kind, variant, depth, green, cornerOffice, plan=deskLayou
   }
   function curtain() {
     const deep = variant ? 0x547998 : 0x4f7199;
-    prop(0, 3.25, -2.847, 8.072, 0.04, 0.046, 0x918979);
-    for (const x of [-3.75, -0.36, 0.14, 3.26]) {
+    prop(0, 3.25, -2.847, 8.072+2*end, 0.04, 0.046, 0x918979);
+    for (const x of [-3.75-end, -0.36, 0.14, 3.26+end]) {
       const count = variant && x < 0 ? 10 : 6;
       for (let i = 0; i < count; i++) {
         let z = -2.833 + Math.cos(i * 2.26) * 0.034;
@@ -612,12 +612,12 @@ function makeRoom(kit, kind, variant, depth, green, cornerOffice, plan=deskLayou
   if (kind === 'class' || kind === 'lab') {
     if (kind === 'lab') classBoards(true);
     else {
-      frontDesk(k, group, variant, blackboard(false, false, variant), paper, clockFace);
-      classroomLights(k, depth);
+      frontDesk(k, group, variant, blackboard(false, false, variant), paper, clockFace, end);
+      classroomLights(k, depth, end);
       // A low class book exchange next to the window, away from the doors.
       if (depth >= 6.26) {
         const z = depth * 0.5 - 0.244;
-        local(-2.761, 0, z, 0, () => {
+        local(-2.761-end, 0, z, 0, () => {
           prop(0, 0.496, 0.209, 1.027, 0.964, 0.044, 0x98775b);
           for (const t of [-1, 1]) prop(t * 0.513, 0.518, 0, 0.048, 1.03, 0.443, 0xbf9868);
           for (let i = 0; i < 4; i++) {
@@ -641,7 +641,7 @@ function makeRoom(kit, kind, variant, depth, green, cornerOffice, plan=deskLayou
           }
         });
       }
-      local(3.989, 0, 0, -half, () => {
+      local(3.989+end, 0, 0, -half, () => {
         prop(0, 1.734, 0.015, 4.492, 1.438, 0.097, 0x867455);
         board(0, 1.737, 0.073, 4.388, 1.346, blackboard(true));
         prop(0, 1.002, 0.069, 4.546, 0.051, 0.171, 0xc8ba97);
@@ -724,7 +724,8 @@ export function roomLife(kit) {
       const variant = a.kind === 'class' ? Math.floor(a.code / 100) || 2 : 0;
       const green = a.kind === 'class' && kit.greenDesks !== false;
       const cornerOffice = a.kind==='office' && a.block.key==='mn';
-      const key = (a.desks?.era||'') +
+      const end = a.endSpace / a.furnitureScale;
+      const key = (end ? 'extended-'+end.toFixed(3)+'-' : '') + (a.desks?.era||'') +
         (cornerOffice?'min-':green ? 'green-' : '') + a.kind + '-' + variant + ((a.kind === 'class'||a.kind==='office') ? '-' + a.depth.toFixed(2) : '');
       if (!pool.has(key)) pool.set(key, []);
       const models = pool.get(key);
@@ -734,7 +735,7 @@ export function roomLife(kit) {
       if (!m) {
         m = models.length ? models[0].clone() :
           seededLayout(192710 + variant * 10000 + Math.round(a.depth * 100), () =>
-            makeRoom(kit, a.kind, variant, a.depth, green, cornerOffice, a.desks));
+            makeRoom(kit, a.kind, variant, a.depth, green, cornerOffice, a.desks, end));
         models.push(m);
         kit.scene.add(m);
       }
@@ -750,7 +751,7 @@ export function roomLife(kit) {
         screens.set(a, screen);
         setBoard(m, a, screen);
       }
-      m.scale.set(a.width / 8.4, Math.min(1, a.block.step / 3.8), a.kind === 'class'||a.kind==='office' ? 1 : a.depth / 6.3);
+      m.scale.set(a.furnitureScale, Math.min(1, a.block.step / 3.8), a.kind === 'class'||a.kind==='office' ? 1 : a.depth / 6.3);
       current.push(m);
     }
   };

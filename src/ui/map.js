@@ -548,7 +548,7 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
                 area(x-g.lane/2,x+g.lane/2,g.lip,g.door,x===g.cycleX?'#48775d':'#48748d');
             }
           }else if (b.key==='mn') {
-            area(left,north.rooms,top,north.lip);
+            area(left,MIN_STAFF.east,north.lip,MIN_STAFF.split,'#f0dfbf');
             area(first.right,hall.right,hall.back-hall.liftDepth,hall.back);
             area(MIN_STAFF.east,hall.left,north.lip,atrium.back,'#f0dfbf');
             area(north.roomsEnd,right,top,north.lip);
@@ -677,7 +677,8 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
             doorZ = r.threshold?.z ?? (r.enter[1] * 2.31 + r.door[1] * 0.78) / 3.09;
           c.fillStyle = '#f5db9c';
           c.fillRect(X(doorX) - 2, Y(doorZ) - 2, 4, 4);
-          if(r.classDoor)c.fillRect(X(r.classDoor.x)-2,Y(r.classDoor.z)-2,4,4);
+          const other=r.classDoor ?? r.otherDoor;
+          if(other)c.fillRect(X(other.x)-2,Y(other.z)-2,4,4);
         }
       }
     }
@@ -1010,7 +1011,7 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
   }
   function list(current) {
     const term = search.value.trim().toLowerCase(),
-      found = spots.filter((a) => (a.zh + ' ' + a.en + ' ' + a.alias).toLowerCase().includes(term));
+      found = spots.filter((a) => [a.zh, a.short, a.en, a.alias].join(' ').toLowerCase().includes(term));
     // Let Enter visit the named destination before a viewpoint that merely
     // mentions it. Keep the original itinerary order within each group.
     if (term) {

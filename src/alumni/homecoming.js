@@ -335,6 +335,10 @@ export function homecoming({ tr, context, goToClass, appearance, enterMenu = () 
     (button || previous).click();
     button?.focus({preventScroll:true});
   });
+  // Reopening in the same tab (including after a WebView reload) should
+  // not prompt someone who has already seen the roll call.
+  const seenKey='yuss121.roll.viewed';
+  try { if(sessionStorage.getItem(seenKey)==='1') $('rankDoor').dataset.seen='1'; } catch {}
   function switchPane(next, rank) {
     clearClassSharing();
     if (next === 'uniform') {
@@ -350,6 +354,7 @@ export function homecoming({ tr, context, goToClass, appearance, enterMenu = () 
       .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === next)));
     if (next === 'board') {
       $('rankDoor').dataset.seen = '1';
+      try { sessionStorage.setItem(seenKey,'1'); } catch {}
       showBoard(false, rank);
     }
     if (next === 'card') refresh();

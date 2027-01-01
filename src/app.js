@@ -4,7 +4,7 @@ import { initShare } from './sharing/share-campus.js';
 import { wenhuaWalk } from './walks/wenhua-walk.js';
 import { westPose, westPhase, westSeconds, yardWalk } from './walks/west-walk.js';
 import { minPose, minPhase, minRoutes, linkWalks, minFloorWalk } from './walks/min-walk.js';
-import { parkingPart, atWestMouth, GARAGE } from './grounds/terrain.js';
+import { parkingPart, atWestMouth, GARAGE, onSeniorCourt } from './grounds/terrain.js';
 import { arrivalPose, arrivalPhase, arrivalSeconds } from './walks/arrival-walk.js';
 import { intervalPose, intervalSeconds, intervalPhase } from './walks/interval-walk.js';
 import { northPose, northSeconds, northPhase } from './walks/north-walk.js';
@@ -24,7 +24,7 @@ import { makeFoley, soundWanted, saveSoundPreference } from './engine/effects.js
 import { setIcon, icon } from './ui/icons.js';
 import { findSpot, nearby } from './ui/spots.js';
 import { clamp } from './engine/kit.js';
-import { countArrival, onFirstGesture } from './alumni/arrival-count.js';
+import { arrivalInfo, countArrival, onFirstGesture } from './alumni/arrival-count.js';
 import { homecoming, warmBoard } from './alumni/homecoming.js';
 import { readPose } from './shared/return-data.mjs';
 const $ = (id) => document.getElementById(id),
@@ -165,28 +165,51 @@ function notify(s, duration = 2000) {
   $('notice').classList.add('show');
   toast = setTimeout(() => $('notice').classList.remove('show'), duration);
 }
-function welcome() {
-  const opened=performance.now();
-  const before=$('notice').textContent;
-  countArrival().then(({number,total})=>{
-    if(!number || !active() || document.body.dataset.walk || performance.now()-opened>6500 || before!==$('notice').textContent)return;
-    const n=number.toLocaleString('en-US'), t=total.toLocaleString('en-US');
-    notify('',6900);
+// Count at the opening gesture. Only offer the roll call on the first
+// crossing into the yard, never over the arrival, an invite or a tour.
+function hideCourtInvitation() {
+  const notice=$('notice');
+  if(!notice.classList.contains('arrivalTip'))return;
+  clearTimeout(toast);
+  notice.classList.remove('show','arrivalTip');
+  notice.replaceChildren();
+}
+function courtInvitation(move) {
+  const board=$('rankDoor'), notice=$('notice');
+  let inside=onSeniorCourt(move.p), enteredAt=null, done=false, visible=false;
+  return function update(time, touring) {
+    if(done&&!visible)return;
+    if(board.dataset.seen){done=true;visible=false;hideCourtInvitation();return;}
+    const inYard=onSeniorCourt(move.p);
+    const eligible=inYard && !touring && move.mode()!=='flight';
+    if (!eligible) {
+      enteredAt=null;
+      if(visible){visible=false;hideCourtInvitation();}
+    } else if(!inside)enteredAt=time;
+    inside=inYard;
+    if(done){
+      visible=visible && notice.classList.contains('arrivalTip');
+      return;
+    }
+    if(enteredAt===null || time-enteredAt<420 || move.mode()!=='ground' ||
+        notice.classList.contains('show'))return;
+    done=true;
+    const {number,total}=arrivalInfo();
     const text=document.createElement('span');
-    text.textContent=both('你是第 '+n+' 位 · 已有 '+t+' 位来过','Visitor #'+n+' · '+t+' visited');
+    text.textContent=number && total
+      ? both('你是第 '+number.toLocaleString('en-US')+' 位 · 已有 '+total.toLocaleString('en-US')+' 位来过',
+          'Visitor #'+number+' · '+total+' visited')
+      : both('看看谁回来了','Who’s back?');
     const button=document.createElement('button');
     button.type='button';
-    button.textContent=both('查看返校卡 ›','View card ›');
-    button.onclick=()=>{
-      $('notice').classList.remove('show');
-      $('notice').replaceChildren();
-      $('returnBook').click();
-    };
-    $('notice').classList.add('arrivalTip');
-    $('notice').replaceChildren(text,button);
+    button.textContent=both('查看返校榜 ›','View rankings ›');
+    button.onclick=()=>{hideCourtInvitation();board.click();};
     clearTimeout(toast);
-    toast=setTimeout(()=>{$('notice').classList.remove('show');$('notice').replaceChildren()},6900);
-  });
+    notice.replaceChildren(text,button);
+    notice.classList.add('show','arrivalTip');
+    visible=true;
+    toast=setTimeout(hideCourtInvitation,6900);
+  };
 }
 function closeAll() {
   for (let d of dialogs) if (d.open) d.close();
@@ -751,7 +774,7 @@ async function start() {
     lastFrame = 0,
     stopped = false,
     renderScale = firstScale;
-  const chooseScale=renderQuality(firstScale);
+  const chooseScale=renderQuality(firstScale,!recovering && (constrained || matchMedia('(pointer:coarse)').matches));
   const showPhoto = photoSheet();
   let focus = targetRoom || runWalk || replay ? null : original,
     base = { ...move.p };
@@ -1023,8 +1046,12 @@ async function start() {
   // Reset held input and pointer lock when entering a menu. A native
   // dialog's queued close event can arrive after a new joystick or key
   // press, so never cancel movement there. Observe open for older WebViews.
+  const inviteAtCourt=courtInvitation(move);
   const menuState = new MutationObserver((changes) => {
-    if (changes.some(({ target }) => target.open)) move.reset();
+    if (changes.some(({ target }) => target.open)) {
+      move.reset();
+      hideCourtInvitation();
+    }
     syncFrames();
   });
   for (const dialog of dialogs) menuState.observe(dialog, { attributes: true, attributeFilter: ['open'] });
@@ -1316,6 +1343,7 @@ async function start() {
       dayFactor +=
         Math.sign(target - dayFactor) *
         Math.min(Math.abs(target - dayFactor), reduced ? 2 : Math.min(0.27, 0.00155 * delta));
+    inviteAtCourt(t,guide>=0);
     if (!input && !shifting && t - lastFrame < (reduced ? 120 : constrained ? 70 : 48)) return;
     const nextScale=chooseScale({time:t,delta,elapsed:t-lastFrame,moving:input,shifting,reduced});
     if(nextScale!==renderScale){
@@ -1369,8 +1397,7 @@ async function start() {
         savedMode === 'strafe' ? 'Stick to move · swipe to look · double tap to level' : 'Walk and steer · swipe to look · double tap to level'), 3500);
     openBookLink();
     syncFrames();
-    if (wake) welcome();
-    else if (!query.has("wxcheck")) onFirstGesture();
+    if (!wake && !query.has("wxcheck")) onFirstGesture();
     if (query.has('bells') && !query.has('book') && !query.has('feedback')) bells.open();
   }
   if (wake) {

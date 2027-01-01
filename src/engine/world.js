@@ -1,4 +1,4 @@
-import { constrained, recovering, firstScale } from './viewport.mjs';
+import { constrained, firstScale, pixelRatio } from './viewport.mjs';
 import { mirrorFrame, lobbyMirror } from '../min/lobby-mirror.js';
 import { sideDoors } from '../min/side-room.js';
 import { recess } from '../people/recess.js';
@@ -164,7 +164,10 @@ export async function world(canvas, checkpoint) {
   await loadFinishes();
   if (checkpoint) await checkpoint(1);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFShadowMap;
+  // The broad mobile projection needs interpolated edges. Raw PCF
+  // steps left diagonal patches on the red terrazzo and on white walls.
+  const coarse = matchMedia('(pointer:coarse)').matches;
+  renderer.shadowMap.type = constrained || coarse ? T.PCFSoftShadowMap : T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   const scene = new T.Scene(),
@@ -192,23 +195,17 @@ export async function world(canvas, checkpoint) {
   const updateRooms = roomLife(kit);
   const animate = motion(kit),
     traffic = streetTraffic(scene);
-  const coarse = matchMedia('(pointer:coarse)').matches;
   const mirror=lobbyMirror(kit,renderer,classmates.clothing,coarse);
   const utility=sideDoors(kit);
   let normalFov,
     zoom = 1;
-  let defaultDpr, viewportW, viewportH, pixels,
+  let viewportW, viewportH, pixels,
     quality = firstScale;
   function resize(scale = quality) {
     quality = scale;
     const w = Math.max(1, innerWidth),
       h = Math.max(1, innerHeight);
-    defaultDpr = Math.min(
-      devicePixelRatio,
-      recovering ? 1.16 : constrained ? 1.42 : coarse ? 1.6 : 1.75,
-      Math.sqrt((recovering ? 440000 : constrained ? 725000 : coarse ? 1440000 : 3456000) / (w * h)),
-    );
-    const next = Math.max(0.55, defaultDpr * scale);
+    const next=pixelRatio(w,h,devicePixelRatio,coarse,scale);
     if (viewportW===w && viewportH===h && next===pixels) return;
     viewportW=w; viewportH=h; pixels=next;
     renderer.setDrawingBufferSize(w,h,pixels);
@@ -227,7 +224,7 @@ export async function world(canvas, checkpoint) {
     weather.lightTime(timeOfDay, p);
     if (kit.streetFocus(p)) renderer.shadowMap.needsUpdate = true;
     kit.westVehicles(p);
-    kit.fieldRoll.refreshDay(p, sec);
+    kit.fieldRoll.refreshDay(p, sec, dusk);
     updateRooms(p, dt);
     kit.minLift.update(p, dt);
     cubicles.update(p, dt);

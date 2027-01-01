@@ -190,7 +190,7 @@ export function minViewPose(floor,x,z,yaw,pitch=0) {
   return [x,z,yaw,pitch,minDeck(floor)-level(x,z)+.022];
 }
 export const isMin = key => key === 'mn' || key === 'mw';
-export const MIN_ROOM = Object.freeze({ depth: 7.08, length: 8.42 });
+export const MIN_ROOM = Object.freeze({ depth: 7.08, length: 8.42, inset: 1.001 });
 export const MIN_HALL = Object.freeze({
   entrance: -73.614, back: -79.48, left: -45.26, right: -35.06,
   entry: -39.67, opening: 2.96, floor: 1.106,
@@ -262,12 +262,23 @@ export const MIN_ATRIUM = Object.freeze({
 // parapet. One set-out controls every floor, the parking ramps and the map.
 const northFront = -82.42;
 const northLip = northFront - 3.18;
-// Looking from the yard, class 10 is screened by the stair and lift tower.
-// The rear door of 11 is just inside the return; its front door is outside.
-const northRooms = -45.55, northEnd = northRooms + 3 * MIN_ROOM.length;
+// Office 1 faces the lift lobby. Office 2 opens south across the short
+// return, on the same line as the three classrooms. The west end of the
+// first classroom is its party wall with office 2.
+const officeSplit = MIN_FIRST.back - .08;
+export const MIN_STAFF = Object.freeze({
+  west: -58, east: -48.68, secondInset: 1.276,
+  split: officeSplit, firstZ: (MIN_ATRIUM.back + officeSplit)/2, span: MIN_ATRIUM.back - officeSplit,
+  secondZ: northLip - MIN_ROOM.depth / 2,
+});
+// Keep the rear door of the middle room just inside the stair tower
+// and the other three doors outside. Only the first bay reaches farther west.
+const firstEnd = MIN_HALL.right - 2.07;
+const roomEdges = Object.freeze([MIN_STAFF.east, firstEnd, firstEnd + MIN_ROOM.length, firstEnd + 2 * MIN_ROOM.length]);
 const stairWidth = 4.36, eastStair = -12.4;
 export const MIN_NORTH = Object.freeze({
-  rooms: northRooms, roomsEnd: northEnd, middle: northRooms + 1.5 * MIN_ROOM.length,
+  roomEdges, rooms: roomEdges[0], roomsEnd: roomEdges[3], middle: (roomEdges[1]+roomEdges[2])/2,
+  firstDoor: roomEdges[0] + MIN_ROOM.inset,
   wc0: eastStair + stairWidth/2 + .2, wc1: eastStair + stairWidth/2 + 5.9,
   lip: northLip, front: northFront, rear: northLip - MIN_ROOM.depth,
   hall: northFront - northLip,
@@ -282,13 +293,6 @@ export const MIN_SIDE_ROOM = Object.freeze({
 });
 export const MIN_PASSAGE = Object.freeze({
   westX: -47.09, alongZ: northLip + 1.50, band: 1.565, terrazzo: 0xcf927f,
-});
-// The two west-end workrooms open east into the same short passage.
-// The first opens opposite the doorway on the left of the glass hall.
-const officeSplit = MIN_FIRST.back - .08;
-export const MIN_STAFF = Object.freeze({
-  west: -58, east: -48.68,
-  split: officeSplit, firstZ: (MIN_ATRIUM.back + officeSplit)/2, span: MIN_ATRIUM.back - officeSplit,
 });
 export const minStaff = r => r?.kind === 'office' && r.block.key === 'mn';
 export const mainStaff = r => minStaff(r) && r.number % 100 === 7;
@@ -337,6 +341,15 @@ export const GARAGE = {
   lower: LOW - 1.674,
   stairZ: garageMouth - 9.44,
 };
+// Bounds of the paved court, including the strip under the south trees.
+export const SENIOR_COURT = Object.freeze({ x0:-45.49, x1:5.13, z0:-77.13, z1:-36.21 });
+export function onSeniorCourt(p) {
+  const a=SENIOR_COURT;
+  // The lane, the steps leading down from the field, the parking decks
+  // and the raised lobby are outside the walkable yard.
+  return p.x>=a.x0 && p.x<a.x1 && p.z>a.z0 && p.z<NORTH.court &&
+    Math.abs(p.y-(LOW+1.69))<.21;
+}
 // The rails visible under the west arches are the outer edge of the same
 // stack. Both levels turn the corner and run right up to the end stair bay.
 export const WEST_STORE = {

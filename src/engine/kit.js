@@ -31,7 +31,7 @@ export const pick = (arr) => arr[Math.floor(rand(0, arr.length))];
 function canvasMap(c, repeat) {
   const t = new T.CanvasTexture(c);
   t.colorSpace = T.SRGBColorSpace;
-  t.anisotropy = constrained ? 2 : 4;
+  t.anisotropy = constrained && !repeat ? 2 : 4;
   if (repeat) t.wrapS = t.wrapT = T.RepeatWrapping;
   return t;
 }
@@ -46,7 +46,7 @@ export function surface(w, h, paint, repeat = false) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ratio = textureScale(w,h);
+  const ratio = textureScale(w,h,repeat);
   if (ratio===1) {
     paint(c.getContext('2d'), w, h);
     return canvasMap(c,repeat);

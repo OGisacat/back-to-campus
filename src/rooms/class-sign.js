@@ -65,8 +65,14 @@ function glassDisplay() {
   }));
 }
 
+// Reuse the same dark panel at the junction of the north gallery.
+export function wallScreen(k,x,y,z) {
+  k.box(x,y,z,.735,1.235,.06,0x191f26,k.mat.base,false);
+  k.board(x,y,z+.034,.727,1.224,glassDisplay());
+}
+
 export function classroomMarker(k, names, numbers, room, a, edge, h, pose) {
-  const {box,board,mat,put,at} = k;
+  const {box,mat,put,at} = k;
   const x=a-1.234, y=2.441;
   const {width,height} = signSize;
   const post = (x,y,z,w,h,d,c,m=mat.base) => box(x,y,edge+z,w,h,d,c,m,false);
@@ -82,8 +88,7 @@ export function classroomMarker(k, names, numbers, room, a, edge, h, pose) {
     previous=room.label;
     repaint();
   };
-  post(x,1.458,.191,.735,1.235,.06,0x191f26);
-  board(x,1.458,edge+.225,.727,1.224,glassDisplay());
+  wallScreen(k,x,1.458,edge+.191);
   // The two small emergency lamps are beside the sign, never over the letters.
   if (room.block.key==='mw'||room.block.key==='mn'){
     const l=x-.895;

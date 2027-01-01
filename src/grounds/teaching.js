@@ -524,20 +524,27 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
       const pos = k.footprint(0, 0, w, d),
         yaw = -k.bearing(),
         edge = d / 2;
-      const dw = kind === 'class' ? 1.316 : 1.38;
+      const isClass = kind==='class', inner=b.key==='cc';
+      const staff = kind==='office' && b.key==='mn';
+      const officeOne = staff && index===7;
+      const dw = isClass ? 1.316 : 1.38;
       // Line up the doors of Yi's narrower meeting room with the clear
       // strips around its two long tables.
       const inset = b.key==='cm' ? 1.52
-        : kind==='office' && b.key==='mn' && w<7 ? .824
-        : kind==='class' && isMin(b.key) ? 1.001
+        : officeOne ? .824 : staff ? MIN_STAFF.secondInset
+        : kind==='class' && isMin(b.key) ? MIN_ROOM.inset
         : kind==='meeting' && b.key==='yn' ? .911
         : w < 7.5 && (kind === 'class' || kind === 'lecture' || kind === 'lab') ? .962 : 1.13;
       const a = w / 2 - inset;
       // The hall adjoins the right hand of a pupil facing the board.
-      const facing = kind === 'class' ? -1 : 1;
-      const staff = kind==='office' && b.key==='mn';
-      const rear = staff ? -a : a*facing;
-      const isClass = kind==='class', inner=b.key==='cc';
+      const facing = isClass ? -1 : 1;
+      // Office 1 faces the lobby. Office 2 has its sign at the end
+      // adjoining the classroom, immediately left of the black panel.
+      const rear = officeOne ? -a : a*facing;
+      // Extra floor at the two ends of the wider first bay. Do not stretch
+      // the desks, podium or their collision boxes into the door aisles.
+      const endSpace = b.key==='mn' && isClass && index===4 ? (w-MIN_ROOM.length)/2 : 0;
+      const furnitureScale = (w-2*endSpace)/8.4;
       const frameColour=isClass?0xb7bca8:0x805945;
       const room = {
         ...pos,
@@ -545,6 +552,8 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
         angle: k.bearing(),
         width: w,
         depth: d,
+        furnitureScale,
+        endSpace,
         aisleX: a,
         kind,
         subject,
@@ -564,15 +573,15 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
           kind === 'class' ? -0.084 : -0.125,
         ),
         front: pose(at(-rear, 0, edge - 0.88), yaw + facing * (half - 0.41), -0.13),
-        seat: pose(at((facing * 1.642 * w) / 8.4, 0, deskLayout(d, isMin(b.key)?'early':'').seats[1]), yaw + facing * (-half + 0.224), 0.078),
+        seat: pose(at(facing * 1.642 * furnitureScale, 0, deskLayout(d, isMin(b.key)?'early':'').seats[1]), yaw + facing * (-half + 0.224), 0.078),
       };
       if(b.key==='mn') room.threshold=at(rear,0,edge);
       if(staff){
-        // Stand in the clear aisle inside the south doorway, facing the
-        // long rows of workstations rather than the storage wall.
-        room.door=pose(at(-a,0,edge+1.614),yaw,.079);
-        room.enter=pose(at(-a+.046,0,edge-.83),yaw+.478,-.128);
-        room.front=pose(at(a-.04,0,edge-.83),yaw-.45,-.15);
+        const side = Math.sign(rear);
+        room.door=pose(at(rear,0,edge+(index===8 ? 1.453 : 1.614)),yaw,.241);
+        room.enter=pose(at(rear-side*.046,0,edge-.83),yaw-side*.478,-.128);
+        room.front=pose(at(-rear+side*.04,0,edge-.83),yaw+side*.45,-.15);
+        room.otherDoor=at(-rear,0,edge);
       }
       b.rooms.push(room);
       k.rooms.push(room);
@@ -609,7 +618,10 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
           });
           continue;
         }
-        local(door + s * (dw / 2 - 0.037), 0, edge - 0.095, s * (half - 0.156), () => {
+        // Office 1 has narrow jambs. Leave the leaf slightly short of a
+        // quarter turn so neither handle goes through the side partition.
+        const swing = officeOne ? half + .128 : half - .156;
+        local(door + s * (dw / 2 - 0.037), 0, edge - 0.095, s * swing, () => {
           const u = s * 0.61;
           wall(u, 0, 1.22, 0.072, 0, 2.34);
           box(u, 1.171, 0, 1.22, 2.34, 0.07, isClass?0xeeeedd:0xe6e3c9);
@@ -629,11 +641,17 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
       box(0, 1.247, edge, mid + 0.04, 0.082, 0.286, 0xbbae99);
       box(0, (h + 2.83) * 0.5, edge, mid, h - 2.83, 0.18, 0xf0e9db);
       put('plane', 0, 2.027, edge, mid, 1.559, 1, 0xf0fffc, pane, 0, false, false);
-      for (let j = 0; j <= 6; j++)
-        box((j / 6 - 0.5) * mid, 2.038, edge, 0.057, 1.614, 0.126, 0xeee4cb, mat.base, false);
+      const lights=officeOne ? 2 : 6;
+      for (let j = 0; j <= lights; j++)
+        box((j / lights - 0.5) * mid, 2.038, edge, 0.057, 1.614, 0.126, 0xeee4cb, mat.base, false);
       for (let y of [2.392, 2.814]) box(0, y, edge, mid, 0.063, 0.145, 0xeee7d8, mat.base, false);
       if (inner && isClass) schoolDisplay(k,mid,edge);
-      if (b.key === 'mn' || b.key === 'mw') {
+      if (officeOne) {
+        // Through the wide toplights above the bookshelf the white
+        // ceiling panels are visible from the passage.
+        box(0,2.384,edge+.077,.068,.794,.123,0xf1eee0,mat.base,false);
+        box(0,2.829,edge+.046,mid,.083,.217,0xf1eee0,mat.base,false);
+      } else if (b.key === 'mn' || b.key === 'mw') {
         const transom = mid / 4;
         for (let j = 0; j < 4; j++) {
           const x = (j - 1.5) * transom;
@@ -642,7 +660,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
           box(x, 2.441, edge + 0.114, transom - 0.052, 0.032, 0.087, 0xeee9d8, mat.base, false);
         }
       }
-      if (['mn', 'mw', 'yn', 'ys', 'cn', 'cs'].includes(b.key)) {
+      if (!officeOne && ['mn', 'mw', 'yn', 'ys', 'cn', 'cs'].includes(b.key)) {
         // Narrow ventilation windows above the doors, in the shaded gallery.
         for (let j = -2; j <= 2; j++) {
           const xx = j * mid * 0.186;
@@ -675,7 +693,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
       }
       // The front and back aisles and central walkway remain navigable.
       // Proportion matches the shared near-camera furniture in classroom.js.
-      const sx = w / 8.4,
+      const sx = furnitureScale,
         sz = d / 6.3;
       if (kind === 'class' || kind === 'lab' || kind === 'lecture' || kind === 'auditorium') {
         if(kind==='class') {
@@ -687,11 +705,10 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
         }else {
           for(const s of [-1,1]) wall(facing*.16*sx,1.586*s*sz,5.07*sx,2.179*sz,.02,.995);
         }
-        wall(-facing * 3.621 * sx, 0, 0.42 * sx, 1.51 * sz, 0.01, 0.995);
+        wall(-facing * (3.621*sx+endSpace), 0, 0.42 * sx, 1.51 * sz, 0.01, 0.995);
       } else if (kind === 'reading' || kind === 'office' || kind === 'meeting') {
-        const cornerRoom = b.key==='mn' && kind==='office';
         for (let s of [-1, 1]) {
-          if (cornerRoom) wall(0,1.52*s,5.228*sx,1.448,.01,1.46).pad=.155;
+          if (staff) wall(0,1.52*s,5.228*sx,1.448,.01,1.46).pad=.155;
           else wall(0, 1.61 * sz * s, 4.47 * sx, 1.44 * sz, 0.01, 1.09);
         }
         // Both walls carry tall bookcases. Keep space for the open doors
@@ -741,12 +758,15 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
   }
 
   function gallery(w, x0, y, z, span, h, n, ground = false) {
-    const y0 = y + (ground ? 0.039 : 0.01);
-    const tone = ground ? 0xb58e78 : 0xbd6652;
-    box(x0, y0 - 0.018, z, w, 0.036, span, tone, mat.tile, false);
-    for (const s of [-1, 1]) {
-      box(x0, y0 + 0.002, z + s * (span / 2 - 0.3), w, 0.009, 0.154, 0xf3dcb5, mat.base, false);
-      box(x0, y0 + 0.003, z + s * (span / 2 - 0.446), w, 0.009, 0.045, 0xf2d9b2, mat.base, false);
+    // The open arcade has continuous pale paving. Keep its ceiling lamps,
+    // but reserve the red runner and its border lines for the floors above.
+    const y0 = y + .01;
+    if(!ground){
+      box(x0, y0 - 0.018, z, w, 0.036, span, 0xbd6652, mat.tile, false);
+      for (const s of [-1, 1]) {
+        box(x0, y0 + 0.002, z + s * (span / 2 - 0.3), w, 0.009, 0.154, 0xf3dcb5, mat.base, false);
+        box(x0, y0 + 0.003, z + s * (span / 2 - 0.446), w, 0.009, 0.045, 0xf2d9b2, mat.base, false);
+      }
     }
     for (let j = 0; j < n; j++) {
       const x = x0 - w / 2 + ((j + 0.5) * w) / n;
@@ -961,16 +981,20 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
                 );
               }
             } else if(min) {
-              // Each long classroom wall has three window groups. They end
-              // on the room partitions, even when the grid of arches differs.
+              // Keep each window group inside the same bay as its classroom.
               const [start,end,count]=cfg.row;
               const outer=key==='mn'?-halfWidth+staffSpan:-halfWidth;
               const face=(a,b,z,panes)=>{
                 if (b-a>.05)local(-(a+b)/2,0,z,0,()=>elevation(b-a,0,y,step,panes,col,finish));
               };
-              if(key==='mn')face(-halfWidth,outer,0,3);
-              face(outer,start,-setback,2);
-              face(start,end,-setback,3*count);
+              if(key==='mn'){
+                face(-halfWidth,outer,0,3);
+                face(start,MIN_NORTH.roomEdges[1]-x,0,4);
+                face(MIN_NORTH.roomEdges[1]-x,end,0,3*(count-1));
+              }else{
+                face(outer,start,-setback,2);
+                face(start,end,-setback,3*count);
+              }
               face(end,halfWidth,-setback,3);
             } else elevation(w, 0, y, step, n, col, finish);
           });
@@ -979,10 +1003,10 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
             // gallery. Its return to the labs is entirely indoors.
             if (key==='yn' && s===-1) continue;
             if (key==='mn' && s===-1) {
-              // Both staff rooms face west; do not leave a masonry return
-              // across the windows where the two wings meet.
+              // A narrow west window lights the passage between the offices.
               const {split}=MIN_STAFF;
-              for (const [back,front,bays] of [[MIN_NORTH.rear,split,3],[split,MIN_ATRIUM.back,2]]) {
+              for (const [back,front,bays] of [[MIN_NORTH.rear,MIN_NORTH.lip,2],
+                [MIN_NORTH.lip,split,1],[split,MIN_ATRIUM.back,2]]) {
                 local(-halfWidth,0,(back+front)/2-z,-half,
                   ()=>elevation(front-back,0,y,step,bays,col,finish,{ plain:true }));
               }
@@ -1177,15 +1201,11 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
             }
           }
         } else {
-          // The old x07 link still opens the first staff room, now
-          // across the gallery from the hall. A second door leads to x08.
           if (key === 'mn') {
-            const a=MIN_STAFF;
-            const {split}=a;
-            for(const [j,cz] of [a.firstZ,(MIN_NORTH.rear+split)/2].entries())
-              classroom(b,7+j,floor,(a.east+a.west)/2-x,cz-z,
-                j?split-MIN_NORTH.rear:a.span,a.east-a.west,half,0,'office',j?'教师办公室（二）':'教师办公室');
-            // Both short wall bays continue the tiled classroom line.
+            const a=MIN_STAFF, cx=(a.east+a.west)/2-x;
+            classroom(b,7,floor,cx,a.firstZ-z,a.span,a.east-a.west,half,0,'office','教师办公室（一）');
+            classroom(b,8,floor,cx,a.secondZ-z,a.east-a.west,MIN_ROOM.depth,0,0,'office','教师办公室（二）');
+            // The only blank bay is at the east end, next to stair 2.
             const closeBay = (left,right) => {
               const span = right-left, center = (left+right)/2-x;
               const panes = Math.max(2,Math.round(span/1.07));
@@ -1197,7 +1217,6 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
               for(const h of [2.332,3.134])box(center,y+h,lip,span,.064,.162,0xe6dfce,mat.base,false);
               wall(center,lip,span,.149,y,y+step);
             };
-            closeBay(a.east,MIN_NORTH.rooms);
             closeBay(MIN_NORTH.roomsEnd,MIN_SECOND.x-MIN_SECOND.width/2);
             const returnWidth = MIN_LINK.left - MIN_NORTH.wc1;
             const returnX = halfWidth - returnWidth/2;
@@ -1208,14 +1227,16 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
             wall(returnX,lip,returnWidth,.183,y,y+step);
           }
           const [start, end, count] = cfg.row;
-          const width = (end - start) / count;
+          const edges = key==='mn' ? MIN_NORTH.roomEdges : null;
           for (let j = 0; j < count; j++) {
             const content = cfg.assign(floor, j);
+            const width = edges ? edges[j+1]-edges[j] : (end-start)/count;
+            const center = edges ? (edges[j]+edges[j+1])/2-x : start + width*(j+.5);
             classroom(
               b,
               content[0],
               floor,
-              start + width * (j + 0.5),
+              center,
               (setback - hall) / 2,
               width,
               reach-setback,

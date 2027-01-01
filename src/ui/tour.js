@@ -6,6 +6,9 @@ import { homecoming } from '../alumni/homecoming.js';
 const $ = (id) => document.getElementById(id);
 export function photoTour(english, query, forced, welcome) {
   const translations = (zh, en) => (english ? en : zh);
+  const room=query.get('room') || '';
+  const minRoom=/^mn-[2-6]0([478])$/.exec(room);
+  const roomView=minRoom && {4:'desk',7:'minoffice',8:'officeb'}[minRoom[1]];
   let index = spots.indexOf(
     findSpot(
       query.get('walk') === 'wenhua' ? 'wenhua' : query.get('walk') === 'wenchang'
@@ -32,8 +35,8 @@ export function photoTour(english, query, forced, welcome) {
                         : query.get('walk') === 'north'
                           ? 'court'
                           : query.has('class')
-                            ? (query.get('class')==='305'?'minfive':'classroom')
-                            : query.get('spot'),
+                            ? (query.get('class')==='305'?'minfive':query.get('class')==='310'?'desk':'classroom')
+                            : roomView || query.get('spot'),
     ) || spots[0],
   );
   if(query.get('event')==='1' && !query.has('walk') && !query.has('spot') && !query.has('class'))

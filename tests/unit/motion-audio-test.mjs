@@ -53,3 +53,42 @@ test('render resolution changes gradually after sustained load and recovers at r
   assert.equal(frame(16), 1);
   for (let i = 0; i < 100; i++) assert.equal(frame(i % 2 ? 18 : 48), 1);
 });
+
+test('a quiet phone recovers full resolution even at 30 Hz after the opening', () => {
+  const choose=renderQuality(.61,true);
+  let time=15000;
+  const frame=(moving=false,delta=33.4,elapsed=moving?delta:100)=>
+    choose({time:time+=elapsed,delta,elapsed,moving,shifting:false,reduced:false});
+  for(let i=0;i<16;i++)assert.equal(frame(),.61);
+  assert.equal(frame(),1);
+  for(let i=0;i<80;i++)frame(true,33.4);
+  assert.equal(frame(true,33.4),1);
+  for(let i=0;i<200;i++)frame(true,59);
+  assert.equal(frame(true,59),.77);
+  for(let i=0;i<52;i++)frame();
+  assert.equal(frame(),1);
+  for(let i=0;i<120;i++)assert.equal(frame(true,i%3?32:51),1);
+});
+
+test('phone quality ceilings keep the iOS reveal small and preserve the recovery budget',async()=>{
+  const url=new URL('../../src/engine/viewport.mjs',import.meta.url);
+  const old=globalThis.campusBoot;
+  try{
+    for(const mode of ['normal','safe']){
+      globalThis.campusBoot={light:true,mode};
+      const {firstScale,pixelRatio}=await import(url+'?test='+mode);
+      const cap=mode==='safe'?440000:1160000;
+      for(const [w,h] of [[402,777],[430,932],[393,844],[740,360],[1024,1366]]){
+        assert(w*h*pixelRatio(w,h,3,true,firstScale)**2<490000);
+        assert(w*h*pixelRatio(w,h,3,true,1)**2<=cap+1);
+      }
+      if(mode==='normal'){
+        assert(pixelRatio(402,777,3,true,.77)>1.4);
+        assert(pixelRatio(402,777,3,true,1)>=1.85);
+      }
+    }
+  }finally{
+    if(old===undefined)delete globalThis.campusBoot;
+    else globalThis.campusBoot=old;
+  }
+});

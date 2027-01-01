@@ -1,3 +1,5 @@
+import { BufferGeometry, Float32BufferAttribute } from 'three';
+import { wallScreen } from '../rooms/class-sign.js';
 import { sideRoom } from './side-room.js';
 import { half, PI, labelTexture, surface, paintMat } from '../engine/kit.js';
 import {
@@ -54,6 +56,59 @@ function panels(k,i,base,cap) {
   }
 }
 
+// The tall plant at the near end of the bookshelf has long, drooping
+// leaves. A shared, folded strip gives both faces a curved silhouette.
+function leafShape() {
+  const v=[], ix=[];
+  for (let side=0;side<2;side++) {
+    for(let j=0;j<=6;j++){
+      const t=j/6, width=.006+.5*Math.sin(Math.PI*t)**.76;
+      const y=.26*Math.sin(Math.PI*t)-.225*t*t;
+      for(const s of [-1,0,1])v.push(s*width,y-Math.abs(s)*.10*width,t);
+      if(!j)continue;
+      for(let i=0;i<2;i++) {
+        const p=side*21+(j-1)*3+i;
+        if(side)ix.push(p,p+1,p+3,p+1,p+4,p+3);
+        else ix.push(p,p+3,p+1,p+1,p+3,p+4);
+      }
+    }
+  }
+  const g=new BufferGeometry();
+  g.setAttribute('position',new Float32BufferAttribute(v,3));
+  g.setIndex(ix);
+  g.computeVertexNormals();
+  return g;
+}
+function shelfPlant(k,base){
+  const {local,stick,put,mat,wall}=k;
+  k.shapes.shelfLeaf??=leafShape();
+  local(staff.east+.746,base+.023,staff.firstZ+1.17,0,()=>{
+    // Glazed pot, cobalt bands and a saucer. Keep the office threshold free.
+    for(const [y,d,h,tint] of [[.024,.389,.045,0xdbdace],[.053,.319,.035,0x325f7d],
+      [.092,.337,.069,0xe9e9dd],[.158,.36,.079,0xebece3],[.246,.382,.102,0xecefe6],
+      [.303,.394,.024,0x527b94],[.328,.41,.037,0xf5f3e8],[.348,.377,.009,0x534235]])
+      put('cyl',0,y,0,d,h,d,tint,mat.base,0,false);
+    for(let i=0;i<5;i++){
+      const a=i*PI*.4;
+      local(0,0,0,a,()=>{
+        for(let j=0;j<6;j++)
+          put('ball',Math.sin(j*PI/3)*.042,.231+Math.cos(j*PI/3)*.041,.191,.018,.029,.005,
+            j%2 ? 0x315f8a : 0x467399,mat.base,[0,0,-j*PI/3],false);
+      });
+      const x=Math.cos(i*2.24)*.135,z=Math.sin(i*2.24)*.153,h=1.91-i*.224;
+      stick([x*.28,.326,z*.28],[x,h,z],.017,0x606c3e,true,mat.base,false);
+      for(let j=0;j<13;j++){
+        const spin=i*2.732+j*2.4, u=1-j/18, len=.397+.074*Math.sin(spin*1.371);
+        const y=.332+u*(h-.332), tilt=j===0 ? -.991 : -.31+Math.sin(spin)*.455;
+        put('shelfLeaf',x*(.28+.72*u),y,z*(.28+.72*u),.177,len,len,
+          [0x406536,0x567a3f,0x375a30,0x64834a][(i+j)%4],mat.base,
+          [tilt,spin,.42*Math.cos(spin),'YXZ'],false);
+      }
+    }
+    wall(0,0,.398,.398,0,1.91).pad=.216;
+  });
+}
+
 let spines,work;
 function cornerDetails(k,base) {
   const {local,board,box,wall,mat,put} = k;
@@ -94,13 +149,13 @@ function cornerDetails(k,base) {
   // Recessed book corner faces the taps. Bake the spines into one shared
   // sheet so the shelf doesn't add hundreds of small meshes to each floor.
   spines??=paintMat(surface(768,540,(g,w,h)=>{
-    g.fillStyle='#625849';g.fillRect(0,0,w,h);
+    g.fillStyle='#b6ae98';g.fillRect(0,0,w,h);
     const tones=['#92a3a1','#ddd2bd','#8b595a','#ddd9c9','#8db6c6','#c39179','#efe4bc','#46828a','#b8ad94','#e1d3cb'];
     for(let row=0;row<5;row++)for(let c=0;c<3;c++){
       const y=108*(row+1)-4;
       for(let j=0;j<14;j++){
         const n=17*j+53*c+47*row;
-        if((n%13===2||n%17===8)&&j>9)continue;
+        if(j>8+(c+row*2)%6 || (row===1 && c===1 && j<8))continue;
         g.save();g.translate(256*c+21+j*16,y);g.rotate(-.02-(n%5===0?.13:0));
         const height=62+n%33;
         g.fillStyle=tones[n%tones.length];g.fillRect(-7,-height,14,height);
@@ -110,8 +165,11 @@ function cornerDetails(k,base) {
       }
     }
   }));
+  shelfPlant(k,base);
   local(staff.east+.113,base,staff.firstZ,half,()=>{
     part(0,1.054,.045,2.618,2.084,.094,0xeeeae0);
+    part(0,2.028,.19,2.71,.084,.405,0xe9e7d9);
+    part(0,.083,.19,2.705,.106,.399,0xbab2a2);
     board(0,1.024,.285,2.49,1.829,spines);
     for(let j=0;j<=3;j++)part((j-1.5)*.84,1.02,.196,.052,1.91,.334,0xf3f1e2);
     for(let j=0;j<=5;j++)part(0,.085+j*.374,.192,2.592,.046,.349,0xece9d8);
@@ -143,7 +201,7 @@ function galleryBoard(k,base) {
 }
 
 function passageFinish(k,base) {
-  const { box, board, mat, local } = k;
+  const { box, mat, local } = k;
   const tile = (x,z,angle,w) => local(x,base,z,angle,()=>{
     box(0,1.132,0,w,2.264,.032,0xf3eee3,mat.tile,false);
     box(0,.063,.018,w,.127,.058,0x7a7b76,mat.granite,false);
@@ -164,8 +222,12 @@ function passageFinish(k,base) {
       }
     });
   }
-  const sign=text=>labelTexture(text,{w:420,h:105,size:62,bg:'#215760',ink:'#fffbea',brush:false});
-  board(path.westX,base+2.079,north.lip+.112,1.228,.314,sign('北楼  →'));
+  // Seen past the bookshelves, the entrance to office 2 is immediately
+  // left of the black panel. The first classroom opens on its right.
+  const seam=(staff.east-staff.secondInset+north.firstDoor)/2;
+  box(seam,base+1.69,north.lip+.12,.822,3.38,.092,0xf3eee5,mat.tile,false);
+  wallScreen(k,seam,base+1.586,north.lip+.203);
+  tile((staff.west+staff.east)/2,staff.split-.025,PI,staff.east-staff.west);
 
 }
 function landingBins(k,base) {
@@ -198,6 +260,7 @@ export function upperLanding(k,i,base,cap) {
   const field=(x0,x1,z0,z1)=>pad((x0+x1)/2,(z0+z1)/2,x1-x0,z1-z0,stone);
   field(left,stair.right,stair.upperFront,bay.back);
   field(stair.right,hall.right,hall.back,bay.back);
+  field(staff.west,staff.east,north.lip,staff.split);
   field(staff.east,left,north.lip,bay.back);
   field(left,stair.right,north.lip,stair.back-.113);
   field(stair.right,hall.right,north.lip,hall.back-hall.liftDepth-.115);
@@ -207,13 +270,16 @@ export function upperLanding(k,i,base,cap) {
       pad(x,z+side*d/2,w-.205,.196,stripe,.02);
     }
   };
+  const crossZ=(north.lip+staff.split)/2;
+  const count=4, unit=(path.westX-1.081-staff.west-.33)/count;
+  for(let j=0;j<count;j++)frame(staff.west+.33+unit*(j+.5),crossZ,unit-.18,1.446);
   for(const z of [-78.9,-81.53,path.alongZ])frame(path.westX,z,1.962,2.092);
   // Continue the terrazzo runner in the same line from the first
   // right turn by the bookcase all the way to stair 2.
   const start=path.westX+1.081;
   pad((start+hall.right)/2,path.alongZ,hall.right-start,path.band,path.terrazzo,.016);
   for (const d of [-path.band/2,path.band/2])pad((start+hall.right)/2,path.alongZ+d,hall.right-start,.025,0x98765f,.023);
-  for (const [x,z] of [[path.westX,-81.565],[path.westX,path.alongZ],[-43.095,path.alongZ],
+  for (const [x,z] of [[staff.west+2.46,crossZ],[staff.east-2.59,crossZ],[path.westX,-81.565],[path.westX,path.alongZ],[-43.095,path.alongZ],
     [-38.714,path.alongZ],[-42.453,-78.246],[-37.54,-78.51]]) {
     box(x,cap-.333,z,1.166,.072,.29,0xc4beb6,mat.base,false);
     box(x,cap-.38,z,1.051,.022,.186,0xfffdf2,mat.base,false);

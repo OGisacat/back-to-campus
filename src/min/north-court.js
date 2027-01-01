@@ -2,10 +2,9 @@ import { resurfacedCourt, paintedHoops } from '../grounds/court-finish.js';
 // Weathered poured concrete. Only the south athletics field uses the track
 // texture. The two shorter goal areas follow the old campus diagram.
 import * as T from 'three';
-import { LOW } from '../grounds/terrain.js';
+import { LOW, SENIOR_COURT as ext } from '../grounds/terrain.js';
 import { PI, half, TAU, rand, pick, courtSurface, noisify, paintMat, seededLayout } from '../engine/kit.js';
 import { textures } from '../engine/finish.js';
-const ext = { x0: -45.49, x1: 5.13, z0: -77.13, z1: -36.21 };
 const hoops = [
   [-30.14, -67.024, 0, true],
   [-30.14, -43.82, PI, false],

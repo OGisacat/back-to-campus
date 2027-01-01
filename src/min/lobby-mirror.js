@@ -1,4 +1,4 @@
-import { constrained } from '../engine/viewport.mjs';
+import { constrained, recovering } from '../engine/viewport.mjs';
 import * as T from 'three';
 import { half, PI, surface } from '../engine/kit.js';
 import { LOW, MIN_HALL as hall } from '../grounds/terrain.js';
@@ -6,14 +6,17 @@ import { portraitParts, dressPortrait } from '../people/uniform.js';
 import { cutMaterial } from '../people/tailoring.js';
 import { mirrorMotion } from '../people/mirror-motion.js';
 
-// In front of the east window, clear of the open glass doors and the
-// right-hand lift. Local X of the frame runs along the world Z axis.
+// Bring the freestanding mirror clear of the window reveal and cant it
+// towards the entrance. All geometry, picking and reflection use one plane.
 const base = LOW + hall.floor;
-const x = hall.right - .545, z = -75.86;
+const x = hall.right - 1.492, z = -75.507;
 const w = 2.399, h = 1.752, sill = .486;
 const center = base + sill + h / 2;
-const faceX = x - .034;
-const front = -half;
+const front = -half + .148;
+const nx=Math.sin(front), nz=Math.cos(front);
+const faceX=x+nx*.034, faceZ=z+nz*.034;
+const depthAt = p => (p.x-faceX)*nx + (p.z-faceZ)*nz;
+const along = p => (p.x-faceX)*nz - (p.z-faceZ)*nx;
 
 function etching() {
   return surface(768,560,(g,W,H)=>{
@@ -60,8 +63,10 @@ export function mirrorFrame(k) {
     }
     bar(0,.355,0,w+.11,.124,.118);
     for(let i=0;i<10;i++) put('cyl',(i-4.5)*w/10,.31,0,.244,.091,.246,wood,mat.base,[half,0,0],false);
-    wall(0,0,w+.312,.227,0,sill+h+.126).pad=.149;
-    for(const s of [-1,1])wall(s*(w/2+.092),0,.217,.751,0,.242).pad=.124;
+    // Short sections keep the walkable space beside the diagonal frame.
+    const span=(w+.312)/8;
+    for(let j=0;j<8;j++)wall((j-3.5)*span,0,span,.227,0,sill+h+.126).pad=.149;
+    for(const s of [-1,1])wall(s*(w/2+.092),0,.217,.751,0,.334).pad=.124;
     k.contact(0,0,3.19,1.063,.021);
   });
 }
@@ -98,7 +103,10 @@ function reflection(k,clothing,mobile) {
   scene.add(model,light,sun);
   const material=new T.MeshLambertMaterial({vertexColors:true}),fabric=cutMaterial(null);
   const motion=mirrorMotion(model,base+.031);
-  const target=new T.WebGLRenderTarget(constrained?400:mobile?512:704,constrained?294:mobile?376:516,{depthBuffer:true});
+  // Allocate only when the glass actually comes into view. Give the
+  // avatar enough pixels to keep its face legible after the hall move.
+  const width=recovering ? 400 : constrained ? 532 : mobile ? 608 : 704;
+  const target=new T.WebGLRenderTarget(width,Math.round(width*h/w),{depthBuffer:true});
   target.texture.repeat.x=-1;target.texture.offset.x=1;
   const person={},mesh=(name,px,py,pz,rx=0,ry=0,rz=0)=>{
     const geometry=person[name]||clothing[name];
@@ -108,7 +116,7 @@ function reflection(k,clothing,mobile) {
     model.add(obj);
     return obj;
   };
-  camera.rotation.y=half;
+  camera.rotation.y=front+PI;
   const shade=new T.Mesh(k.shapes.plane,new T.MeshBasicMaterial({
     map:surface(96,96,(g)=>{
       const fall=g.createRadialGradient(48,48,0,48,48,47);
@@ -126,10 +134,10 @@ function reflection(k,clothing,mobile) {
       motion.bind(dressPortrait(mesh,outfit,gender==='girl',face));
     },
     draw(renderer,p,day){
-      const depth=faceX-p.x,u=p.z-z,top=base+sill+h-p.y;
+      const depth=depthAt(p),u=along(p),top=base+sill+h-p.y;
       // The physical glass is the off-axis near plane. Moving along it
       // changes the parallax without stretching the image when turning.
-      camera.position.set(faceX+depth,p.y,p.z);
+      camera.position.set(p.x-2*depth*nx,p.y,p.z-2*depth*nz);
       camera.projectionMatrix.makePerspective(u-w/2,u+w/2,top,top-h,depth,depth+18);
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
       motion.pose(p);
@@ -152,17 +160,17 @@ function reflection(k,clothing,mobile) {
 
 export function lobbyMirror(k,renderer,clothing,mobile){
   const plate = new T.Mesh(k.shapes.plane,new T.MeshBasicMaterial({color:0x83958a}));
-  plate.name='minMirror';plate.position.set(faceX,center,z);plate.rotation.y=front;plate.scale.set(w,h,1);
+  plate.name='minMirror';plate.position.set(faceX,center,faceZ);plate.rotation.y=front;plate.scale.set(w,h,1);
   const glass=new T.Mesh(k.shapes.plane,new T.MeshBasicMaterial({map:etching(),transparent:true,depthWrite:false}));
-  glass.position.copy(plate.position);glass.position.x-=.006;glass.rotation.y=front;glass.scale.copy(plate.scale);
+  glass.position.copy(plate.position);glass.position.x+=nx*.006;glass.position.z+=nz*.006;glass.rotation.y=front;glass.scale.copy(plate.scale);
   k.scene.add(plate,glass);
   const bounds=new T.Box3().setFromObject(plate);
   const ray=new T.Raycaster(),mouse=new T.Vector2();
   let look={outfit:'blue',gender:'girl',face:null},buffer=null,dirty=true;
   const last={x:Infinity,y:0,z:0,yaw:0,day:0};
   function inside(p) {
-    return p.y>base+.7 && p.y<base+3.42 && p.x>hall.left+.14 && p.x<faceX-.09 &&
-      p.z>hall.back+.19 && p.z<hall.entrance-.09;
+    return p.y>base+.7 && p.y<base+3.42 && p.x>hall.left+.14 && depthAt(p)>.09 &&
+      p.z>hall.back+.19 && p.z<hall.entrance+1.93;
   }
   return {
     // The reflection lives in an off-screen target. After context loss
@@ -177,8 +185,18 @@ export function lobbyMirror(k,renderer,clothing,mobile){
       if(!inside(p))return false;
       ray.setFromCamera(mouse.set(mx,my),camera);
       const {direction:d,origin:o}=ray.ray;
-      const t=(faceX-o.x)/d.x;
-      return t>0 && t<8.1 && Math.abs(o.z+t*d.z-z)<w/2+.12 && Math.abs(o.y+t*d.y-center)<h/2+.105;
+      const dot=d.x*nx+d.z*nz;
+      if(dot>=-.001)return false;
+      // An approaching visitor can see the mirror through the open
+      // doorway. Do not accept taps through the adjacent masonry.
+      if(o.z>hall.entrance){
+        if(d.z>=-.001)return false;
+        const atDoor=o.x+d.x*(hall.entrance-o.z)/d.z;
+        if(Math.abs(atDoor-hall.entry)>hall.opening/2-.075)return false;
+      }
+      const t=-depthAt(o)/dot;
+      return t>0 && t<8.1 && Math.abs(along(o)+t*(d.x*nz-d.z*nx))<w/2+.12 &&
+        Math.abs(o.y+t*d.y-center)<h/2+.105;
     },
     update(p,frustum,day,dt=0){
       const visible=inside(p) && frustum.intersectsBox(bounds);

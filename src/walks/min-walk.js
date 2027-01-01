@@ -18,7 +18,7 @@ import { clamp } from '../engine/kit.js';
 export const minSeconds = 105;
 // x04 is the first north classroom after the common landing. This is
 // the centreline of its back door, not a point in the old recessed bay.
-const firstDoor = north.rooms + .863;
+const firstDoor = north.firstDoor;
 
 // The two gallery centre lines meet once at the end of the wash trough.
 // One continuous right turn opens a clear view down the entire north row.
@@ -107,9 +107,13 @@ const keys = [
   [86.114, c.downX+.308, hall.sideDoor+.12, -2.266, .103],
   [87.286, hall.left+.281, hall.sideDoor, -1.56, .149],
   [88.227, westX+.194, hall.sideDoor, -.884, .041],
-  ...bendToNorth.map(([t,x,z,a,v])=>[88.8+t*1.442,x,z,2*Math.PI+a,v]),
-  [99.94,firstDoor-.604,alongZ,2*Math.PI+1.52,.01],
-  [101.52,firstDoor-.084,alongZ,2*Math.PI+.544,.07],
+  // Approach the back door straight from West. Glance left at office 2
+  // before stepping into the adjoining classroom, without doubling back.
+  ...bendToNorth.slice(0,3).map(([t,x,z,a,v])=>[88.8+t*1.442,x,z,2*Math.PI+a,v]),
+  [95.81,westX,-82.39,2*Math.PI-.568,.082],
+  [98.31,westX,alongZ+.42,2*Math.PI-.869,.125],
+  [99.94,firstDoor+.28,alongZ,2*Math.PI-.55,.16],
+  [101.52,firstDoor,alongZ,2*Math.PI,.167],
   [103,firstDoor,north.lip+.939,2*Math.PI+.047,.115],
   [104.09,firstDoor,north.lip-.942,2*Math.PI+.268,-.036],
   [minSeconds,firstDoor-.037,north.lip-2.219,2*Math.PI+.879,-.077],
@@ -151,7 +155,8 @@ export function minPhase(t) {
   if (t < 85.3) return ['在平台向左折返', 'Turn left on the landing'];
   if (t < 88.8) return ['出大厅 · 常开的双扇门', 'Through the open double doors'];
   if (t < 93.1) return ['左边书架，右边洗手台', 'Bookshelves and washbasin'];
-  if (t < 102.1) return ['转过洗手台，右手边就是北楼', 'Right into the north gallery'];
+  if (t < 99.94) return ['黑屏左边是办公二', 'Staff office B, left of the screen'];
+  if (t < 104) return ['隔壁就是北楼第一间教室', 'First north classroom, next door'];
   return ['初三教室 · 班牌示意', 'Classroom · Sample label'];
 }
 export const minRoutes = {
@@ -449,6 +454,7 @@ const landingWalk = {
     if (t<11.18) return ['楼梯旁并排的两部电梯','Two lifts beside stair 1'];
     if (t<15.18) return ['出门，过道对面是办公室','Staff office across the passage'];
     if (t<19.62) return ['左边是书架，右边是洗手台','Books on the left, taps on the right'];
+    if (t<21.11) return ['左前方是办公二，旁边是十班','Staff office B beside Class 10'];
     if (t<27.64) return ['过了洗手台，右转就是北楼','Turn right at the washbasin'];
     return ['敏苑三楼 · 北楼外廊','North gallery · 3F'];
   },
@@ -488,7 +494,12 @@ export function minFloorWalk(requested, directory) {
   }
   keys.push([18.749,-47.016,-77.456,.881,.108],
     [19.534,westX,hall.sideDoor,1.292,.127],
-    ...throughElbow(20.57).slice(0,8));
+    ...throughElbow(20.57).slice(0,3),
+    [24.728,westX,-82.236,-.71,.092],
+    [25.79,westX,alongZ+.776,-.853,.15],
+    [26.71,westX,alongZ+.25,-.31,.126],
+    [27.5,westX+.289,alongZ,.688,.098],
+    ...throughElbow(20.57).slice(7,8));
   for(let j=3;j<6;j++){
     const t=31.925+(j-3)*4.553, sign=rooms[j].signCenter.x;
     keys.push([t,sign-2.71,z,.958,.17],
@@ -512,7 +523,8 @@ export function minFloorWalk(requested, directory) {
       if(t<5.06)return [prefix+'西楼楼梯',prefix+'West stairs'];
       if(t>18.46 && t<20.4)return [prefix+'外廊转角',prefix+'Gallery corner'];
       if(t>=20.4 && t<24.65)return [prefix+'书架与洗手台',prefix+'Book corner and washbasin'];
-      if(t>=24.65 && t<30.35)return [prefix+'右转，直走到北楼',prefix+'Right into the north gallery'];
+      if(t>=24.65 && t<27.15)return [prefix+'黑屏左侧 · 办公二',prefix+'Office B, left of the screen'];
+      if(t>=27.15 && t<30.35)return [prefix+'右转，直走到北楼',prefix+'Right into the north gallery'];
       if(t>52.39)return [prefix+'北楼 · 短廊',prefix+'North · Passage'];
       if(t>49.27)return [prefix+'北楼卫生间',prefix+'North · Restrooms'];
       if(t>46.968)return [prefix+'北楼 · 2 号楼梯',prefix+'North · Stair 2'];

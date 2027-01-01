@@ -271,8 +271,9 @@ export function skyKit(scene, renderer) {
   const res = Math.min(renderer.capabilities.maxTextureSize, recovering ? 896 : constrained ? 1280 : mobile ? 2048 : 4096);
   sun.shadow.mapSize.set(res, res);
   Object.assign(sun.shadow.camera, { left: -224, right: 224, bottom: -184, top: 184, near: 10, far: 540 });
-  sun.shadow.bias = -0.00012;
-  sun.shadow.normalBias = 0.061;
+  // On low-resolution maps a single texel covers much more of the floor.
+  sun.shadow.bias = recovering ? -.00036 : constrained ? -.00028 : mobile ? -.00018 : -.00012;
+  sun.shadow.normalBias = constrained ? .079 : .061;
   sun.shadow.radius = 2;
   scene.add(hemi, sun, sun.target);
   const s = new T.ShaderMaterial({

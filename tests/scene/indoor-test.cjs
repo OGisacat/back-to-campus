@@ -234,9 +234,20 @@ async function test() {
             const rooms=k.rooms.filter(r=>r.block.name==='敏苑' && r.floor===i+1);
             const offices=rooms.filter(r=>r.kind==='office'), office=offices[0];
             const north=rooms.filter(r=>r.block.key==='mn'&&r.kind==='class');
+            const second=offices[1], adjacent=north[0], seam=second.x+second.w/2;
             check(offices.length===2 && office.id==='mn-'+((i+1)*100+7) &&
-              offices.every(r=>Math.abs(r.x+r.w/2-MIN_STAFF.east)<.002 && r.angle===Math.PI/2),
+              second.id==='mn-'+((i+1)*100+8) && office.angle===Math.PI/2 &&
+              Math.abs(office.x+office.w/2-MIN_STAFF.east)<.002 && Math.abs(seam-MIN_STAFF.east)<.002,
               'two-staff-rooms',i,offices.length);
+            check(second.angle===adjacent.angle && second.angle===0 &&
+              Math.abs(second.threshold.z-adjacent.threshold.z)<.001 &&
+              second.threshold.x<seam-.69 && adjacent.threshold.x>seam+.69 &&
+              second.threshold.x>seam-1.5 && adjacent.threshold.x<seam+1.5,
+              'office-two-beside-class-door',i,[second.threshold,adjacent.threshold]);
+            check(Math.abs(seam-(adjacent.x-adjacent.w/2))<.001 &&
+              office.z-office.d/2>pass.alongZ+.53 &&
+              Math.abs(second.z-adjacent.z)<.001 && Math.abs(second.d-adjacent.d)<.001,
+              'shared-partition',i,[seam,adjacent.x-adjacent.w/2]);
             check(north.length===3 && north.every(r=>Math.abs(r.z+r.d/2-northWing.lip)<.001 &&
               r.z+r.d/2<pass.alongZ-1.45 && r.z-r.d/2>=northWing.rear-.001),'continuous-north-classrooms',i,north.length);
             // From the court: both doors behind the tower, one in and
@@ -277,10 +288,20 @@ async function test() {
               const car=lobby.liftXs[j];
               m.place(liftPose(i+1,j+1));aim(car,bay.front-.881);
               check(near(car,bay.front-.881,y),'into-open-hall',r.id,y);
-              aim(car,lobby.sideDoor);aim(pass.westX,lobby.sideDoor);aim(pass.westX,r.door[1]);aim(r.enter[0],r.enter[1]);
+              aim(car,lobby.sideDoor);aim(pass.westX,lobby.sideDoor);aim(pass.westX,r.door[1]);
+              aim(r.door[0],r.door[1]);aim(r.enter[0],r.enter[1]);
               check(near(r.enter[0],r.enter[1],y)&&where(k,m.p)?.room===r,'office-in',r.id,y);
-              aim(pass.westX,r.door[1]);aim(pass.westX,lobby.sideDoor);aim(car,lobby.sideDoor);
+              aim(r.door[0],r.door[1]);aim(pass.westX,r.door[1]);aim(pass.westX,lobby.sideDoor);aim(car,lobby.sideDoor);
               check(near(car,lobby.sideDoor,y)&&!where(k,m.p)?.room,'office-out',r.id,y);
+            }
+            for(const z of [northWing.lip-.48,second.z,northWing.rear+.61]){
+              check(!m.limits(seam,z,y+1.69),'solid-office-partition',i,z);
+            }
+            for(const [from,to] of [[second,adjacent],[adjacent,second]]){
+              m.place(from.enter);aim(from.threshold.x,pass.alongZ);aim(to.threshold.x,pass.alongZ);
+              aim(to.enter[0],to.enter[1]);
+              check(near(to.enter[0],to.enter[1],y)&&where(k,m.p)?.room===to,
+                'between-office-and-class',to.id,[m.p.x,m.p.z]);
             }
           }
         }
@@ -320,7 +341,8 @@ async function test() {
             const key=i+'-'+j;
             const v=chairView(r,key),current=where(k,{...v,y:r.y+1.196});
             const kx=v.x.toFixed(2)+'|'+v.z.toFixed(2);
-            const boardX=r.x+Math.cos(r.angle)*3.956*r.width/8.4,boardZ=r.z-Math.sin(r.angle)*3.956*r.width/8.4;
+            const offset=r.width/2-.244*r.furnitureScale;
+            const boardX=r.x+Math.cos(r.angle)*offset,boardZ=r.z-Math.sin(r.angle)*offset;
             const d=Math.atan2(boardX-v.x,v.z-boardZ)-v.yaw;
             check(current?.room===r&&v.key===key&&!seen.has(kx)&&Math.cos(d)>.99999,'seat',code+'-'+key,[v.x,v.z]);
             seen.add(kx);
@@ -337,7 +359,10 @@ async function test() {
             const {rows,pairs,seats}=arrangement(r);
             check(rows===(modern?6:8) && pairs.length===(modern?5:4) && rows*seats.length===(modern?60:64),
               'min-seating',r.id,modern);
-            check(r.width>r.depth*1.16 && Math.abs(r.width-MIN_ROOM.length)<.001,
+            const length=r.block.key==='mn'&&r.number%100===4 ?
+              northWing.roomEdges[1]-MIN_STAFF.east : MIN_ROOM.length;
+            check(Math.abs(r.furnitureScale*8.4-MIN_ROOM.length)<.001,'same-desk-size',r.id,r.furnitureScale);
+            check(r.width>r.depth*1.16 && Math.abs(r.width-length)<.001,
               'long-wall-on-gallery',r.id,[r.width,r.depth]);
             const ca=Math.cos(r.angle),sa=Math.sin(r.angle);
             const used=new Set();
@@ -508,13 +533,34 @@ async function test() {
           m.place(r.door);aim(r.enter[0],r.enter[1]);
           check(near(r.enter[0],r.enter[1],r.y),'entry',r.id,r.enter);
           const local=(x,z)=>[r.x+x*Math.cos(r.angle)+z*Math.sin(r.angle),r.z-x*Math.sin(r.angle)+z*Math.cos(r.angle)];
-          const side=r.kind==='class'||(r.kind==='office'&&r.block.key==='mn')?-1:1;
+          const side=r.kind==='class'||(r.kind==='office'&&r.block.key==='mn'&&r.number%100===7)?-1:1;
           const passage=r.kind==='class'?classroomAisle(r):0;
           for(const target of [local(side*(r.aisleX+.18),passage),local(side*(-r.aisleX+.15),passage),local(-side*r.aisleX,r.depth/2+1.24)]){
             aim(...target);check(near(...target,r.y),'aisle',r.id,target);
             if(!near(...target,r.y))break;
           }
         }
+        // The end of the bike shed is a full-height wall. The flight
+        // bypass for open railings must not punch through this return.
+        for(let z=garage.door+.19;z<lobby.back-.08;z+=.19){
+          for(const height of [garage.lower+1.69,garage.upper+1.69,minFloor(2)-.5]){
+            check(!m.limits(lobby.right,z,height,true) && !m.limits(lobby.right,z,height,false),
+              'closed-east-return',[z,height],'solid above and below the slab');
+          }
+        }
+        // Inspect the actual, batched floor strips, including their border.
+        // No arcade should retain the two long red, cream-edged bands.
+        let redAtGrade=0,upperBands=0;
+        for(const mesh of k.scene.children){
+          if(!mesh.isInstancedMesh || mesh.material!==k.mat.tile)continue;
+          const a=mesh.instanceMatrix.array;
+          for(let i=0;i<mesh.instanceMatrix.count*16;i+=16){
+            if(Math.abs(a[i+5]-.036)>.0001 || Math.hypot(a[i],a[i+2])<12)continue;
+            if(a[i+13]<1 && Math.abs(Math.hypot(a[i+8],a[i+10])-2.93)<.001)redAtGrade++;
+            else if(a[i+13]>2)upperBands++;
+          }
+        }
+        check(redAtGrade===0 && upperBands>0,'upper-gallery-stripes-only',redAtGrade,upperBands);
         // Preserve west through-routes and make both raised walks traversable.
         function walkRoute(name,from,...path){
           const [x,z,y]=from;
@@ -679,7 +725,13 @@ async function test() {
             walkRoute('lift-corridor-'+f+'-'+j,...route,...route.slice(0,-1).reverse());
             check(!m.limits(x,lobby.back-lobby.liftDepth-.072,y+1.69) && !liftLanding({x,z:alongZ,y:y+1.69}),
               'no-through-lobby',f,'separate classroom corridor');
-          }else walkRoute('both-cars-ground-'+j,[lobby.entry,-75.97,y],[x,-75.97],[x,carZ],[x,-75.97]);
+          }else{
+            // The mirror occupies the window bay. Both cars are accessible
+            // directly from the entrance and from across the lift lobby.
+            const door=[lobby.entry,lobby.entrance-.19,y], front=[x,lobby.back+.855];
+            walkRoute('both-cars-ground-'+j,door,front,[x,carZ,y],front,door);
+            walkRoute('across-lobby-'+j,door,[lobby.entry,-77.94],[x,-77.94],[x,carZ,y]);
+          }
         }
         for(let f=2;f<=6;f++){
           const y=minFloor(f);
@@ -705,11 +757,11 @@ async function test() {
             walkRoute('landing-to-door-'+r.id,...toRoom,...toRoom.slice(0,-1).reverse());
           }
         }
-        const inside=[lobby.entry,-76.51,-.154];
+        const inside=[lobby.entry,-77.94,-.154];
         const direct=[[lobby.entry,-67.613,-1.26],[lobby.entry,-72.813,-.154],inside,
-          [carX,-76.51,-.154],[carX,-79.751,-.154],[carX,carZ,-.14]];
+          [carX,-77.94,-.154],[carX,-79.751,-.154],[carX,carZ,-.14]];
         walkRoute('through-lobby',...direct,...direct.slice(0,-1).reverse());
-        const accessible=[...onRamp,inside,[carX,-76.51,-.154],[carX,carZ,-.14]];
+        const accessible=[...onRamp,inside,[carX,-77.94,-.154],[carX,carZ,-.14]];
         walkRoute('step-free-lift',...accessible,...accessible.slice(0,-1).reverse());
         m.place([carX,-77.71,Math.PI/2,0,lobby.floor]);
         aim(lobby.right+1,-77.71);

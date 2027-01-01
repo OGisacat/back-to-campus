@@ -108,13 +108,13 @@ export function lessonSlide(label, previous) {
 }
 // A separate mobile panel runs on two horizontal rails. Its position is
 // per room. Reassigning an instanced furniture set never transfers a label.
-export function frontDesk(k, group, grade, chalk, poster, clock) {
+export function frontDesk(k, group, grade, chalk, poster, clock, end=0) {
   const { box, put, stick, local, mat, board } = k;
   const prop = (x, y, z, w, h, d, color, m = mat.base) => box(x, y, z, w, h, d, color, m, false);
   const gold = 0xb59b63;
   const panelW = 2.16,
     boardH = 1.325;
-  local(-3.99, 0, 0, half, () => {
+  local(-3.99-end, 0, 0, half, () => {
     prop(0, 1.903, 0, 4.515, 1.503, 0.108, 0x474a3e);
     // Board backing, right-hand display bezel and long chalk ledge.
     prop(-1.08, 1.904, 0.047, 2.222, 1.38, 0.038, 0x193e38);
@@ -194,7 +194,7 @@ export function frontDesk(k, group, grade, chalk, poster, clock) {
   const rail = new T.Group();
   rail.name = 'chalkRail';
   rail.rotation.y = half;
-  rail.position.set(-3.99, 1.904, 0);
+  rail.position.set(-3.99-end, 1.904, 0);
   group.add(rail);
   header(0, 3.921, 0.371, 1.008, 'firstBanner', rail);
   header(1, 2.912, 0.376, 1.016, 'redCards', rail);
@@ -261,12 +261,12 @@ export function movePanel(model, room, dt) {
   else panel.position.x += Math.sign(delta) * Math.min(Math.abs(delta), Math.max(0.009, dt) * 3.51);
 }
 
-export function classroomLights(k, d) {
+export function classroomLights(k, d, end=0) {
   const { box, mat } = k;
   const m = new T.MeshBasicMaterial({ color: 0xfffdef });
   for (let row = -1; row <= 1; row++)
     for (let col = -1; col <= 1; col++) {
-      const x = 2.52 * row,
+      const x = (2.52 + end*.76) * row,
         z = col * d * 0.302;
       for (let i of [-1, 1]) {
         box(x + i * 0.486, 3.559, z, 0.012, 0.425, 0.012, 0x817e6e, mat.base, false);
@@ -278,8 +278,8 @@ export function classroomLights(k, d) {
     }
   for (let sign of [-1, 1]) {
     for (let a of [-1, 1])
-      box(-3.43, 3.524, sign * 1.055 + a * 0.535, 0.014, 0.471, 0.014, 0x756a62, mat.base, false);
-    box(-3.43, 3.288, 1.055 * sign, 0.122, 0.095, 1.481, 0xf1eee8, mat.base, false);
-    box(-3.46, 3.215, 1.055 * sign, 0.079, 0.046, 1.389, 0xffffff, m, false, false);
+      box(-3.43-end, 3.524, sign * 1.055 + a * 0.535, 0.014, 0.471, 0.014, 0x756a62, mat.base, false);
+    box(-3.43-end, 3.288, 1.055 * sign, 0.122, 0.095, 1.481, 0xf1eee8, mat.base, false);
+    box(-3.46-end, 3.215, 1.055 * sign, 0.079, 0.046, 1.389, 0xffffff, m, false, false);
   }
 }

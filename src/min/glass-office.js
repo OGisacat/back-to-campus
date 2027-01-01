@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { half } from '../engine/kit.js';
-import { MIN_RISE as rise, minBase, MIN_ATRIUM as atrium, MIN_HALL as hall } from '../grounds/terrain.js';
+import { GARAGE, MIN_RISE as rise, minBase, MIN_ATRIUM as atrium, MIN_HALL as hall } from '../grounds/terrain.js';
 
 // Source views: the school's /images/banner/3.jpg and the courtyard
 // photographs of 2017 and 2021. The upper window bank, pale piers and
@@ -216,17 +216,19 @@ export function hallWindows(k) {
         put('pole', x, y - 0.047, z, 0.196, 0.033, 0.196, 0xa3a097, mat.base, 0, false);
         put('pole', x, y - 0.068, z, 0.167, 0.027, 0.167, 0xfff5d6, mat.base, 0, false);
       }
-    // Wall cheeks at the glazed lobby only reach the bottom of the slab.
+    // One continuous stone face from the side window to the arcade.
+    // The upper floors and the two garage openings retain their own spans.
     for (const side of [-1, 1]) {
       const x = side < 0 ? hall.left : hall.right;
-      const end=side<0?hall.entrance:atrium.back;
+      const start=side<0 ? hall.back : GARAGE.door;
+      const end=side<0 ? hall.entrance : atrium.back;
       box(
         x + side * 0.106,
-        1.881-rise/2,
-        (hall.back + end) / 2,
+        1.887-rise/2,
+        (start + end) / 2,
         0.072,
-        3.763+rise,
-        end - hall.back,
+        3.789+rise,
+        end - start,
         0x989994,
         mat.gray
       );
