@@ -261,12 +261,13 @@ export function raisedGarden(k, plants) {
 export function eastApproach(k, plants) {
   const { ground, put, mat } = k;
   for (const [x, z, r] of [
-    [63.01, -66.876, 0.927],
+    // Leave room for the full crown beyond the upstairs windows.
+    [63.72, -69.21, 0.704],
     [37.43, -40.17, 0.927],
     [59.06, -40.724, 0.927],
-    [55.66, -72.14, 1.16],
-    [62.81, -62.25, 0.969],
-    [38.65, -69.76, 0.878],
+    [55.66, -73.48, 0.963],
+    [63.73, -62.24, 0.632],
+    [40.24, -72.31, 0.816],
     [53.377, -41.772, 0.963],
   ]) {
     plants.planter(x, z, 2.718, 2.819, 0, false);

@@ -16,6 +16,8 @@ async function test() {
     );
     const entry = `
       import {footing} from '../../src/audio/foot-surface.js';
+      import {Box3,Matrix4,Vector3} from 'three';
+      import {HALL} from '../../src/grounds/staff-hall.js';
       import {MEDIA} from '../../src/grounds/media-hall.js';
       import {NORTH as field,TRACK} from '../../src/grounds/terrain.js';
       import {fieldLines} from '../../src/grounds/field-edge.js';
@@ -634,6 +636,25 @@ async function test() {
               'closed-east-return',[z,height],'solid above and below the slab');
           }
         }
+        // Foliage is decorative and omitted from the movement grid.
+        // Check the actual instanced crowns and branches on both levels.
+        const interior=new Box3(new Vector3(HALL.x-HALL.w/2+.12,.35,HALL.z-HALL.d/2+.12),
+          new Vector3(HALL.x+HALL.w/2-.12,HALL.roof-.08,HALL.z+HALL.d/2-.12));
+        const canopy=new Box3(), transform=new Matrix4();
+        let tested=0;
+        for(const mesh of k.scene.children){
+          if(!mesh.isInstancedMesh || (mesh.material!==k.mat.foliage && mesh.material!==k.mat.bark))continue;
+          if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
+          for(let i=0;i<mesh.instanceMatrix.count;i++){
+            mesh.getMatrixAt(i,transform);
+            const e=transform.elements;
+            if(Math.abs(e[12]-HALL.x)>HALL.w/2+5 || Math.abs(e[14]-HALL.z)>HALL.d/2+5)continue;
+            tested++;
+            canopy.copy(mesh.geometry.boundingBox).applyMatrix4(transform);
+            check(!interior.intersectsBox(canopy),'east-window-clearance',i,[e[12],e[13],e[14]]);
+          }
+        }
+        check(tested>0,'east-trees-present','east side',tested);
         // Inspect the actual, batched floor strips, including their border.
         // No arcade should retain the two long red, cream-edged bands.
         let redAtGrade=0,upperBands=0;
