@@ -1369,13 +1369,24 @@ async function start() {
     foley.update(move.p, stage.kit, stage.traffic.cars, Math.min(1, dayFactor));
     map.update();
   }
+  const openingPhoto = $('openingPhoto');
+  const openingStill = 'url("' + (openingPhoto.currentSrc || openingPhoto.src) + '")';
   function begin(roadStart = 0) {
     if (ready) return;
     roadTime = roadStart;
+    // A deferred first draw runs in the opening callback, outside start().
+    try {
+      if (!stopped) scenic();
+    } catch (err) {
+      stopped = true;
+      fatal(err);
+      return;
+    }
     ready = true;
-    if(!stopped) scenic();
     confirmFirstFrame();
-    thumb();
+    // Avoid the same GPU readback for the small style button on entry.
+    if (constrained) $('miniArt').style.background = openingStill + ' center / cover';
+    else thumb();
     document.body.dataset.ready = '1';
     $('hud').hidden = false;
     // The opening gesture already started the bell. Never queue a second
@@ -1403,23 +1414,30 @@ async function start() {
     if (!wake && !query.has("wxcheck")) onFirstGesture();
     if (query.has('bells') && !query.has('book') && !query.has('feedback')) bells.open();
   }
-  if (wake) {
+  function prepareCover() {
+    const haze = $('frontHaze');
+    // A WebGL -> 2D copy can synchronously wait for the entire first
+    // frame. iOS WeChat already has the right still for this invitation.
+    if (constrained) {
+      haze.style.backgroundImage = openingStill;
+      return;
+    }
     scenic();
-    // This frame is defocused behind the intro. Keep a bounded canvas
-    // until entry, without JPEG encoding and decoding on the main thread.
     const cover = document.createElement('canvas');
-    const limit = recovering ? 288 : constrained ? 448 : 960;
-    const scale = Math.min(1, limit / Math.max(arena.width, arena.height));
+    const scale = Math.min(1, 960 / Math.max(arena.width, arena.height));
     cover.width = Math.max(1, Math.round(arena.width * scale));
     cover.height = Math.max(1, Math.round(arena.height * scale));
     try {
       const ctx=cover.getContext('2d',{alpha:false});
       ctx.drawImage(arena, 0, 0, cover.width, cover.height);
-      $('frontHaze').replaceChildren(cover);
+      haze.replaceChildren(cover);
     } catch {
       cover.width=cover.height=1;
-      $('frontHaze').style.backgroundImage = 'url("' + $('openingPhoto').src + '")';
+      haze.style.backgroundImage = openingStill;
     }
+  }
+  if (wake) {
+    prepareCover();
     boot.guard?.settle();
     boot.phase(9);
     boot.done();

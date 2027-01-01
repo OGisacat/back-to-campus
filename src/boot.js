@@ -44,7 +44,15 @@ function done() {
   $('bootProgress').hidden = true;
 }
 function fail() {
-  if (shell.hidden || shell.dataset.ready || last === stages.length - 1) return;
+  if (shell.hidden || document.body.dataset.ready) return;
+  // The entry button can be ready before the first playable 3D frame.
+  if (shell.dataset.ready) {
+    delete shell.dataset.ready;
+    $('enter').hidden = true;
+    $('introSounds').hidden = true;
+    $('bootProgress').hidden = false;
+    status.hidden = false;
+  }
   clearTimeout(offer);
   guard?.settle();
   trouble = true;
@@ -143,7 +151,8 @@ async function retryEngine(script) {
 }
 
 function install() {
-  $('retryBoot').onclick = () => location.reload();
+  if (light) $('retryBoot').textContent = '轻量重试';
+  $('retryBoot').onclick = () => guard ? guard.retry() : location.reload();
   $('bootTour').hidden = here.searchParams.has('tour');
   here.searchParams.set('tour', '1');
   $('bootTour').href = here.href;

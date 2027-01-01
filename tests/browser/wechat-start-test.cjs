@@ -15,7 +15,7 @@ function observe(key) {
     sessionStorage.removeItem('pending-test');
     sessionStorage.setItem(key,interrupted);
   }
-  const state = window.probe = {openingDraws:0,contexts:0,heard:0,otherSounds:0,hidden:false};
+  const state = window.probe = {draws:0,copies:0,openingDraws:0,contexts:0,heard:0,otherSounds:0};
   window.wx = {config(){this.ok?.();},ready(fn){this.ok=fn;},error(){},
     onMenuShareAppMessage(){},onMenuShareTimeline(){}};
   const context=HTMLCanvasElement.prototype.getContext;
@@ -27,10 +27,22 @@ function observe(key) {
     }
     return ctx;
   };
+  const copy=CanvasRenderingContext2D.prototype.drawImage;
+  CanvasRenderingContext2D.prototype.drawImage=function(source,...args){
+    if (source?.id==='main') state.copies++;
+    return copy.call(this,source,...args);
+  };
   const gl=WebGL2RenderingContext.prototype;
   for(const name of ['drawArrays','drawElements','drawElementsInstanced','drawArraysInstanced']){
     const run=gl[name];
     gl[name]=function(...args){
+      if (this.canvas.id==='main') {
+        // Capture at the interruption point. On a slow renderer the
+        // 2.8 s success timer can expire while Playwright reads the card.
+        if (!state.draws) state.firstDrawMark=sessionStorage.getItem(key);
+        state.draws++;
+        if (state.failDraw) throw Error('Simulated first frame failure');
+      }
       if (document.body?.dataset.intro==='opening') state.openingDraws++;
       return run.apply(this,args);
     };
@@ -46,7 +58,7 @@ function observe(key) {
   document.addEventListener('click',()=>{
     if(document.body.dataset.intro!=='opening')return;
     state.snapshot=sessionStorage.getItem(key);
-    state.staticFrame=!!document.querySelector('#blink #frontHaze canvas');
+    state.staticFrame=!!document.querySelector('#blink #frontHaze')?.style.backgroundImage;
     state.withoutFilters=getComputedStyle(document.querySelector('#main')).filter==='none';
   });
 }
@@ -106,10 +118,12 @@ async function run() {
     assert.equal(await mode(),'ios');
     assert.equal(await mark(),null);
     const dims=await p.evaluate(()=>{
-      const main=document.getElementById('main'),cover=document.querySelector('#frontHaze canvas');
-      return [main.width*main.height,Math.max(cover.width,cover.height),getComputedStyle(cover.parentElement).filter];
+      const main=document.getElementById('main'),cover=document.getElementById('frontHaze');
+      const photo=document.getElementById('openingPhoto');
+      return [main.width*main.height,cover.style.backgroundImage.includes(photo.currentSrc || photo.src),getComputedStyle(cover).filter];
     });
-    assert(dims[0]<490000 && dims[1]<=448 && dims[2]==='none',JSON.stringify(dims));
+    assert(dims[0]<490000 && dims[1] && dims[2]==='none',JSON.stringify(dims));
+    assert.equal((await state()).draws,0,'no 3D render to prepare the cover');
     assert.equal(visits,0);
     await shot('cover');
     await p.tap('#enter');
@@ -117,10 +131,16 @@ async function run() {
     await invited();
     const first=await state();
     assert(first.staticFrame && first.withoutFilters);
+    assert(first.draws>0);
+    assert.equal(first.copies,0,'neither the opening nor the style thumbnail reads back the scene');
     assert.equal(first.openingDraws,0);
     assert.equal(first.otherSounds,0);
     assert.equal(first.heard,1);
-    assert.equal(await p.locator('#frontHaze canvas').count(),0);
+    assert.equal(await p.locator('#frontHaze').count(),0);
+    assert(await p.locator('#miniArt').evaluate(el=>{
+      const photo=document.getElementById('openingPhoto');
+      return el.style.backgroundImage.includes(photo.currentSrc || photo.src);
+    }));
     assert.equal(JSON.parse(first.snapshot).count,1);
     await shot('card');
     await p.waitForFunction(key=>sessionStorage.getItem(key)===null,marker);
@@ -134,9 +154,11 @@ async function run() {
     await interrupt(first.snapshot);
     await waiting();
     assert.equal(await mode(),'safe');
+    assert.equal((await state()).draws,0);
     await p.tap('#enter');
     await play();await invited();
-    const second=await mark();
+    assert.equal((await state()).copies,0);
+    const second=(await state()).firstDrawMark;
     assert.equal(JSON.parse(second).count,2);
     const prior=packs;
     await interrupt(second);
@@ -196,7 +218,24 @@ async function run() {
     await play();
     assert.equal(await p.getAttribute('body','data-intro'),null);
     assert.equal((await state()).heard,0);
+    assert.equal((await state()).copies,0);
     await shot('direct');
+    // The first render now happens after the opening gesture. A thrown
+    // draw must still offer both recovery paths, preserving the invite.
+    await p.goto(url);
+    await waiting();
+    await p.evaluate(()=>{window.probe.failDraw=true;});
+    await p.tap('#enter');
+    await p.waitForSelector('#bootHelp:not([hidden])');
+    assert.equal((await state()).draws,1);
+    assert(await p.isHidden('#enter'));
+    assert(await p.isVisible('#status'));
+    assert.equal(await p.getAttribute('#bootTour','href'),url+'&tour=1');
+    await p.tap('#retryBoot');
+    await waiting();
+    assert.equal(await mode(),'safe');
+    assert.equal(p.url(),url);
+    console.log('First-frame failure offers album and lighter retry without losing the invitation');
     assert.equal(visits,1);
     assert.deepEqual(errors,[]);
     assert.deepEqual(writes,[]);
