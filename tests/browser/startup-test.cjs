@@ -19,7 +19,8 @@ function integrity() {
   assert.equal(fs.readFileSync('dist/LICENSE.txt','utf8'),fs.readFileSync('LICENSE','utf8'));
   assert(fs.readFileSync('dist/LICENSE.txt', 'utf8').includes('Back to Campus Noncommercial License 1.0'));
   assert(!html.includes('id="projectTerms"'));
-  assert(html.includes('id="authorNote"') && html.includes('<summary>写在前面</summary>'));
+  assert(html.includes('id="authorNote"') && html.includes('<summary>写在后面</summary>'));
+  assert(html.includes('Yanchen 和我'));
   assert(html.includes('href="mailto:yuchen@gamewithace.com"'));
   assert(html.includes('id="noteEmail" type="email"'));
   assert(!fs.existsSync('dist/llms.md'));

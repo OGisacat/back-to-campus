@@ -135,16 +135,13 @@ const menu = esbuild.buildSync({
   write: false,
   legalComments: 'none',
 });
-// Keep the author's paragraphs in one place. Allow only the
-// intentional links and always treat the rest of the README as text.
+// Settings shares the README introduction as plain text under its own heading.
 function authorNote() {
   const intro = text('README.md').replace(/\r\n/g, '\n').split('## 写在前面\n')[1]?.split('\n## ')[0];
   if (!intro?.trim()) throw new Error('Missing introduction in README.md');
   return intro.trim().split(/\n\n+/).map(paragraph => {
     const plain = paragraph.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-    const linked = plain
-      .replace('[橙汁儿](https://github.com/OGisacat)', '<a href="https://github.com/OGisacat" target="_blank" rel="noopener noreferrer">橙汁儿</a>');
-    return '<p>' + linked + '</p>';
+    return '<p>' + plain + '</p>';
   }).join('\n');
 }
 const markup = text('src/ui/template.html')
