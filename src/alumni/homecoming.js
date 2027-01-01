@@ -9,6 +9,8 @@ import {
   validYear,
   validClass,
   validTrim,
+  subjects,
+  validSubjects,
   graduationTrim,
   firstYear,
   thisYear,
@@ -74,7 +76,7 @@ function ownCard() {
       typeof entry?.last === 'string' &&
       recall(RECEIPT)
     )
-      return entry;
+      return { ...entry, subjects: validSubjects(entry.subjects) ? entry.subjects : [] };
   } catch {}
   return null;
 }
@@ -179,6 +181,47 @@ export function homecoming({ tr, context, goToClass, appearance, enterMenu = () 
   const paint = cardPainter($('passCanvas'), () => refresh());
   const classValue = () => Number(grade.value === 'more' ? custom.value.normalize('NFKC').trim() : grade.value);
   const currentStudent = () => normalizeNumber(student.value);
+  const favorites = $('favoriteSubjects'), choices = $('subjectChoices');
+  favorites.hidden = !online;
+  const subjectInputs = Object.entries(subjects).map(([key,labels])=>{
+    const label=document.createElement('label'), input=document.createElement('input');
+    input.type='checkbox';
+    input.name='subjects';
+    input.value=key;
+    const text=document.createElement('span');
+    label.append(input,text);
+    choices.append(label);
+    return { input,text,labels };
+  });
+  const selectedSubjects = () => subjectInputs.filter(item=>item.input.checked).map(item=>item.input.value);
+  const subjectText = keys => keys.map(key=>tr(...subjects[key])).join(tr('、',', '));
+  function subjectSummary() {
+    const keys=selectedSubjects();
+    $('subjectSummary').textContent=keys.length
+      ? tr('已选 '+keys.length+' 门',keys.length+' selected')
+      : tr('选填 · 可多选','Optional · Pick any');
+  }
+  favorites.addEventListener('toggle',()=>{
+    if (!favorites.open || !book.open || form.hidden || tab!=='card') return;
+    // Keep the submit button in view on short phones when it fits
+    // together with the choices. Otherwise show the top row first.
+    const submit=$('returnSubmit');
+    const height=submit.getBoundingClientRect().bottom-favorites.getBoundingClientRect().top;
+    const target=height<book.clientHeight-64?submit:favorites.querySelector('summary');
+    target.scrollIntoView({block:'nearest'});
+  });
+  function editSubjects(){
+    if (pending) return;
+    if (!editing) {
+      resetFields();
+      mode('form');
+    }
+    switchPane('card');
+    favorites.open=true;
+    const summary=favorites.querySelector('summary');
+    summary.focus({preventScroll:true});
+    favorites.scrollIntoView({block:'nearest'});
+  }
   const data = () => ({
     visitor:arrivalInfo().number,
     name: name.value.trim(),
@@ -301,6 +344,7 @@ export function homecoming({ tr, context, goToClass, appearance, enterMenu = () 
     online,
     own: () => entry,
     onCard: () => switchPane('card'),
+    onSubjects: editSubjects,
     visit: goToClass ? visit : null,
   });
   const dismissCardShare=classShare({
@@ -384,10 +428,13 @@ export function homecoming({ tr, context, goToClass, appearance, enterMenu = () 
       ...Array.from({ length: 24 }, (_, i) => [i + 1, tr(i + 1 + ' 班', 'Class ' + (i + 1))]),
       ['more', tr('其他班号', 'Other')],
     ]);
+    choices.setAttribute('aria-label',tr('最喜欢的课，可多选','Favorite subjects, choose any'));
+    for(const {text,labels} of subjectInputs) text.textContent=tr(...labels);
+    subjectSummary();
     $('returnNotice').textContent = online
       ? tr(
-          '名字和形象仅保存在本机。届别、班级、袖标和选填学号存入私有飞书表，榜单只显示人数。',
-          'Join with your year and class. These, optional trim and student no. go to a private Feishu table. Only totals are public. Name and avatar stay here.',
+          '名字和形象仅保存在本机。届别、班级、袖标、选填的课程和学号存入私有飞书表。榜单只公开汇总数据。',
+          'Year, class, trim, optional subjects and student number go to a private Feishu table. Only totals are public. Your name and avatar stay here.',
         )
       : tr(
           '离线版可以在本机制作返校卡。在线登记才会计入返校榜。',
@@ -396,6 +443,9 @@ export function homecoming({ tr, context, goToClass, appearance, enterMenu = () 
   }
   function resetFields() {
     nameTouched=cardEdited=false;
+    favorites.open=false;
+    for(const {input} of subjectInputs) input.checked=!!entry?.subjects?.includes(input.value);
+    subjectSummary();
     if (entry) name.value = entry.name || '';
     else suggestName();
     student.value = '';
@@ -432,6 +482,9 @@ export function homecoming({ tr, context, goToClass, appearance, enterMenu = () 
           '你已加入 ' + entry.year + ' 届初三（' + entry.classNo + '）班。',
           'You checked in for ' + entry.year + ', Class ' + entry.classNo + '.',
         ) + (entry.last ? tr('返校卡上的学号已遮挡。', ' Your student number is masked on the card.') : '');
+      const picked=entry.subjects || [];
+      $('viewSubjects').hidden=!online || !picked.length;
+      $('viewSubjects').textContent=tr('最喜欢的课 · ','Favorites · ')+subjectText(picked)+tr('　看课程榜 ›',' · Rankings ›');
       $('returnBook').setAttribute('aria-pressed', 'true');
     } else if (!entry) $('returnBook').setAttribute('aria-pressed', 'false');
   }
@@ -472,6 +525,7 @@ export function homecoming({ tr, context, goToClass, appearance, enterMenu = () 
   $('mapReturn').onclick = $('rankDoor').onclick = () => startBook('board');
   $('visitDesk').onclick = () => visit(classValue());
   $('viewBoard').onclick = () => switchPane('board');
+  $('viewSubjects').onclick = () => switchPane('board','subjects');
   $('removeCard').onclick = () => {
     mode('remove');
     $('keepEntry').focus();
@@ -502,6 +556,7 @@ export function homecoming({ tr, context, goToClass, appearance, enterMenu = () 
   form.oninput = (e) => {
     cardEdited = true;
     message(status, '');
+    if (e.target.name==='subjects') return subjectSummary();
     // The change handler paints the correct sleeve and year together.
     if (e.target !== year) refresh();
   };
@@ -577,9 +632,11 @@ export function homecoming({ tr, context, goToClass, appearance, enterMenu = () 
         true,
       );
     const number = currentStudent() || (!removeNumber && entry?.last ? null : '');
+    const picks = selectedSubjects();
     const request = withdraw
       ? { action: 'withdraw', key }
-      : { action: 'register', key, year: info.year, classNo: info.classNo, trim: info.trim, student: number };
+      : { action: 'register', key, year: info.year, classNo: info.classNo, trim: info.trim, student: number,
+          ...(picks.length || entry?.subjects?.length ? {subjects:picks} : {}) };
     pending = true;
     const controls = book.querySelectorAll('button:not(.close),input,select');
     controls.forEach((el) => (el.disabled = true));
@@ -602,7 +659,7 @@ export function homecoming({ tr, context, goToClass, appearance, enterMenu = () 
         refreshMirror();
         // Keep only a masked hint for the card, not the student number.
         const last = number === null ? entry.last : number ? (number.length >= 4 ? number.slice(-2) : '••') : '';
-        entry = { name: info.name, year: info.year, classNo: info.classNo, trim: info.trim, autoTrim, last };
+        entry = { name: info.name, year: info.year, classNo: info.classNo, trim: info.trim, autoTrim, last, subjects:picks };
         const saved = remember(CARD, JSON.stringify(entry));
         resetFields();
         mode('done');

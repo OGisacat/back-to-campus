@@ -152,3 +152,13 @@ test('public cache keeps the session count separate from check-ins, ignoring sta
   }
   assert.equal(project({...basic,sessions:91}).sessions,undefined);
 });
+
+test('Subject votes keep only known anonymous totals and load pre-vote snapshots',()=>{
+  const old=snapshot(3).stats;
+  const stats={...old,subjectTotal:2,subjects:[{subject:'pe',count:2,private:'hidden'},{subject:'art',count:1}]};
+  assert.equal(project(old).total,3);
+  assert.deepEqual(project(stats).subjects,[{subject:'pe',count:2},{subject:'art',count:1}]);
+  for (const extras of [{subjectTotal:1},{subjectTotal:4},{subjects:[]},{subjects:[{subject:'other',count:2}]},
+     {subjects:[stats.subjects[0],stats.subjects[0]]},{subjects:'pe'},{subjects:[{subject:'pe',count:0}]}])
+    assert.equal(project({...stats,...extras}),null);
+});

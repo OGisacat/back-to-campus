@@ -1,5 +1,5 @@
 import { rampEntrance, findSpot } from './spots.js';
-import { MIN_HALL as hall, LOW, minDeck, minViewPose, level as terrainHeight } from '../grounds/terrain.js';
+import { MIN_HALL as hall, YI_RETURN as elbow, LOW, minDeck, minViewPose, level as terrainHeight } from '../grounds/terrain.js';
 import { facingClass, signCopy, signSize, paintClassSign, pickClassSign } from '../rooms/class-sign.js';
 import { linkPose } from '../min/gallery-gate.js';
 import { chairView, arrangement } from '../rooms/desk-layout.js';
@@ -16,7 +16,6 @@ const wingNames = {
   ys: 'Yi · South',
   zw: 'Zheng · West',
   ze: 'Zheng · East',
-  q: 'Qinxue',
 };
 const typeNames = {
   lecture: 'Lecture room',
@@ -439,8 +438,9 @@ export function finder({ kit, move, jump, lang, notify, initialClass, walkFloor,
       }
     }
     if(b.name==='毅苑'&&level>2) {
+      const x=elbow.x-.882, z=elbow.bend+1.595;
       button(landings,'蓝玻璃转角',()=>jump({zh:'毅苑 '+level+'F · 蓝玻璃转角',en:'Yi · Glazed corner',
-        pose:[4.368,-70.428,-1.989,-.215,b.y+b.step*(level-1)-terrainHeight(4.368,-70.428)+.029]}));
+        pose:[x,z,-1.989,-.215,b.y+b.step*(level-1)-terrainHeight(x,z)+.029]}));
     }
     if(b.key==='mn'||b.key==='yn')button($('landingList'),level===1?'一楼铁门':b.key==='yn'?'短廊 · 通敏苑':'短廊 · 通毅苑',()=>visitGate(level,b.key==='yn'));
     // The four Cheng stairs serve one U-shaped building. Show each one

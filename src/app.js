@@ -680,7 +680,7 @@ async function start() {
     ? { pose: walks[runWalk].pose(0) }
     : targetRoom
       ? { pose: query.has('door') ? (targetRoom.signedEntry ?? targetRoom.door) : targetRoom.enter }
-      : findSpot(query.get('spot')) || findSpot('gate');
+      : findSpot(query.get('spot') || query.get('room')) || findSpot('gate');
   // Keep the actual flower bed in the anniversary scene and on its map bookmark.
   function clearObstacle(x, z) {
     const p = move.p, flying = move.mode() === 'flight';

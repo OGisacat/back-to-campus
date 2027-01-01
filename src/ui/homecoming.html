@@ -77,12 +77,17 @@
       <input id="alNumber" type="text" inputmode="numeric" maxlength="16" autocorrect="off" spellcheck="false" autocomplete="off"></label>
       <button id="forgetNumber" type="button" hidden></button></div>
      </div>
+    <details id="favoriteSubjects" hidden>
+      <summary><span data-zh="最喜欢的课" data-en="Favorite subjects"></span><small id="subjectSummary" aria-live="polite"></small></summary>
+      <div id="subjectChoices" role="group"></div>
+    </details>
     <p id="returnNotice" class="fine"></p>
     <button class="hcPrimary" id="returnSubmit" type="submit"></button>
     <button class="hcLink" id="cancelEdit" type="button" hidden><span data-zh="取消修改" data-en="Cancel changes"></span></button>
    </form>
    <div id="returnDone" hidden>
     <h3></h3><p></p>
+    <button id="viewSubjects" type="button" hidden></button>
     <button id="viewBoard" class="hcPrimary"><i data-icon="top"></i><span data-zh="看看我们班排第几" data-en="See the roll call"></span></button>
     <div class="hcPair">
      <button id="copyCohort" class="hcLink"><i data-icon="share"></i><span data-zh="分享给同学" data-en="Share"></span></button>
@@ -93,7 +98,7 @@
    </div>
    <div id="confirmRemove" hidden>
     <h3 data-zh="退出返校榜？" data-en="Withdraw your check-in?"></h3>
-    <p data-zh="会清空本条登记中的班级、届别、颜色和学号，并从统计中移除。本机返校卡也会清除，来访序号保留。" data-en="This clears these details from the active record, removes it from the totals and forgets your local card."></p>
+    <p data-zh="会清空本条登记中的班级、届别、颜色、选课和学号，并从统计中移除。本机返校卡也会清除，来访序号保留。" data-en="This clears these details from the active record, removes it from the totals and forgets your local card."></p>
     <button id="keepEntry" class="hcPrimary"><span data-zh="保留登记" data-en="Keep my check-in"></span></button>
     <button id="confirmWithdraw" class="hcLink"><span data-zh="确认撤回" data-en="Confirm withdrawal"></span></button>
    </div>

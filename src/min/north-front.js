@@ -1,12 +1,12 @@
 import { hallWindows } from './glass-office.js';
 import { glazedStair } from './corner-stair.js';
 import * as T from 'three';
-import { LOW, minBase, MIN_RISE, YI_RETURN as elbow, MIN_LINK as link } from '../grounds/terrain.js';
-import { PI, half, seededLayout } from '../engine/kit.js';
+import { LOW, minBase, MIN_RISE, YI_RETURN as elbow, YI_SOUTH as south, MIN_LINK as link } from '../grounds/terrain.js';
+import { PI, half } from '../engine/kit.js';
 
 // Old courtyard elevation. The southwest-facing entrance has a light stone
 // canopy, a narrow glazed return and a taller stair bay set into the corner.
-export function courtFronts(k, windowBay) {
+export function courtFronts(k) {
   const { box, local, put, mat, wall, pole, contact, stick } = k;
   const white = 0xf2ead4,
     edge = 0xd6d0bd,
@@ -19,15 +19,25 @@ export function courtFronts(k, windowBay) {
   // gable the route to Min runs inside the teaching wing.
   const blueShell=new T.MeshPhongMaterial({
     color:0x4994be,transparent:true,opacity:.69,depthWrite:false,side:T.FrontSide,
-    specular:0xafc7da,shininess:23,
+    specular:0xafc7da,shininess:23,emissive:0x28516c,emissiveIntensity:.42,
   });
   const insidePane=new T.MeshBasicMaterial({
     color:0x457da3,transparent:true,opacity:.26,depthWrite:false,side:T.BackSide,
   });
   k.shapes.yiElbow = new T.CylinderGeometry(.5,.5,1,32,1,false,-half,half);
   const run=elbow.bend-elbow.back;
-  const span=elbow.x-link.right;
+  const span=elbow.radius;
+  // The west gable stays by the original Min landing. Its two piers
+  // are the bridge jamb and the first pier of the north arcade.
   local(link.right,minBase,elbow.back,0,()=>{
+    const opening=elbow.back-link.front;
+    local(0,0,-opening/2,-half,()=>put('arch',0,2.474,-.191,opening-.3,1.258,1.23,0x9ca6a5,mat.gray));
+    box(.01,3.745,-opening/2,.481,.313,opening+.36,0xa6afac,mat.gray);
+    box(-.04,3.926,-opening/2,.528,.145,opening+.42,white);
+    box(.048,1.837-MIN_RISE/2,-opening,.389,3.733+MIN_RISE,.439,0xa6afac,mat.gray);
+    wall(.048,-opening,.413,.463,-MIN_RISE,3.82).pad=.123;
+  });
+  local(elbow.west,minBase,elbow.back,0,()=>{
     // A solid grey parapet caps the broad arcade on the court side.
     local(0,0,run/2,-half,()=>put('arch',0,2.488,-.189,run-.22,1.241,1.19,0x939d9d,mat.gray));
     for(const z of [.071,run-.041]){
@@ -35,13 +45,6 @@ export function courtFronts(k, windowBay) {
       wall(.126,z,.431,.471,-MIN_RISE,3.82);
       box(.126,.266-MIN_RISE,z,.508,.533,.476,0x777a78,mat.granite);
     }
-    // A broad arcade below the solid gable next to the bridge.
-    const opening=elbow.back-link.front;
-    local(0,0,-opening/2,-half,()=>put('arch',0,2.474,-.191,opening-.3,1.258,1.23,0x9ca6a5,mat.gray));
-    box(.01,3.745,-opening/2,.481,.313,opening+.36,0xa6afac,mat.gray);
-    box(-.04,3.926,-opening/2,.528,.145,opening+.42,white);
-    box(.048,1.837-MIN_RISE/2,-opening,.389,3.733+MIN_RISE,.439,0xa6afac,mat.gray);
-    wall(.048,-opening,.413,.463,-MIN_RISE,3.82).pad=.123;
     // The small blue notice is fastened over the cream strip on the pier.
     local(0,-MIN_RISE,0,0,()=>{
       box(.128,1.694,run+.171,.065,1.642,.028,white,mat.base,false);
@@ -78,29 +81,39 @@ export function courtFronts(k, windowBay) {
       box(.065,y+3.076,run/2,.377,.103,run+.047,white);
       box(.193,y+.594,run/2,.04,1.174,run,0xe2dfd8,mat.tile,false);
       box(.196,y+3.541,run/2,.042,.894,run,0xf1eee6,mat.facade,false);
-      seededLayout(72+i,()=>local(.079,y,run/2,-half,()=>{
-        windowBay(0,2.12,0,run-.531,1.828,6,false);
-      }));
+      // This window is reachable from the gallery. As with the two
+      // south-facing groups, the exterior shader faces outwards only.
+      local(.057,y,run/2,-half,()=>{
+        const width=run-.46, height=1.854;
+        put('plane',0,2.12,.048,width,height,1,0xf4f7f9,mat.sash,0,false,true);
+        for(let j=0;j<=6;j++)
+          box(width*(j/6-.5),2.12,.066,j%3===0?.088:.058,height+.021,.118,white,mat.base,false);
+        for(const h of [1.216,2.644,3.029])
+          box(0,h,.067,width+.068,.066,.132,white,mat.base,false);
+        for(const h of [1.331,1.494])
+          box(0,h,-.059,width,.029,.044,0x733b32,mat.base,false);
+      });
       box(span/2,y+3.482,run/2,.251,.071,1.194,0xefebdf,mat.base,false);
     }
   });
   local(elbow.x,minBase,elbow.bend,0,()=>{
     const radius=elbow.radius;
     const sector=(y,h,r,color,m)=>put('yiElbow',0,y,0,2*r,h,2*r,color,m,0,false);
-    // A grey arched ground floor, above it the panelled stone spandrel.
-    local(-1.559,0,2.531,0,()=>{
-      put('arch',0,2.446,-.129,3.016,1.336,1.18,0x9faaa9,mat.gray);
-      for(const x of [-1.583,1.586]){
-        box(x,1.856-MIN_RISE/2,0,.437,3.712+MIN_RISE,.488,0x9ea5a4,mat.gray);
-        box(x,1.456-MIN_RISE/2,.246,.08,1.783+MIN_RISE,.03,0xeee9dd);
-        box(x,.226-MIN_RISE,0,.512,.451,.557,0x807c71,mat.granite);
-        wall(x,0,.496,.552,-MIN_RISE,3.945);
-      }
-    });
+    // The 2017 and 2021 court photographs show a rounded stone base
+    // directly below the blue panes. The arches on either side stay open.
+    const baseHeight=3.75+MIN_RISE, centerY=baseHeight/2-MIN_RISE;
+    sector(centerY,baseHeight,radius,0x929c9d,mat.gray);
+    sector(.16-MIN_RISE,.32,radius+.036,0x787872,mat.granite);
+    for (const [x,z,w,d] of [[-.071,radius/2,.142,radius],[-radius/2,.071,radius,.142]]) {
+      box(x,centerY,z,w,baseHeight,d,0x929c9d,mat.gray);
+      box(x,.16-MIN_RISE,z,w+.055,.32,d+.055,0x787872,mat.granite);
+    }
+    const plinth=wall(-radius/2,radius/2,radius,radius,-MIN_RISE,3.75);
+    plinth.blocks=(x,z)=>Math.hypot(x-elbow.x,z-elbow.bend)<radius+.31;
     for(let i=1;i<=6;i++){
       const y=4*i;
       sector(y-.153,.279,radius+.073,0xdddbca,mat.facade);
-      sector(y-.33,.097,radius+.102,0xb5b3a2,mat.granite);
+      sector(y-.33,.097,radius+.066,0xb5b3a2,mat.granite);
       if(i<6){
         // Only the round edge stops the visitor. The inside can be reached
         // directly from the east end of the bridge, on every upper storey.
@@ -119,20 +132,23 @@ export function courtFronts(k, windowBay) {
         box(-1.187,y+3.414,1.123,.782,.036,.143,0xfffae8,mat.base,false);
       }
     }
-    for(const [y,h,r]of [[3.693,.198,.194],[3.836,.096,.154],[5.433,.174,.208],[7.807,.12,.186],
+    for(const [y,h,r]of [[3.693,.198,.194],[3.836,.096,.154],[7.807,.12,.186],
                           [23.733,.124,.244],[24.02,.432,.267],[24.295,.098,.375],[24.482,.289,.182],
                           [24.668,.117,.333]])sector(y,h,radius+r,white,mat.facade);
     // Thin panes, actual floor edges and continuous mullions. A solid
     // drum here used to obscure the view from within the building.
     const n=12,size=2*radius*Math.tan(half/n/2);
     for(let j=0;j<n;j++)local(0,0,0,((j+.5)/n-1)*half,()=>{
+      // Only the outer faces carry the belt course. A filled sector
+      // here would put a horizontal slab across the second-floor bay.
+      box(0,5.433,radius+.137,size*1.07,.174,.142,white,mat.facade,false);
       const plain=j<2||j>8;
       box(0,4.687,radius,size+.004,1.523,.197,0x8d9b9d,mat.gray);
       box(0,6.644,radius,size+.007,2.321,.196,plain?0xb56b56:0x8d9999,plain?mat.brick:mat.gray);
       if(plain){
         box(0,13.901,radius,size+.007,12.19,.196,0xb36754,mat.brick);
         box(0,21.873,radius,size+.007,3.922,.206,white,mat.facade);
-        for(const h of [8,12,16,20])box(0,h,radius+.097,size+.021,.131,.213,white);
+        for(const h of [8,12,16,20])box(0,h,radius+.097,size*1.067,.131,.213,white);
       }else{
         for(let i=2;i<6;i++){
           const y=i*4;
@@ -160,9 +176,9 @@ export function courtFronts(k, windowBay) {
   // protruded backwards through the windows into the occupied third floor.
   k.shapes.yiLight = new T.CylinderGeometry(0.5, 0.5, 1, 32, 1, false, -1.425, 2.85);
   const R = 3.741,
-    straight=11.741, projection=3.03, returnLength=6.426;
+    straight=south.east-south.tangent, projection=3.03, returnLength=6.426;
   const glassHead = new T.MeshLambertMaterial({ emissive: 0x9ab6b8, emissiveIntensity: 0.19 });
-  local(9.009, LOW, -46.89, 0, () => {
+  local(south.tangent, LOW, south.south, 0, () => {
     function arc(y, h, off, color, m = mat.base) {
       const r = R + off;
       put('yiFan', -projection, y, 0, 2 * r, h, 2 * r, color, m);
@@ -210,7 +226,7 @@ export function courtFronts(k, windowBay) {
     }
     });
     // Two additional shaded arches support the low return on the court
-    // side. The portal underneath and the passage to the canteen stay open.
+    // side. The portal underneath and the passage to the east slope stay open.
     local(-R-projection,0,-returnLength/2,-half,()=>{
       for(let i=0;i<2;i++){
         const x=(i-.5)*returnLength/2;
@@ -308,9 +324,9 @@ export function courtFronts(k, windowBay) {
     // The outside stair finishes at the service door. Its tread count is
     // an estimate. The existing teaching-wing entrance stays in the arcade.
     const y0 = -LOW,
-      x0 = 2.309,
+      x0 = south.stairX-south.tangent,
       x1 = 7.628,
-      z = 4.327,
+      z = south.stairZ-south.south,
       w = 1.154,
       run = x1 - x0;
     const rise = floor - y0,

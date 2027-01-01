@@ -36,7 +36,7 @@ export function photoTour(english, query, forced, welcome) {
                           ? 'court'
                           : query.has('class')
                             ? (query.get('class')==='305'?'minfive':query.get('class')==='310'?'desk':'classroom')
-                            : roomView || query.get('spot'),
+                            : roomView || query.get('spot') || room,
     ) || spots[0],
   );
   if(query.get('event')==='1' && !query.has('walk') && !query.has('spot') && !query.has('class'))

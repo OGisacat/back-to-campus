@@ -380,7 +380,7 @@ async function run() {
         await snap('west-ramp');
         await p.waitForSelector('#quitWalk', { state: 'hidden', timeout: 115000 });
         await snap('north-arrived', 520);
-        assert.match(await here(), /毅苑东侧|勤学楼前/);
+        assert.match(await here(), /毅苑东侧|两层小楼/);
         await p.keyboard.press('j');
         await p.waitForSelector('body[data-walk="north"]');
         await click('#quitWalk');

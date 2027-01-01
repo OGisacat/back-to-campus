@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { PI, half, TAU, clamp, night, surface, paintMat, labelTexture } from '../engine/kit.js';
 import { textures } from '../engine/finish.js';
-import { LOW, NORTH as N, laneHeight, curbLimit, gardenLink } from '../grounds/terrain.js';
+import { LOW, NORTH as N, YI_SOUTH as south, laneHeight, curbLimit, gardenLink } from '../grounds/terrain.js';
 import { avenueTrees } from './west-lane-trees.js';
 
 // Looking towards the west gate, the retaining wall and higher field are to
@@ -196,7 +196,7 @@ function pavedJunction(k, rng) {
     24,
     10,
     (u, v) => {
-      const x = 20.747 + (N.upperX - 20.747) * u,
+      const x = south.east + (N.upperX - south.east) * u,
         z = N.eastFoot + v * (N.court - N.eastFoot);
       return [x, gardenLink(x, z) + surfaceOffset * 0.97, z];
     },
@@ -207,7 +207,7 @@ function pavedJunction(k, rng) {
   // the running track side of the road.
   for (const [lo, hi] of [
     [-40.122, N.steps[0]],
-    [N.steps[1], 20.747],
+    [N.steps[1], south.east],
   ]) {
     const length = hi - lo,
       n = Math.ceil(length / 0.618);
@@ -239,13 +239,14 @@ function pavedJunction(k, rng) {
     }
   }
   // Return into the service stair is set behind the hedge.
-  box(14.878, -0.067, -42.591, 11.738, 0.175, 1.304, 0xb5ad9c, mat.granite, false);
-  box(14.878, LOW * 0.5, -43.202, 11.738, -LOW, 0.132, 0x978e82, mat.gray, false);
-  wall(14.878, -43.215, 11.762, 0.186, LOW - 0.097, 0.08);
-  box(9.04, LOW * 0.5, -42.637, 0.141, -LOW, 1.293, 0x948675, mat.granite, false);
-  wall(9.029, -42.633, 0.185, 1.25, LOW - 0.04, 0.959);
-  for (const z of [-43.157, -42.637, -42.107]) k.pole(9.043, 0.463, z, 0.032, 0.938, 0x6f4b3a);
-  for (const h of [0.283, 0.846, 0.939]) box(9.043, h, -42.64, 0.047, 0.044, 1.163, 0x714937);
+  const start = south.tangent, landingWidth = south.east - start, mid = start + landingWidth / 2;
+  box(mid, -0.067, -42.591, landingWidth, 0.175, 1.304, 0xb5ad9c, mat.granite, false);
+  box(mid, LOW * 0.5, -43.202, landingWidth, -LOW, 0.132, 0x978e82, mat.gray, false);
+  wall(mid, -43.215, landingWidth + .024, 0.186, LOW - 0.097, 0.08);
+  box(start + .031, LOW * 0.5, -42.637, 0.141, -LOW, 1.293, 0x948675, mat.granite, false);
+  wall(start + .02, -42.633, 0.185, 1.25, LOW - 0.04, 0.959);
+  for (const z of [-43.157, -42.637, -42.107]) k.pole(start + .034, 0.463, z, 0.032, 0.938, 0x6f4b3a);
+  for (const h of [0.283, 0.846, 0.939]) box(start + .034, h, -42.64, 0.047, 0.044, 1.163, 0x714937);
   slab('laneApproach', -5.16, 21.56, N.track, -28.971, 0.315);
   const stone = new T.MeshLambertMaterial({ map: textures.grit, vertexColors: true });
   // Graded pavement beside the fence. Its rounded corner follows the same
@@ -630,8 +631,7 @@ function treeBeds(k) {
     if (!high) fence(b, outer - 0.135, b, inside);
   }
   for (const [a, b] of N.beds) bed(a, b, N.right, N.court, false);
-  bed(N.hedgeStart, 9.849, N.right, N.court - 0.07, true);
-  bed(11.752, 19.972, N.right + 0.1, N.court - 0.074, true);
+  N.stairBeds.forEach(([a,b],i) => bed(a, b, N.right+.1*i, N.court-.07, true));
 }
 // The panels are interpretive, hand-drawn campus sketches. No photograph,
 // student name, notice text or other private data is copied onto them.

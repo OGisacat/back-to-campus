@@ -275,7 +275,7 @@ async function test() {
       'court',
       'anniversary',
       'arcade',
-      'qinxue',
+      'eastupper',
       'terrace',
       'curved',
       'northview',

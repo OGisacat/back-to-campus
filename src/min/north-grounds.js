@@ -100,7 +100,7 @@ export function northTerraces(k, plants) {
   fieldEdge(k);
   shadeCorner(k, plants);
   drain(N.steps[0] + 0.24, N.steps[1] - 0.24, N.steps[2] - 0.161, LOW + 0.024);
-  // The east lane rises back towards the approach to Qinxue Hall.
+  // The east lane rises back towards the low building and east gate.
   const dx = N.upperX - N.lowerX;
   local((N.upperX + N.lowerX) * 0.5, 0, 0, -half, () => {
     // put here uses local Z along -X

@@ -17,7 +17,7 @@
 #boardPane .roll-refresh{position:absolute;right:18px;top:15px;border:1px solid #ffffff40;font-size:12px;border-radius:30px;background:#102f29cc;padding:6px 14px;min-height:32px;color:#fff9e8;display:flex;align-items:center;gap:5px}
 #boardPane .roll-refresh::before{content:'↻';font:17px Georgia}
 #boardPane .roll-refresh:disabled{opacity:.65}
-#boardPane #leaderLists.roll-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;align-items:center;gap:0;padding:5px 0 0;margin:0;border:0;max-height:none;overflow:visible}
+#boardPane #leaderLists.roll-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;align-items:center;gap:0;padding:5px 0 0;margin:0;border:0;max-height:none;overflow:visible}
 #boardPane #leaderLists .league,#boardPane #leaderLists .roll-reset{min-height:46px;display:flex;align-items:center;color:var(--muted);font-size:15px;padding:0 4px;border:none;border-radius:0;background:transparent;position:relative;font-weight:550;margin:0;min-width:0;white-space:nowrap}
 #boardPane #leaderLists .league{justify-content:center}
 #boardPane #leaderLists .league[aria-pressed=true]{color:var(--ink);font-weight:750}
@@ -214,3 +214,94 @@
 #boardPane .roll-share-actions svg {width:18px;height:18px}
 #boardPane .roll-download {display:flex;color:var(--sea);background:#fffdf5}
 @media(max-width:370px){#boardPane .roll-share-actions button{font-size:13px;gap:4px;padding-inline:6px}}
+
+
+/* Keep the optional subject picker compact until it is opened. */
+#favoriteSubjects {
+  border:1px solid #d6ddce;
+  border-radius:12px;
+  background:#fffdf6;
+  margin:0 0 10px;
+  color:#20453c;
+  scroll-margin-block:10px;
+}
+#favoriteSubjects summary {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  min-height:43px;
+  padding:6px 13px;
+  list-style:none;
+  cursor:pointer;
+  font-weight:650;
+  font-size:14px;
+}
+#favoriteSubjects summary::-webkit-details-marker {display:none}
+#favoriteSubjects summary::after {
+  content:"";
+  width:7px;
+  height:7px;
+  border:solid #497161;
+  border-width:0 1.6px 1.6px 0;
+  transform:translateY(-2px) rotate(45deg);
+  margin-left:5px;
+}
+#favoriteSubjects[open] summary::after { transform:translateY(2px) rotate(225deg) }
+#subjectSummary {margin-left:auto;font-weight:500;font-size:12px;color:#506b61}
+#subjectChoices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 9px 10px}
+#subjectChoices label {cursor:pointer;position:relative}
+#subjectChoices input {position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
+#subjectChoices span {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:4px;
+  border:1px solid #d6dfd2;
+  border-radius:9px;
+  background:#f4f6ee;
+  min-height:38px;
+  font-size:13px;
+  font-weight:550;
+  pointer-events:none;
+}
+#subjectChoices input:checked+span {background:#195649;color:#fffdf4;border-color:#14443a}
+#subjectChoices input:checked+span::before {
+  content:"";
+  width:6px;
+  height:10px;
+  transform:translateY(-1px) rotate(45deg);
+  border:solid #ffd891;
+  border-width:0 2px 2px 0;
+  margin-right:3px;
+}
+#subjectChoices input:focus-visible+span,#favoriteSubjects summary:focus-visible {
+  outline:2px solid #ad552a;
+  outline-offset:1px;
+}
+#returnDone #viewSubjects {
+  width:100%;
+  padding:11px;
+  margin:0 0 10px;
+  background:#eff2e7;
+  border:1px solid #d7dfcc;
+  color:#185546;
+  font-size:14px;
+  font-weight:600;
+  text-align:left;
+  line-height:1.55;
+  border-radius:10px;
+  overflow-wrap:anywhere;
+}
+#boardPane #pickSubjects {flex:none}
+#boardPane .roll-welcome {overflow-wrap:anywhere}
+@container (max-width:360px) {
+  #boardPane #leaderLists .league {padding:0 1px;font-size:13px}
+  #boardPane #leaderLists .league:lang(en) {font-size:12px}
+  #boardPane #leaderLists .roll-reset {padding-inline:2px}
+}
+@media(max-width:374px),(max-height:640px) {
+  #favoriteSubjects summary {font-size:13px;min-height:38px;padding-inline:9px}
+  #subjectSummary {font-size:11px}
+  #subjectChoices {gap:4px;padding:0 6px 7px}
+  #subjectChoices span {font-size:12px;min-height:35px;gap:1px}
+}

@@ -232,6 +232,15 @@ if (
   photos.sort().join(',') !== Object.keys(embedded).sort().join(',')
 )
   throw new Error('The rendered gallery and spots.js disagree. Run npm run render-tour first.');
+// Incremental builds must retire renamed tour photos in both published
+// paths. Only prune generated WebP entries after validating the catalogue.
+for (const dir of ['dist/tour', 'dist/yuss121/tour']) {
+  if (!fs.existsSync(dir)) continue;
+  for (const file of fs.readdirSync(dir)) {
+    const match = /^([a-z]+)\.webp$/.exec(file);
+    if (match && !Object.hasOwn(embedded,match[1])) fs.unlinkSync(path.join(dir,file));
+  }
+}
 // Serve actual files as well as the provider's bare-path rewrites. Some
 // custom domains skip an exact rewrite when the URL contains a query string.
 // Each entry must preserve the original query, including an empty opening=.

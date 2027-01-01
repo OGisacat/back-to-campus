@@ -2,7 +2,7 @@ import { capture, release, touchGuard } from './touch-guard.js';
 import { reachedBridge, returnPose } from '../streets/street-memory.js';
 import { steering } from './view-stick.js';
 import { GATE, gateHeight } from '../grounds/south-grade.mjs';
-import { level, onBridge, withinBounds } from '../grounds/terrain.js';
+import { level, onBridge, withinBounds, inYiReturn, minDeck } from '../grounds/terrain.js';
 import { clamp, PI } from './kit.js';
 const $ = (id) => document.getElementById(id);
 const EYE = 1.69;
@@ -119,6 +119,7 @@ export function movement(
   }
   const empty = [];
   function indoors(x, z, y) {
+    if (y < minDeck(7) && inYiReturn(x, z)) return true;
     return walls.blocks?.some(
       (a) =>
         y < a.y + a.height &&

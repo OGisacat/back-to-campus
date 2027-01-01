@@ -1,6 +1,6 @@
 // Uninterrupted walk from the north bend of the track, round the white wall and
 // down the broad steps, past the old photograph viewpoint, across the Yi arcade, and up to
-// the staff dining hall. Position is sampled on the actual terrain at each step.
+// the two-storey building. Position is sampled on the actual terrain at each step.
 import { smoothRoute } from './class-walk.js';
 import { level } from '../grounds/terrain.js';
 export const courtView = [-18.362, -55.434, -0.5205, 0.334, 0.012];
@@ -54,8 +54,8 @@ export function northPhase(t) {
   if (t < 10.45) return ['下宽台阶去初三', 'Steps to the court'];
   if (t < 14.56) return ['水泥篮球场', 'Concrete court'];
   if (t < 19.48) return ['初三 · 旧照机位', 'Photo viewpoint'];
-  if (t < 25.79) return ['朝毅苑走', 'Across the court'];
-  if (t < 31.23) return ['毅苑 · 架空层', 'Yi arcade'];
+  if (t < 27.98) return ['朝毅苑走', 'Across the court'];
+  if (t < 33.38) return ['毅苑 · 架空层', 'Yi arcade'];
   if (t < 35.6) return ['走上石坡', 'Up the slope'];
-  return ['毅苑东侧 · 教工食堂', 'Staff dining hall'];
+  return ['毅苑东侧 · 两层小楼', 'East building'];
 }

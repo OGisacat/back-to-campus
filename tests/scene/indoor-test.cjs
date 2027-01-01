@@ -15,13 +15,14 @@ async function test() {
       '<canvas id="main"></canvas><div id="move"></div><i id="stick"></i><b id="rise"></b><b id="fall"></b>',
     );
     const entry = `
+      import {footing} from '../../src/audio/foot-surface.js';
       import {MEDIA} from '../../src/grounds/media-hall.js';
       import {NORTH as field,TRACK} from '../../src/grounds/terrain.js';
       import {fieldLines} from '../../src/grounds/field-edge.js';
       import {PRACTICE, onBadminton} from '../../src/grounds/courtyard.js';
       import {pitches} from '../../src/grounds/volleyball.js';
       import {westPose,westSeconds,yardWalk} from '../../src/walks/west-walk.js';
-      import {MIN_SIDE_ROOM as sideRoom,MIN_LINK as straight,YI_NORTH as yi} from '../../src/grounds/terrain.js';
+      import {MIN_SIDE_ROOM as sideRoom,MIN_LINK as straight,YI_NORTH as yi,YI_RETURN as bend,YI_SOUTH as south} from '../../src/grounds/terrain.js';
       import {minPose,minSeconds,linkWalks,minFloorWalk} from '../../src/walks/min-walk.js';
       import {faceOfBend} from '../../src/grounds/motto-bank.js';
       import {paintedHoops,hardCourt} from '../../src/grounds/court-finish.js';
@@ -161,6 +162,25 @@ async function test() {
         const westEnd=k.blocks.find(b=>b.key==='mw');
         check(westEnd.stairs.length===1 && westEnd.stairs[0].number===3,'west-stairs','second-bay',1);
         check(k.joinFloors.length===6,'min-link','screens',6);
+        const wing = k.blocks.find(b=>b.key==='ys');
+        const offset=bend.west-straight.right, southAxis=south.west+south.hall/2;
+        check(offset>5 && offset<6 && Math.abs(wing.x-wing.w/2-bend.west-bend.radius)<.01,
+          'yi-setback','one whole arcade bay between link and glass',offset);
+        // Solid at ground level only. Walk the two adjacent arches
+        // in both directions and probe the outside of the curved masonry.
+        for(let i=1;i<12;i++){
+          const a=Math.PI*i/24;
+          const test=(dr,flying)=>m.limits(bend.x-(bend.radius+dr)*Math.cos(a),
+            bend.bend+(bend.radius+dr)*Math.sin(a),.456,flying);
+          check(!test(-.82,false) && !test(.02,true) && test(.78,false),'yi-curved-plinth',i,a);
+        }
+        for(const [from,to] of [[[bend.mid,-74.36],[13.52,-74.36]],[[southAxis,-66.86],[southAxis,-74.205]]]){
+          m.place([from[0],from[1],0,0,.026]);
+          aim(...to);
+          check(near(...to,-1.26),'yi-open-arcades','out',to);
+          aim(...from);
+          check(near(...from,-1.26),'yi-open-arcades','back',from);
+        }
         for(const [i,d] of k.joinFloors.entries()) {
           for(const side of [-1,1]){
             const start=d.x+side*1.22, end=d.x-side*1.22;
@@ -190,7 +210,8 @@ async function test() {
             // Cross without a single change in level. Yi's return runs
             // inside its west wall, with no walkable balcony outside it.
             for(const [x,z,key] of [[yi.axis,d.z,'yn'],[yi.axis,yi.alongZ,'yn'],[5,yi.alongZ,'yn'],
-              [yi.axis,yi.alongZ,'yn'],[yi.axis,d.z,'yn'],[-5,d.z,'mn']]){
+              [southAxis,yi.alongZ,'yn'],[southAxis,-74.4,'ys'],[southAxis,-50.1,'ys'],
+              [southAxis,-74.4,'ys'],[southAxis,yi.alongZ,'yn'],[yi.axis,yi.alongZ,'yn'],[yi.axis,d.z,'yn'],[-5,d.z,'mn']]){
               aim(x,z);
               const at=where(k,m.p);
               check(near(x,z,northY)&&at?.floor===i+1&&at?.block?.key===key,'both-ways',i+'-'+key,[x,z,northY]);
@@ -223,7 +244,24 @@ async function test() {
             aim(a.door,pass.alongZ);
             stage.utility.update(m.p,0);
             check(near(a.door,pass.alongZ,northY),'white-door-return',i,m.p.z);
-            const bx=4.365, bz=-70.435;
+            for(const x of [southAxis,bend.mid]){
+              for(let z=yi.front-.15;z<south.north+.19;z+=.025){
+                const p={x,z,y:northY+1.69};
+                const lim=m.limits(x,z,p.y);
+                check(where(k,p)?.floor===i+1 && footing(p,k)==='tile' && lim && Math.abs(lim.min-p.y)<.05,
+                  'yi-gallery-threshold',i,[x,z]);
+              }
+            }
+            for(const wx of [yi.wall+offset/4,yi.wall+3*offset/4,south.east+1.33,yi.east-1.33]){
+              m.place([wx,yi.alongZ,Math.PI,0,4*i+MIN_RISE+.025]);
+              aim(wx,yi.front+2);
+              check(m.p.z<yi.front-.2 && m.p.z>yi.front-.62 && !m.limits(wx,yi.front,northY+1.69,true),
+                'yi-glazed-gallery',i,wx);
+            }
+            const bx=bend.x-.885, bz=bend.bend+1.588;
+            const vacated=m.limits(4.365,bz,northY+1.69);
+            check(vacated && vacated.min<northY-1.8 && !where(k,{x:4.365,z:bz,y:northY+1.69}),
+              'yi-clear-court',i,vacated?.min);
             m.place([bx,-78.851,Math.PI,0,4*i+MIN_RISE+.025]);
             aim(bx,bz);
             check(near(bx,bz,northY)&&where(k,m.p)?.name.endsWith('蓝玻璃转角'),'inside-blue-glass',i,d.y);
@@ -235,6 +273,11 @@ async function test() {
             const offices=rooms.filter(r=>r.kind==='office'), office=offices[0];
             const north=rooms.filter(r=>r.block.key==='mn'&&r.kind==='class');
             const second=offices[1], adjacent=north[0], seam=second.x+second.w/2;
+            check(second.singleEntry && !second.otherDoor && office.otherDoor,
+              'office-two-single-door',i,second.threshold);
+            for(let x=MIN_STAFF.west+.27;x<second.threshold.x-1;x+=.18)
+              check(!m.limits(x,northWing.lip,northY+1.69,true),'office-two-solid-front',i,x);
+            check(!m.limits(MIN_STAFF.west,pass.alongZ,northY+1.69,true),'office-end-wall',i,MIN_STAFF.west);
             check(offices.length===2 && office.id==='mn-'+((i+1)*100+7) &&
               second.id==='mn-'+((i+1)*100+8) && office.angle===Math.PI/2 &&
               Math.abs(office.x+office.w/2-MIN_STAFF.east)<.002 && Math.abs(seam-MIN_STAFF.east)<.002,
@@ -575,7 +618,10 @@ async function test() {
           const local=(x,z)=>[r.x+x*Math.cos(r.angle)+z*Math.sin(r.angle),r.z-x*Math.sin(r.angle)+z*Math.cos(r.angle)];
           const side=r.kind==='class'||(r.kind==='office'&&r.block.key==='mn'&&r.number%100===7)?-1:1;
           const passage=r.kind==='class'?classroomAisle(r):0;
-          for(const target of [local(side*(r.aisleX+.18),passage),local(side*(-r.aisleX+.15),passage),local(-side*r.aisleX,r.depth/2+1.24)]){
+          const route=[local(side*(r.aisleX+.18),passage),local(side*(-r.aisleX+.15),passage)];
+          if (r.singleEntry) route.push(route[0], local(side*r.aisleX,r.depth/2+1.24));
+          else route.push(local(-side*r.aisleX,r.depth/2+1.24));
+          for(const target of route){
             aim(...target);check(near(...target,r.y),'aisle',r.id,target);
             if(!near(...target,r.y))break;
           }
@@ -912,12 +958,12 @@ async function test() {
             [58.4,40.84,4.8],[58.4,40.1,4.8],[51.18,40.1,4.8]],
           ['cs',[21,35,8.8],[21,40.1],[39,40.1],[60,40.1]],
           ['mw',[-32,alongZ,minFloor(2)],...elbow.slice().reverse(),[westX,-45.1]],
-          ['ys',[15,-78.8,minFloor(4)],[6.86,-78.8],[6.86,-50]],
+          ['ys',[15,yi.alongZ,minFloor(4)],[southAxis,yi.alongZ],[southAxis,-50]],
           ['through',[21,-14,8.8],[21,39]],
           ['zw',[-29.08,72,1.12],[-29.08,76.24]],
           ['ze',[35.525,72,0],[35.525,76.3]],
 
-          ['q',[49,-80,0],[49,-83.78]],
+          ['grove',[49,-80,0],[49,-89],[47,-89],[47,-80]],
         ];
         for(const [name,[x,z,y],...stops] of routes){
           m.place([x,z,0,0,y-level(x,z)+.008]);

@@ -4,7 +4,7 @@ import { showPoster } from '../sharing/share-sheet.js';
 import { classShare } from '../sharing/class-share.js';
 import { byNumber, ranked, classSlots } from './roll-ranking.mjs';
 import { icon } from '../ui/icons.js';
-import { trimNames, trimColors } from '../shared/return-data.mjs';
+import { trimNames, trimColors, subjects } from '../shared/return-data.mjs';
 import { create } from './alumni-art.js';
 
 const $ = id => document.getElementById(id);
@@ -18,6 +18,7 @@ const make = (tag, cls, text) => {
 };
 
 function same(k,a,b) {
+  if (k==='subjects') return !!b?.subjects?.includes(a.subject);
   return !!b && (k==='classes' ? a.year===b.year && a.classNo===b.classNo :
     k==='numbers' ? a.classNo===b.classNo : k==='years' ? a.year===b.year : a.trim===b.trim);
 }
@@ -35,7 +36,7 @@ export function invitation(c,tr) {
   return {heading,info,detail,link:classInviteURL(c.year,c.classNo)};
 }
 
-export function returnBoard({tr,rankings,online,own,onCard,visit}) {
+export function returnBoard({tr,rankings,online,own,onCard,onSubjects,visit}) {
   const host=$('boardPane');
   let rev=0, selected='classes', expanded=false, dismissShare;
   function leaveInvitation(){
@@ -44,10 +45,10 @@ export function returnBoard({tr,rankings,online,own,onCard,visit}) {
     inviteView.replaceChildren();
     inviteView.hidden=true;
   }
-  const keys=['colors','years','numbers','classes'];
-  const labels=kind=>({classes:tr('班级','Class'),numbers:tr('班号','No.'),years:tr('届别','Year'),colors:tr('袖标','Trim')})[kind];
+  const keys=['colors','subjects','years','numbers','classes'];
+  const labels=kind=>({classes:tr('班级','Class'),numbers:tr('班号','No.'),years:tr('届别','Year'),colors:tr('袖标','Trim'),subjects:tr('课程','Subject')})[kind];
   const title=(k,r)=>k==='classes'?className(r,tr):k==='numbers'?tr(r.classNo+' 班','Class '+r.classNo):k==='years'?tr(r.year+' 届',String(r.year)):
-    tr(trimNames[r.trim]+'色',r.trim.slice(0,1).toUpperCase()+r.trim.slice(1));
+    k==='subjects'?tr(...subjects[r.subject]):tr(trimNames[r.trim]+'色',r.trim.slice(0,1).toUpperCase()+r.trim.slice(1));
   const gate=$('ticketGate');
   const picture=()=> {
     const image=make('img','roll-photo');
@@ -100,7 +101,7 @@ export function returnBoard({tr,rankings,online,own,onCard,visit}) {
     const user=own();
     const rows={
       classes:ranked(stats.classes), numbers:byNumber(stats.classes),
-      years:ranked(stats.years), colors:ranked(stats.colors),
+      years:ranked(stats.years), colors:ranked(stats.colors), subjects:ranked(stats.subjects||[]),
     };
     const mine=rows.classes.find(x=>same('classes',x,user));
     const myNumber=mine && rows.numbers.find(x=>same('numbers',x,user));
@@ -123,13 +124,14 @@ export function returnBoard({tr,rankings,online,own,onCard,visit}) {
     const card=action(user?tr('我的返校卡','My card'):tr('我回来了','I’m back'),'roll-text',onCard,'boardCard');
     footer.replaceChildren(note,card);
     function populate(){
-      const numbers=selected==='numbers';
+      const numbers=selected==='numbers', courses=selected==='subjects';
       const data=rows[selected];
-      const coverage=numbers
+      const coverage=courses ? tr('最喜欢的课 · 可多选','Favorite subjects')
+        : numbers
         ? '历届合计 · '+participating+' / '+classSlots+' 个班已上榜'
         : rows.years.length+' 届 · '+num(rows.classes.length)+' 个班';
-      total.replaceChildren(make('strong','',num(numbers?numberTotal:stats.total)),
-        make('span','',tr('人上榜','joined')),make('span','roll-coverage',coverage));
+      total.replaceChildren(make('strong','',num(courses?stats.subjectTotal||0:numbers?numberTotal:stats.total)),
+        make('span','',courses?tr('人参与','voted'):tr('人上榜','joined')),make('span','roll-coverage',coverage));
       nav.replaceChildren();
       for(const k of keys){
         const button=action(labels(k)+tr('榜',''),'league',()=>{
@@ -145,13 +147,14 @@ export function returnBoard({tr,rankings,online,own,onCard,visit}) {
       table.tabIndex=0;
       table.setAttribute('aria-label', numbers ? '班号榜，历届同号班合计' : labels(selected)+'榜');
       const th=make('div','roll-line roll-columns');
-      th.append(...[tr('排名','Rank'),selected==='classes'?'届别 · 班级':numbers?'历届班号':labels(selected),tr('返校人数','Back'),tr('距上一名','To tie')].map(s=>make('span','',s)));
+      th.append(...[tr('排名','Rank'),selected==='classes'?'届别 · 班级':numbers?'历届班号':labels(selected),courses?tr('选择人数','Votes'):tr('返校人数','Back'),courses?tr('占比','Share'):tr('距上一名','To tie')].map(s=>make('span','',s)));
       table.append(th);
       let myEl;
       for(const r of shown) {
         const isMe=same(selected,r,user);
         const canVisit=visit && (selected==='classes' || numbers) && r.classNo<=classSlots;
         const el=make(canVisit?'button':'div','rankRow roll-line'+(isMe?' roll-me':''));
+        if (courses) el.dataset.subject=r.subject;
         if (numbers) {
           el.dataset.classNo=r.classNo;
           if(!r.count)el.classList.add('roll-waiting');
@@ -167,18 +170,27 @@ export function returnBoard({tr,rankings,online,own,onCard,visit}) {
           const n=rows.colors.reduce((s,x)=>s+x.count,0);
           label.append(make('small','roll-pct',Math.round(100*r.count/n)+'%'));
         }
+        if(courses) label.style.setProperty('--percent', (100*r.count/stats.subjectTotal)+'%');
         if(isMe){label.append(make('small','roll-badge',tr('我','Me')));myEl=el}
-        const dist=make('span','roll-distance',r.rank==null?'待上榜':r.gap==null?(r.tied?tr('并列第一','Tied'):'—'):tr('差 '+num(r.gap)+' 人',num(r.gap)));
+        const dist=make('span','roll-distance',courses?Math.round(100*r.count/stats.subjectTotal)+'%':r.rank==null?'待上榜':r.gap==null?(r.tied?tr('并列第一','Tied'):'—'):tr('差 '+num(r.gap)+' 人',num(r.gap)));
         el.append(place,label,make('strong','roll-n',num(r.count)),dist);table.append(el);
       }
-      if(!data.length)table.append(make('div','roll-empty boardEmpty',selected==='colors'?tr('还没有人选择袖标颜色。','No trims selected yet.'):tr('你们班还缺第一个人。','Be the first to check in.')));
-      if(!numbers && !expanded && data.length>5)table.append(action(tr('查看全部 '+num(data.length)+(selected==='classes'?' 个班':' 届')+'  ↓','View all '+num(data.length)+' ↓'),'roll-more',()=>{expanded=true;populate(); $('rankingRows').focus({preventScroll:true})}));
+      if(!data.length)table.append(make('div','roll-empty boardEmpty',courses?tr('还没有人选课，来投第一票吧。','Be the first to vote for a favorite subject.'):selected==='colors'?tr('还没有人选择袖标颜色。','No trims selected yet.'):tr('你们班还缺第一个人。','Be the first to check in.')));
+      if(!numbers && !expanded && data.length>5)table.append(action(tr('查看全部 '+num(data.length)+(courses?' 门课':selected==='classes'?' 个班':' 届')+'  ↓','View all '+num(data.length)+' ↓'),'roll-more',()=>{expanded=true;populate(); $('rankingRows').focus({preventScroll:true})}));
       body.replaceChildren(table);
       if(numbers)note.textContent='1 至 24 班按班号合并各届返校人数。'+(visit?'点班号进教室。':'');
+      else if(courses)note.textContent=tr('每人每门课只计一次。占比按选过课的人数计算，合计可超过 100%。','Each subject counts once per voter. Multiple choices can add up to more than 100%.');
       else if(selected==='colors')note.textContent=tr('榜单含早期登记。袖标占比只统计选过颜色的同学。','Includes earlier check-ins. Percentages exclude unselected trims.');
       else note.textContent=tr('榜单含早期登记。来访按浏览器计。上榜按届别、班级和学号去重，未填学号按浏览器计。','Rankings include earlier check-ins. Visits count browsers. Rankings count year, class and student no., or browser.');
       pinned.replaceChildren();
-      if(numbers && user && user.classNo>classSlots) {
+      if(courses){
+        const picks=user?.subjects||[];
+        const prompt=picks.length
+          ? tr('我选了','My picks · ')+picks.map(key=>tr(...subjects[key])).join(tr('、',', '))
+          : user ? tr('你还没选喜欢的课','You have no picks yet') : tr('选好后，和返校卡一起保存','Save your picks with your card');
+        pinned.append(make('span','roll-welcome',prompt),
+          action(picks.length?tr('修改选择','Edit picks'):tr('去选课','Choose'),'roll-cta',onSubjects,'pickSubjects'));
+      } else if(numbers && user && user.classNo>classSlots) {
         pinned.append(make('span','roll-welcome',user.classNo+' 班保留在按届统计的班级榜中。'),
           action('看班级榜','roll-cta',()=>nav.querySelector('[data-kind=classes]').click()));
       } else if(mine) {

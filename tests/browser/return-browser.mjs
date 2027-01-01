@@ -157,6 +157,13 @@ async function register(testStats) {
   assert.equal(await outfit(),'orange');
   await p.selectOption('#alYear','2012');
   assert.equal(await outfit(),'blue');
+  await click('#favoriteSubjects summary');
+  const pick=k=>click('#subjectChoices input[value="'+k+'"]');
+  for(const key of ['chinese','chemistry','history','pe','music','it','english','english'])await pick(key);
+  assert.equal(await p.locator('#subjectChoices input:checked').count(),6);
+  await check('#subjectChoices');
+  await snap('subjects');
+  await click('#favoriteSubjects summary');
   await snap('card');
   assert(await p.evaluate(() => document.getElementById('alName').value === '云小朵'));
   const print = () => p.locator('#passCanvas').evaluate(c => c.toDataURL());
@@ -187,6 +194,7 @@ async function register(testStats) {
   await visible('#returnDone');
   assert.equal(db.alumni.at(-1).fields.当年学号, '00120107');
   assert.equal(db.alumni.at(-1).fields.袖标颜色,'蓝');
+  assert.deepEqual(db.alumni.at(-1).fields.最喜欢的课,['语文','化学','历史','体育','音乐','信息技术']);
   assert(!JSON.stringify(payloads).includes('云小朵'));
   assert.equal(await p.evaluate(() => JSON.stringify(localStorage).includes('00120107')), false);
   assert.equal(await p.inputValue('#alNumber'), '');
@@ -198,9 +206,24 @@ async function register(testStats) {
   await snap('welcome');
   await click('#viewBoard');
   await visible('.league');
-  assert.deepEqual(await p.locator('.league').allTextContents(), ['袖标榜','届别榜','班号榜','班级榜']);
+  assert.deepEqual(await p.locator('.league').allTextContents(), ['袖标榜','课程榜','届别榜','班号榜','班级榜']);
   assert(!(await p.locator('#boardPane').innerText()).includes('00120107'));
   await snap('board');
+  await click('[data-kind=subjects]');
+  assert.equal(await p.locator('#rankingRows [data-subject]').count(),6);
+  assert.equal(await p.locator('#rankingRows .roll-me').count(),6);
+  assert.equal(await p.locator('#rankingRows .roll-distance').first().innerText(),'100%');
+  await check('#leaderLists');
+  await check('#rankingRows');
+  await snap('subject-board');
+  await click('#pickSubjects');
+  await visible('#subjectChoices input');
+  assert.equal(await p.locator('#subjectChoices input:checked').count(),6);
+  await pick('pe');
+  await click('#cancelEdit');
+  await click('#viewSubjects');
+  assert.equal(await p.locator('#rankingRows .roll-me').count(),6);
+  await click('[data-kind=classes]');
   if (testStats) {
     await click('[data-kind=classes]');
     await visible('#rankingRows .rankRow');
@@ -235,7 +258,7 @@ async function register(testStats) {
     await click('.roll-pinned .roll-cta');
     assert.equal(await p.locator('[data-kind=classes]').getAttribute('aria-pressed'),'true');
     assert.match(await p.innerText('.roll-me'),/2012届 7班/);
-    assert.equal(rankingReads,before,'four views share a single snapshot');
+    assert.equal(rankingReads,before,'five views share a single snapshot');
     await click('[data-kind=years]');
     assert.equal(await p.locator('#rankingRows .rankRow').count(),4);
     await click('[data-kind=colors]');
@@ -293,10 +316,15 @@ async function register(testStats) {
   await click('[data-tab=card]');
   await click('#changeCard');
   await p.selectOption('#alClass', '8');
+  await click('#favoriteSubjects summary');
+  assert.equal(await p.locator('#subjectChoices input:checked').count(),6);
+  await pick('pe');
+  await pick('biology');
   await click('#returnSubmit');
   await visible('#returnDone');
   assert.equal(db.alumni.at(-1).fields.当年学号, '00120107');
   assert.equal(db.alumni.at(-1).fields.班号, '8班');
+  assert.deepEqual(db.alumni.at(-1).fields.最喜欢的课,['语文','化学','生物','历史','音乐','信息技术']);
   await click('#changeCard');
   await click('#forgetNumber');
   await click('#returnSubmit');
@@ -307,6 +335,8 @@ async function register(testStats) {
   await visible('#returnForm');
   assert.equal(db.alumni.at(-1).fields.当年学号, null);
   assert.equal(db.alumni.at(-1).fields.登记状态, '已撤回');
+  assert.equal(db.alumni.at(-1).fields.最喜欢的课,null);
+  assert.equal(await p.locator('#subjectChoices input:checked').count(),0);
   await click('#returns .close');
 }
 async function feedback() {
@@ -552,6 +582,29 @@ try {
     await check('#returns');await check('#leaderLists');await check('#rankingRows');
     await snap('numbers-empty-'+width);
   }
+  await open(true, '?book=board&rank=subjects&tour');
+  await visible('[data-kind=subjects][aria-pressed=true]');
+  await visible('#rankingRows .boardEmpty');
+  assert.equal(await p.locator('#boardPane .roll-count strong').textContent(),'0');
+  await click('#pickSubjects');
+  await visible('#subjectChoices input');
+  assert.equal(await p.locator('#subjectChoices input:checked').count(),0);
+  await p.selectOption('#alYear','2012');
+  await p.selectOption('#alClass','7');
+  await click('#subjectChoices [value=math]');
+  await click('#subjectChoices [value=music]');
+  await click('#returnSubmit');
+  await visible('#returnDone');
+  assert.equal(db.alumni.length,1);
+  await click('#viewSubjects');
+  await visible('#rankingRows [data-subject=math]');
+  await click('#pickSubjects');
+  for(const key of ['math','music']) await click('#subjectChoices [value='+key+']');
+  await click('#returnSubmit');
+  await visible('#returnDone');
+  assert.equal(db.alumni[0].fields.最喜欢的课,null);
+  assert.equal(db.alumni.length,1);
+  assert(await p.isHidden('#viewSubjects'));
   await open(true, '?book=board&tour', false, 'en');
   await visible('.boardEmpty');
   await snap('empty-stats');

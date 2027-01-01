@@ -5,7 +5,7 @@ import { courtView, approachView } from '../walks/north-walk.js';
 import { HALL, insideHall } from '../grounds/staff-hall.js';
 import { BED, benchX, benchZ } from '../grounds/flower-terrace.js';
 import { PRACTICE, onBadminton } from '../grounds/courtyard.js';
-import { YARD, MIN_ACCESS as access, onMinRamp, minViewPose, atWestMouth, WEST_MOUTH as mouth, WEST_BIKES, MIN_SECOND, MIN_ROOM, MIN_NORTH as north, northWashroomView, YI_NORTH as yi, MIN_HALL as hall, MIN_FIRST as first, MIN_STAFF as staff, GARAGE as g } from '../grounds/terrain.js';
+import { YARD, MIN_ACCESS as access, onMinRamp, minViewPose, atWestMouth, WEST_MOUTH as mouth, WEST_BIKES, MIN_SECOND, MIN_ROOM, MIN_NORTH as north, northWashroomView, YI_NORTH as yi, YI_RETURN as elbow, YI_SOUTH as south, MIN_HALL as hall, MIN_FIRST as first, MIN_STAFF as staff, GARAGE as g } from '../grounds/terrain.js';
 // Local, campus-aligned coordinates in metres. The map pins and camera positions
 // are intentionally separate so a person arrives facing the selected building.
 import { SOUTH, GATE } from '../grounds/south-grade.mjs';
@@ -99,8 +99,9 @@ export const spots = [
     en: 'Yi Yuan',
     short: '毅苑',
     alias: 'yi 毅院',
-    pin: [12, -57],
-    pose: [-5.83, -53.83, 1.756, 0.232, 0.12],
+    pin: [south.x-1, -57],
+    pose: [-3.68, -53.83, 1.756, 0.226, 0.12],
+    portrait: [-6.351, -55.576, 1.794, .24, 0],
     note: [
       '低矮的弧形转角朝着操场，拱廊里能看见初三的篮球场。',
       'At the north end of campus, across the passage from Min Yuan.',
@@ -154,15 +155,16 @@ export const spots = [
     note: ['走过底层拱廊，就能望见诚苑内院。', 'Look through the archways to the courtyard inside Cheng Yuan.'],
   },
   {
-    id: 'qinxue',
-    zh: '勤学楼',
-    en: 'Qinxue Hall',
-    alias: '勤学楼 qinxue 北边',
-    pin: [49, -87],
-    pose: [43.17, -69.41, 0.277, 0.354, 0],
+    id: 'eastupper',
+    zh: '两层小楼 · 二楼',
+    short: '小楼二楼',
+    en: 'East building · Upstairs',
+    alias: '东侧 小楼 二层 二楼 楼梯 窗边 East upstairs',
+    pin: [HALL.x-7.5, HALL.z+3.2],
+    pose: [39.48,-58.477,1.298,-.113,HALL.upper+.009],
     note: [
-      '沿教工食堂西侧的小路往北走，绕过食堂就能看到勤学楼。',
-      'Qinxue Hall is at the north end of the old campus plan.',
+      '从双门进来，左手的楼梯通往二楼。靠南的窗子朝向诚苑。楼梯位置和室内陈设按通行需要布置。',
+      'Turn left at the entrance for the stairs. The south windows face Cheng. The stairs and furniture are illustrative.',
     ],
   },
   {
@@ -1002,11 +1004,12 @@ export const spots = [
     short: '蓝玻璃',
     en: 'Yi · Blue glass',
     alias: '圆弧玻璃 蓝色玻璃 初三 小操场 毅苑 交界 教学楼',
-    pin: [3.54, -70.45],
-    pose: [-24.326, -46.213, 0.748, 0.271, 0],
+    pin: [elbow.mid, elbow.bend+1.573],
+    pose: [-24.326, -46.213, 0.835, 0.252, 0],
+    portrait: [-22.837, -48.439, .782, .239, 0],
     note: [
-      '由初三水泥院望向毅苑两翼交接处的蓝玻璃，从三楼及以上的转角窗口可以望回初三院子。',
-      'Curved blue glass between the two wings of Yi Yuan, inferred from later views.',
+      '从敏苑短廊往右数，先是两组白框窗，再到毅苑的蓝玻璃转角。上到三楼，从弧窗能望回初三院子。',
+      'Two banks of windows separate the link to Min from Yi’s blue glass corner. Look back at the court from the third floor.',
     ],
   },
   {
@@ -1081,8 +1084,9 @@ export const spots = [
     short: '毅苑弧窗',
     en: 'Yi · Curved bay',
     alias: '白门 小楼梯 绿篱 毅苑 树台转角 小广场',
-    pin: [13.343, -43.04],
-    pose: [8.84, -30.47, -0.042, 0.038, 0],
+    pin: [south.x+.343, -43.04],
+    pose: [10.83, -30.47, 0.224, 0.062, 0],
+    portrait: [9.94, -24.14, .424, .152, 0],
     note: [
       '外梯旁有白色小门和两排绿篱。转向左手边可以看见树荫下的西门路。',
       'The pale door sits above the hedge. Turn left for the shaded lane to the gate.',
@@ -1090,21 +1094,21 @@ export const spots = [
   },
   {
     id: 'eastwalk',
-    zh: '毅苑东侧 · 教工食堂',
-    short: '教工食堂',
-    en: 'Staff dining hall',
-    alias: '毅苑东侧 勤学楼前 食堂 教职工食堂 职工食堂 坡顶 食堂正门 dining cafeteria canteen',
+    zh: '毅苑东侧 · 两层小楼',
+    short: '两层小楼',
+    en: 'East building',
+    alias: '毅苑东侧 小楼 两层楼 一楼 食堂 餐厅 坡顶 双门 dining cafeteria canteen',
     pin: [HALL.x, HALL.z + 2],
     pose: approachView,
     portrait: [48.13, -42.87, 0.073, 0.112, 0],
     note: [
-      '从毅苑上坡到教工食堂，穿过敞开的双门可以进餐厅。沿左侧小路绕到后面就是勤学楼。',
-      'Enter the staff dining hall through the open double doors. The lane on the left leads to Qinxue Hall.',
+      '从毅苑上坡，右手是浅色的两层小楼。正面双门通往一楼，靠东一端接着封闭的铁侧门。',
+      'Walk up the slope from Yi to the pale two-storey building. The iron side gate meets its east corner.',
     ],
   },
   {
     id: 'canteen',
-    zh: '教工食堂 · 餐厅内',
+    zh: '两层小楼 · 一楼餐厅',
     short: '餐厅内',
     en: 'Inside the dining hall',
     alias: '餐厅 打饭窗口 食堂里 内部 食堂内 饭堂 饭厅 canteen interior',
@@ -1117,16 +1121,16 @@ export const spots = [
   },
   {
     id: 'eastgate',
-    zh: '东门 · 教工食堂旁',
+    zh: '东门 · 小楼旁的铁门',
     short: '东门',
     en: 'East Gate',
-    alias: '校东门 学校东门 东侧门 东边小门 铁门 勤学楼南面 教工食堂旁 教职工食堂 职工食堂 白屋 蓝棚 东门口',
+    alias: '校东门 学校东门 东侧门 东边小门 侧门 铁门 封闭铁门 小楼旁 东门口',
     pin: [EAST.x, EAST.z],
     pose: EAST.landmark,
     portrait: EAST.portrait,
     note: [
-      '沿教工食堂和勤学楼之间的路往东走，尽头是铁门，旁边有白色小屋和蓝棚。门的位置和外观按校友照片推定。',
-      'At the end of the lane between the staff canteen and Qinxue Hall. Reconstructed from alumni photos.',
+      '沿两层小楼的正面往东走，实心铁门从墙角一直连到围墙。门是关着的，从门前往西可以回到毅苑。',
+      'The closed iron gate connects the front corner of the low building to the boundary. Follow its frontage west to Yi.',
     ],
   },
   {
@@ -1290,8 +1294,8 @@ export const spots = [
     pose: minViewPose(3,-47.242,-82.373,-.509,.085),
     portrait: minViewPose(3,-46.805,-81.86,-.5,.109),
     note: [
-      '走过办公一窗前的书架，黑屏左边是办公二，右边是北楼第一间教室的后门。',
-      'Past the bookshelf at office A, the dark panel is between office B on the left and the first north classroom on the right.',
+      '办公二只有黑屏左边这扇门，右边是北楼第一间教室的后门。过道尽头和办公二靠过道一侧都是实墙。',
+      'The only door to Staff Office B is just left of the black panel. The door to its right belongs to the first classroom.',
     ],
   },
   {
@@ -1323,7 +1327,12 @@ export const spots = [
   },
 ];
 const places = new Map(spots.map((s) => [s.id, s]));
-export const findSpot = (id) => places.get(id === 'dining' ? 'eastwalk' : id === 'westgate' ? 'sidegate' : id);
+// Preserve bookmarks for the earlier east-side model without keeping
+// its retired room inventory or its marker in the searchable atlas.
+export const findSpot = id => {
+  if (id === 'dining' || id === 'qinxue' || /^q-[1-4]0[12]$/.test(id)) return places.get('eastwalk');
+  return places.get(id === 'westgate' ? 'sidegate' : id);
+};
 // The atlas shows the side elevation. A jump from Floor 1 should
 // instead land on the court, facing straight up the outer run.
 export const rampEntrance = {
@@ -1345,7 +1354,7 @@ export function nearby(x, z, h, bank = false) {
     if (x > 4.43) return findSpot('turncourt');
     return findSpot('eastgrade');
   }
-  if (h < 7.6 && x >= 8.99 && x < 21 && z > -43.325 && z < -33.59) return findSpot('yicorner');
+  if (h < 7.6 && x >= south.west-1 && x < south.east+.25 && z > -43.325 && z < -33.59) return findSpot('yicorner');
   if (h < 3.13 && x >= -3.92 && x <= 1.947 && z < -40.482 && z > -45.45) return findSpot('curved');
   if (h < 3.61 && z > 109.41 && z < 123.76) return findSpot('traffic');
   if (h < 3.81 && x > -3.421 && x < 2.8 && z > -33 && z < -26.12) return findSpot('corner');
@@ -1369,8 +1378,8 @@ export function nearby(x, z, h, bank = false) {
   if (x > -3.79 && x < 4.67 && z <= -45.45 && z > -49.27) return findSpot('lookup');
 
   if (x > -46 && x < -34 && z < -69.67 && z > -77.61) return findSpot('bay');
-  if (x>54.2 && z>=-81.77 && z< -70.91 && h<5.7) return findSpot('eastgate');
-  if (insideHall(x, z) && h < 4.4) return findSpot('canteen');
+  if (insideHall(x,z) && h < HALL.roof) return findSpot(h < HALL.upper+.5 ? 'canteen' : 'eastupper');
+  if (x>56 && z>=EAST.z-2.7 && z< -45.47 && h<5.7) return findSpot('eastgate');
   if (x > 31.28 && z < -42 && z > -68.3) return findSpot('eastwalk');
   if (x < -41 && x > -48 && z < -51 && z > -71) return findSpot('bay');
   if (x > 16 && x < 59.7 && z > 55.4 && z < 69.08) return findSpot('volley');
@@ -1389,7 +1398,7 @@ export function nearby(x, z, h, bank = false) {
   if (z > 91 && Math.abs(x) < 23) return findSpot('gate');
   if (z > 71) return findSpot('zheng');
   if (x < -4 && z > -35 && z < 68) return findSpot('track');
-  if (x > 32 && z <= -68.3) return findSpot('qinxue');
+  if (x > yi.east && z <= -68.3) return findSpot('eastwalk');
   if (x > 29 && z < -34) return findSpot('eastwalk');
   if (x > 10 && x < 30 && Math.abs(z - 13) < 12) return findSpot('arcade');
   if (Math.abs(x) < 4 && Math.abs(z - 13) < 6) return findSpot('anniversary');

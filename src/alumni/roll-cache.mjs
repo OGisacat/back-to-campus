@@ -1,8 +1,9 @@
-import { validYear, validClass, validTrim } from '../shared/return-data.mjs';
+import { validYear, validClass, validTrim, validSubject, subjects } from '../shared/return-data.mjs';
 
 // Cache the anonymous public projection only. Never persist the API response,
 // a request, a receipt, a card, or the visitor's name / student number here.
-export const ROLL_KEY = 'yuss121.public-roll.v2';
+export // Refresh the aggregate once for clients whose saved snapshot predates subject votes.
+const ROLL_KEY = 'yuss121.public-roll.v3';
 const EPOCH = ROLL_KEY + '.change';
 const RETRY = ROLL_KEY + '.retry';
 export const FRESH = 15 * 60_000;
@@ -37,6 +38,24 @@ export function project(data) {
       }
       result[kind].push(clean);
     }
+  }
+  // Older snapshots have no subject votes. Never treat a raw field,
+  // an individual selection list or any extra API keys as public data.
+  if (data.subjects !== undefined || data.subjectTotal !== undefined) {
+    if (!count(data.subjectTotal) || data.subjectTotal > data.total ||
+        !Array.isArray(data.subjects) || data.subjects.length > Object.keys(subjects).length) return null;
+    const seen = new Set();
+    result.subjectTotal = data.subjectTotal;
+    result.subjects = [];
+    let votes = 0;
+    for (const row of data.subjects) {
+      if (!validSubject(row?.subject) || seen.has(row.subject) || !count(row.count) ||
+          !row.count || row.count > data.subjectTotal) return null;
+      seen.add(row.subject);
+      votes += row.count;
+      result.subjects.push({ subject:row.subject, count:row.count });
+    }
+    if (votes < data.subjectTotal) return null;
   }
   return result;
 }

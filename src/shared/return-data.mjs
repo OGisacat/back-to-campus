@@ -14,6 +14,18 @@ export function graduationTrim(year) {
 }
 export const validClass = (n) => Number.isInteger(n) && n >= 1 && n <= 99;
 export const validTrim = (c) => typeof c === 'string' && (c === '' || Object.hasOwn(trimNames, c));
+// Stable identifiers are shared by the form, API, ranking and local card.
+// Only the labels from this list are stored in the private multi-select.
+export const subjects = Object.freeze({
+  chinese: ['语文','Chinese'], math: ['数学','Math'], english: ['英语','English'],
+  physics: ['物理','Physics'], chemistry: ['化学','Chemistry'], biology: ['生物','Biology'],
+  history: ['历史','History'], geography: ['地理','Geography'], politics: ['政治','Civics'],
+  pe: ['体育','PE'], music: ['音乐','Music'], art: ['美术','Art'],
+  it: ['信息技术','IT'], skills: ['劳技','Life skills'], psychology: ['心理健康','Wellbeing'],
+});
+export const validSubject = key => typeof key === 'string' && Object.hasOwn(subjects,key);
+export const validSubjects = list => Array.isArray(list) && list.length <= Object.keys(subjects).length &&
+  list.every(validSubject) && new Set(list).size === list.length;
 // A historic student number is a string, including any leading zeros.
 export const validNumber = (n) =>
   typeof n === 'string' && (n === '' || /^(?=.*[0-9])[A-Za-z0-9-]{1,16}$/.test(n));

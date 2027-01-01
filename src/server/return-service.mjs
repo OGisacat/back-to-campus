@@ -11,13 +11,21 @@ import {
   validYear,
   validClass,
   validTrim,
+  subjects,
+  validSubjects,
   validNumber,
   validPose,
   normalizeNumber,
   trimNames,
   viewLink,
 } from '../shared/return-data.mjs';
-const COLUMNS = ['登记编号', '登记状态', '毕业届别', '班号', '袖标颜色', '当年学号'];
+const SUBJECT_FIELD = '最喜欢的课';
+const COLUMNS = ['登记编号', '登记状态', '毕业届别', '班号', '袖标颜色', '当年学号', SUBJECT_FIELD];
+const subjectKeys = new Map(Object.entries(subjects).map(([key,[name]])=>[name,key]));
+const subjectField = {
+  field_name: SUBJECT_FIELD, type: 4,
+  property: { options: [...subjectKeys.keys()].map(name=>({name})) },
+};
 const BOARD_MS = 24_000;
 const ROTATE_AT = 19_800;
 const FAMILIES = {
@@ -148,13 +156,18 @@ function normalize(input, mediaKind = '') {
         班号: null,
         袖标颜色: null,
         当年学号: null,
+        [SUBJECT_FIELD]: null,
         登记状态: '已撤回',
         登记编号: id,
       },
     };
-  if (input.action !== 'register' || !keysOnly(input, ['action', 'key', 'year', 'classNo', 'trim', 'student']))
+  if (input.action !== 'register' || !keysOnly(input, ['action', 'key', 'year', 'classNo', 'trim', 'student', 'subjects']))
     fail('invalid');
   const { year, classNo, trim, student } = input;
+  // Older cards do not send this field. Preserve their existing choices
+  // on edit and treat an explicit empty list as removal of all choices.
+  const picks = input.subjects;
+  if (picks !== undefined && !validSubjects(picks)) fail('invalid');
   // null keeps the existing value on an edit. An empty string clears it.
   if (!validYear(year) || !validClass(classNo) || !validTrim(trim) || (student !== null && !validNumber(student)))
     fail('invalid');
@@ -167,6 +180,7 @@ function normalize(input, mediaKind = '') {
       毕业届别: year + '届',
       班号: classNo + '班',
       袖标颜色: trimNames[trim] || '未选择',
+      ...(picks === undefined ? {} : { [SUBJECT_FIELD]: picks.length ? picks.map(k=>subjects[k][0]) : null }),
       ...(student === null ? {} : { 当年学号: number || null }),
       登记状态: '已登记',
       登记编号: id,
@@ -196,10 +210,11 @@ function latest(rows) {
   }
   return map;
 }
-// Ranking only contains integers and our own three colour keys. Individual
+// Rankings only contain integers and known colour and subject keys. Individual
 // records, reference IDs, feedback, and numbers never leave this function.
 export function summarize(rows) {
-  const counts = { classes: new Map(), years: new Map(), colors: new Map() };
+  const counts = { classes: new Map(), years: new Map(), colors: new Map(), subjects: new Map() };
+  let subjectTotal = 0;
   const inc = (map, key) => map.set(key, (map.get(key) || 0) + 1);
   const registered = new Set();
   // Same class, graduation year and non-empty student number count once,
@@ -216,6 +231,12 @@ export function summarize(rows) {
     registered.add(identity);
     const trim = Object.keys(trimNames).find((k) => trimNames[k] === fieldText(f.袖标颜色));
     if (trim) inc(counts.colors, trim);
+    const selections = f[SUBJECT_FIELD];
+    if (Array.isArray(selections)) {
+      const picked = new Set(selections.map(name => subjectKeys.get(name)).filter(Boolean));
+      if (picked.size) subjectTotal++;
+      for (const key of picked) inc(counts.subjects,key);
+    }
     inc(counts.years, year);
     inc(counts.classes, year * 100 + classNo);
   }
@@ -240,6 +261,8 @@ export function summarize(rows) {
     classes: top(counts.classes, (k) => ({ year: Math.floor(k / 100), classNo: k % 100 })),
     years: top(counts.years, (year) => ({ year })),
     colors: top(counts.colors, (trim) => ({ trim })),
+    subjectTotal,
+    subjects: top(counts.subjects, subject => ({ subject })),
     asOf: Date.now(),
   };
 }
@@ -284,6 +307,10 @@ function feishu(config, send) {
     const reply = await res.json().catch(() => ({}));
     if (!res.ok || reply.code !== 0) {
       if (auth && [99991661, 99991663, 99991668].includes(reply.code)) token = null;
+      // Only these two schema states are recoverable. Never surface
+      // the table name or upstream response to the caller.
+      if (auth && (reply.code===1254045 || reply.code===1254014))
+        throw Object.assign(new Error('upstream'),{publicCode:'upstream',status:502,fieldCode:reply.code});
       // No input, API response bodies, URLs, record fields or secrets in logs.
       console.warn('[homecoming] upstream response', method, res.status, Number(reply.code) || 0);
       if (res.status === 429 || [99991400, 1254290, 1254291].includes(reply.code)) fail('busy', 429);
@@ -332,7 +359,14 @@ function feishu(config, send) {
     const seen = new Set();
     do {
       const suffix = '/search?page_size=500' + (cursor ? '&page_token=' + encodeURIComponent(cursor) : '');
-      const page = await request(records(table) + suffix, query, 'POST', deadline);
+      let page;
+      try {
+        page = await request(records(table) + suffix, query, 'POST', deadline);
+      } catch (error) {
+        // Reads never create fields. Old tables may have no preferences yet.
+        if (error.fieldCode!==1254045 || !fields.includes(SUBJECT_FIELD)) throw error;
+        return search(table, fields.filter(k=>k!==SUBJECT_FIELD), key, v, deadline);
+      }
       if (!Array.isArray(page.items) && page.total !== 0) fail('upstream', 502);
       // Keep only the time we need for ordering. Discard creator/editor metadata.
       for (const row of page.items || []) {
@@ -345,18 +379,37 @@ function feishu(config, send) {
     } while (cursor);
     return items;
   }
+  // Upgrade only the target roster on the first registration that needs
+  // the column. Concurrent cold starts may race to add the same field.
+  // A failed write is never reported as a successful vote.
+  async function saveFields(table, suffix, fields, method, deadline) {
+    const save = values => request(records(table)+suffix, {fields:values}, method, deadline);
+    try { return await save(fields); }
+    catch (error) {
+      if (error.fieldCode!==1254045 || !Object.hasOwn(fields,SUBJECT_FIELD)) throw error;
+      if (fields[SUBJECT_FIELD] === null) {
+        const legacy = {...fields};
+        delete legacy[SUBJECT_FIELD];
+        return save(legacy);
+      }
+      try {
+        await request(tables+'/'+table+'/fields', subjectField, 'POST', deadline);
+      } catch (e) {
+        if (e.fieldCode!==1254014) throw e;
+      }
+      return save(fields);
+    }
+  }
   async function create(table, id, fields, deadline) {
-    const data = await request(
-      records(table) + '?client_token=' + requestId(id),
-      { fields: Object.fromEntries(Object.entries(fields).filter(([, v]) => v != null)) },
-      'POST',
-      deadline,
+    const data = await saveFields(
+      table, '?client_token=' + requestId(id),
+      Object.fromEntries(Object.entries(fields).filter(([, v]) => v != null)), 'POST', deadline,
     );
     if (!data.record?.record_id) fail('upstream', 502);
   }
   async function replace(row, fields, deadline) {
     if (!/^rec[A-Za-z0-9_-]+$/.test(row.record_id)) fail('upstream', 502);
-    const data = await request(records(row.table) + '/' + row.record_id, { fields }, 'PUT', deadline);
+    const data = await saveFields(row.table, '/' + row.record_id, fields, 'PUT', deadline);
     if (data.record?.record_id !== row.record_id) fail('upstream', 502);
   }
   // Only server-configured roots and their dedicated, consecutively
@@ -426,7 +479,8 @@ function feishu(config, send) {
           table: {
             name,
             default_view_name: '表格视图',
-            fields: family.fields.map((field_name) => ({ field_name, type: field_name === '反馈附件' ? 17 : 1 })),
+            fields: family.fields.map(field_name => field_name===SUBJECT_FIELD
+              ? subjectField : { field_name, type: field_name === '反馈附件' ? 17 : 1 }),
           },
         },
         'POST',
@@ -517,7 +571,7 @@ function feishu(config, send) {
             fieldText(f?.登记编号) === id &&
             (fieldText(f.登记状态) !== '已撤回' ||
               fieldText(f.毕业班级) !== '已撤回' ||
-              [f.班号, f.毕业届别, f.袖标颜色, f.当年学号].some((value) => fieldText(value) !== ''))
+              [f.班号, f.毕业届别, f.袖标颜色, f.当年学号, f[SUBJECT_FIELD]].some((value) => fieldText(value) !== ''))
           );
         });
         if (uncleared) fail('upstream', 502);

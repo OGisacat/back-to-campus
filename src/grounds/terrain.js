@@ -113,14 +113,41 @@ export function onBridge(x, z, margin = 0) {
   }
   return null;
 }
+// The older courtyard photo shows two window groups between Min's
+// link and the blue corner. Use one of the six arcade bays for this
+// return, keeping the west bridge landing and the east labs fixed.
+const yiWest = 2.012, yiEast = 34, yiBays = 6, yiFront = -77.2, yiHall = 3.18, yiEntry = 2.202;
+export const YI_NORTH = Object.freeze({
+  wall: yiWest, east: yiEast, front: yiFront, back: -92.8, bays: yiBays,
+  hall: yiHall, entry: yiEntry, axis: yiWest + yiEntry / 2,
+  lip: yiFront - yiHall, alongZ: yiFront - yiHall / 2,
+});
+const returnWest = yiWest + (yiEast - yiWest) / yiBays, radius = 3.238;
+const wingWest = returnWest + radius, depth = 15.5, northEnd = -77.05, southEnd = -46.89;
+export const YI_RETURN = Object.freeze({
+  west: returnWest, mid: returnWest + radius / 2, x: wingWest, radius,
+  back: yiFront, bend: northEnd + (southEnd - northEnd) / 6,
+});
+export function inYiReturn(x, z) {
+  const r = YI_RETURN;
+  if (x < r.west || x > r.x || z < r.back) return false;
+  const dz = Math.max(0, z - r.bend);
+  return (x-r.x)**2 + dz*dz <= r.radius**2;
+}
+export const YI_SOUTH = Object.freeze({
+  west: wingWest, east: wingWest + depth, x: wingWest + depth / 2, depth,
+  north: northEnd, south: southEnd, z: (northEnd+southEnd)/2, length: southEnd-northEnd, hall: yiHall,
+  // Tangent of the curved low wing and the foot of the service steps.
+  tangent: wingWest + 3.759, stairX: wingWest + 6.068, stairZ: -42.563,
+});
 // Model metres. The west gate walk runs between two different levels.
 // Grade, pavement mesh, gate openings and camera paths all use these stations.
 export const NORTH = {
   track: -34,
   north: -99,
-  lowerX: 21.56,
+  lowerX: YI_SOUTH.east + .81,
   upperX: 34.45,
-  northWall: -77.05,
+  northWall: YI_SOUTH.north,
   // Continuous field boundary, from the west gatehouse to the white wall.
   fieldWall: [-61, -5.355],
   steps: [-3.854, 1.958, -44.712],
@@ -133,7 +160,6 @@ export const NORTH = {
   lowAt: -21.963,
   highAt: -3.854,
   hedgeEnd: -3.854,
-  hedgeStart: 1.958,
   gateX: -60,
   // One L-shaped net on the edge of the raised playing field. The
   // roof sits fully on the lower side, clear of both runs of netting.
@@ -145,6 +171,7 @@ export const NORTH = {
   fieldTrees: [-49.614, -39.202, -34.553, -29.678, -24.674, -19.382, -14.264, -9.104, -5.842, -2.479],
   courtTrees: [-38.389, -34.451, -30.183, -26.45, -22.551, -18.813, -16.219, -11.123, -7.786, -4.632],
   beds: [[-39.826, -3.854]],
+  stairBeds: [[1.958, YI_SOUTH.stairX-1.469], [YI_SOUTH.stairX+.434, YI_SOUTH.east-.778]],
 };
 // Keep the court centres fixed as the outer lanes follow the west net.
 // The straight continues past the bend up to the gatehouse.
@@ -316,17 +343,8 @@ export const MIN_TURN = { x: -47.09, z: -76.93, width: 3.18 };
 // From class 4 the runner goes straight through the end portal by stair 2.
 const linkZ = MIN_PASSAGE.alongZ;
 export const MIN_LINK = Object.freeze({
-  left: linkStart, right: 2.012, gateX: 0, front: linkZ+1.23, rear: linkZ-1.23, step: 4,
+  left: linkStart, right: YI_NORTH.wall, gateX: 0, front: linkZ+1.23, rear: linkZ-1.23, step: 4,
 });
-// The upper link is a straight, level span. The connecting passage
-// inside Yi occupies the end of its own floor plate, behind the west wall.
-const yiFront = -77.2, yiHall = 3.18, yiEntry = 2.202;
-export const YI_NORTH = Object.freeze({
-  wall: MIN_LINK.right, east: 34, front: yiFront, back: -92.8,
-  hall: yiHall, entry: yiEntry, axis: MIN_LINK.right + yiEntry / 2,
-  lip: yiFront - yiHall, alongZ: yiFront - yiHall / 2,
-});
-export const YI_RETURN = {x:5.25, back:YI_NORTH.front, bend:-72.023, radius:3.238};
 // Stairs 2 and 3 both turn behind the classroom wall. The lip is the
 // first riser, set back from the door along Z in North and X in West.
 const minStair = {width:stairWidth, run:4.24, length:6.14, front:.75, turn:.391, opening:2.16};
@@ -508,8 +526,8 @@ export function northLevel(x, z) {
   if (z >= n.court) return laneHeight(x, z) + curbLift(x, z);
   if (x >= n.steps[0] && x <= n.steps[1] && z >= n.steps[2])
     return LOW * clamp((n.court - z) / (n.court - n.steps[2]), 0, 1);
-  if (x >= 20.747 && z >= n.northWall) return gardenLink(x, z);
-  if (x >= 9.009 && x < 20.747 && z >= -43.224) return 0;
+  if (x >= YI_SOUTH.east && z >= n.northWall) return gardenLink(x, z);
+  if (x >= YI_SOUTH.tangent && x < YI_SOUTH.east && z >= -43.224) return 0;
   return LOW;
 }
 // The field, the paved walk and the arcade form three separate levels.

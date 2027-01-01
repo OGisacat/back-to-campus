@@ -11,7 +11,8 @@ export const env = {
     alumni: 'tblAlumni',
   }),
 };
-export function simulatedBase(origin, { legacyColumns = false } = {}) {
+export function simulatedBase(origin, { legacyColumns = false, legacySubjects = false } = {}) {
+  let subjectColumn = !legacySubjects;
   let modified = 1700000000000;
   const mediaUploads = [],
     log = [],
@@ -51,7 +52,7 @@ export function simulatedBase(origin, { legacyColumns = false } = {}) {
       assert.equal(init.method, 'POST');
       const { name, fields } = body.table;
       if ([...partitions.values()].some((t) => t.name === name)) return Response.json({ code: 1254013 });
-      assert(fields.every((f) => f.type === (f.field_name === '反馈附件' ? 17 : 1)));
+      assert(fields.every((f) => f.type === (f.field_name === '反馈附件' ? 17 : f.field_name==='最喜欢的课' ? 4 : 1)));
       const table_id = 'tblSplit' + (partitions.size + 1);
       partitions.set(table_id, { name, fields, rows: [] });
       return Response.json({ code: 0, data: { table_id } });
@@ -61,6 +62,18 @@ export function simulatedBase(origin, { legacyColumns = false } = {}) {
       tableId === 'tblFeedback' ? feedback : tableId === 'tblAlumni' ? alumni : partitions.get(tableId).rows;
     const fields = body.fields;
     log.push({ url, body });
+    if (url.pathname.endsWith('/fields')) {
+      assert.equal(init.method,'POST');
+      assert.equal(tableId,'tblAlumni');
+      assert.equal(body.field_name,'最喜欢的课');
+      assert.equal(body.type,4);
+      if (subjectColumn) return Response.json({code:1254014});
+      subjectColumn=true;
+      return Response.json({code:0,data:{field:body}});
+    }
+    if (!subjectColumn && tableId==='tblAlumni' &&
+        [...(body.field_names || []),...Object.keys(fields || {})].includes('最喜欢的课'))
+      return Response.json({code:1254045,msg:'FieldNameNotFound'});
     if (!legacyColumns && [...(body.field_names || []), ...Object.keys(fields || {})]
       .some((key) => key === '提交时间' || key === '更新时间')) {
       return Response.json({ code: 1254045, msg: 'FieldNameNotFound' });
@@ -80,7 +93,7 @@ export function simulatedBase(origin, { legacyColumns = false } = {}) {
         fields: Object.fromEntries(
           Object.entries(r.fields)
             .filter(([k, v]) => v && body.field_names.includes(k))
-            .map(([k, v]) => [k, [{ type: 'text', text: v }]]),
+            .map(([k, v]) => [k, k==='最喜欢的课' ? v : [{ type: 'text', text: v }]]),
         ),
       }));
       return Response.json({

@@ -610,3 +610,80 @@ test('all cohorts share 24 class numbers, using exactly the active classroom cou
   assert(full.every(r=>!('year' in r)&&!('student' in r)));
   assert(byNumber([]).every((r,i)=>r.classNo===i+1&&r.rank===null));
 });
+
+test('Multiple favourites are unique per pupil, independent of the class totals and private card',async()=>{
+  const db=simulatedBase();
+  const first=registration({subjects:['math','pe','chinese']});
+  for(let n=0;n<2;n++) assert.equal((await http(db.service,first)).status,200);
+  assert.deepEqual(db.alumni[0].fields.最喜欢的课,['数学','体育','语文']);
+  const second=registration({subjects:['chemistry','pe'],student:''});
+  assert.equal((await http(db.service,second)).status,200);
+  const read=async()=> (await http(db.service)).body.stats;
+  const board=await read();
+  assert.equal(board.total,2);
+  assert.equal(board.subjectTotal,2);
+  assert.deepEqual(board.subjects.map(r=>[r.subject,r.count,r.rank]).sort(),[
+    ['chemistry',1,2],['chinese',1,2],['math',1,2],['pe',2,1],
+  ]);
+  assert.deepEqual(board.classes,[{classNo:12,year:2012,count:2,rank:1}]);
+  assert(!JSON.stringify(board).includes('最喜欢的课'));
+  // The latest check-in for the same school number replaces the earlier votes.
+  const other=registration({subjects:['music']});
+  assert.equal((await http(db.service,other)).status,200);
+  assert.equal((await read()).total,2);
+  assert.deepEqual((await read()).subjects.map(x=>x.subject).sort(),['chemistry','music','pe']);
+  await http(db.service,{...second,subjects:[]});
+  assert.equal(db.alumni[1].fields.最喜欢的课,null);
+  assert.equal((await read()).subjectTotal,1);
+  await http(db.service,{action:'withdraw',key:other.key});
+  assert.equal(db.alumni[2].fields.最喜欢的课,null);
+  assert.deepEqual((await read()).subjects.map(x=>x.subject).sort(),['chinese','math','pe']);
+});
+test('Old roster reads and withdrawals do not require migration, first vote adds just one multi-select',async()=>{
+  const db=simulatedBase(hub,{legacySubjects:true});
+  const a=registration();
+  assert.equal((await http(db.service,a)).status,200);
+  const before=(await http(db.service)).body.stats;
+  assert.equal(before.total,1);
+  assert.equal(before.subjectTotal,0);
+  assert.deepEqual(before.subjects,[]);
+  assert.equal((await http(db.service,{action:'withdraw',key:a.key})).status,200);
+  const added=()=>db.log.filter(r=>r.url.pathname.endsWith('/fields'));
+  assert.equal(added().length,0);
+  const b=registration({subjects:['physics','pe'],student:''});
+  assert.equal((await http(db.service,b)).status,200);
+  assert.equal(added().length,1);
+  assert.equal(added()[0].body.type,4);
+  assert(added()[0].body.property.options.some(x=>x.name==='物理'));
+  assert.equal((await http(db.service,{...b,student:null,subjects:['biology']})).status,200);
+  const {subjects,...oldClient}=b;
+  assert.equal((await http(db.service,oldClient)).status,200);
+  assert.equal(added().length,1);
+  assert.deepEqual((await http(db.service)).body.stats.subjects,[{subject:'biology',count:1,rank:1}]);
+});
+test('Only allowlisted, distinct subjects are accepted and only known subjects reach the board',async()=>{
+  const db=simulatedBase();
+  for(const value of [null,{},'math',['math','math'],['not-a-class'],[['pe']],['__proto__'],['music',null],['toString'],[1]]){
+    assert.equal((await http(db.service,registration({subjects:value}))).status,400);
+  }
+  assert.equal(db.alumni.length,0);
+  await http(db.service,registration({subjects:['english']}));
+  db.alumni[0].fields.最喜欢的课=['英语','英语','private value','<script>',null];
+  const response=await http(db.service);
+  assert.deepEqual(response.body.stats.subjects,[{subject:'english',count:1,rank:1}]);
+  assert(!response.raw.includes('private value'));
+});
+test('Schema races retry once, permission denial never creates a partial ballot',async()=>{
+  for(const race of [true,false]){
+    const db=simulatedBase(hub,{legacySubjects:true});
+    const service=createService({send:async(url,init)=>{
+      if(!url.endsWith('/fields'))return db.send(url,init);
+      if(race)await db.send(url,init);
+      return Response.json({code:race?1254014:1254302});
+    }});
+    const res=await http(service,registration({subjects:['chinese']}));
+    assert.equal(res.status,race?200:502);
+    assert.equal(db.alumni.length,race?1:0);
+    if(race)assert.equal((await http(service)).body.stats.subjectTotal,1);
+  }
+});

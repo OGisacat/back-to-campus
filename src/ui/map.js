@@ -1,7 +1,7 @@
 import { paintNorthCourt } from '../grounds/court-finish.js';
 import { constrained } from '../engine/viewport.mjs';
 import { MEDIA } from '../grounds/media-hall.js';
-import { EAST } from '../grounds/east-gate.js';
+import { EAST, GROVE } from '../grounds/east-gate.js';
 import { faceOfBend } from '../grounds/motto-bank.js';
 import { SOUTH, GATE, edgeRun } from '../grounds/south-grade.mjs';
 import { wenhua, lanePoint, lanes } from '../streets/wenhua-path.mjs';
@@ -22,7 +22,7 @@ import {
   MIN_SECOND as two, MIN_WEST, MIN_SIDE_ROOM as store,
   MIN_ACCESS as access, onMinRamp,
   MIN_HALL as hall, MIN_FIRST as first, MIN_TURN as turn, MIN_ATRIUM as atrium, MIN_ROOM, MIN_STAFF, WEST_MOUTH as mouth, MIN_NORTH as north,
-  MIN_LINK as link, YI_NORTH as yi, WEST_STORE, YI_RETURN as elbow,
+  MIN_LINK as link, YI_NORTH as yi, WEST_STORE, YI_RETURN as elbow, YI_SOUTH as south, inYiReturn,
   garageJoin as join,
   WEST_BIKES as route, westBikeAisles,
   parkingPart,
@@ -40,13 +40,22 @@ const westStair = {x:route.doorX-westDepth/2, z:route.stairZ, w:westDepth, d:MIN
 const westPins = new Set(['sidegate', 'yardlane', 'wenchang', 'alley']);
 const courtPins = new Set(['mediahall','badminton', 'terrace', 'bloom', 'basin', 'innergame']);
 const primaryPins = new Set(
-  'gate zheng track cheng walk wenhua hotel motto min yi court aerial anniversary arcade qinxue eastgate eastwalk terrace avenue westbridge weststeps eastbridge northlane slope bikes sidegate streetview bridgewalk bridgeface racks garden'.split(
+  'gate zheng track cheng walk wenhua hotel motto min yi court aerial anniversary arcade eastgate eastwalk terrace avenue westbridge weststeps eastbridge northlane slope bikes sidegate streetview bridgewalk bridgeface racks garden'.split(
     ' ',
   ),
 );
 const streetPins = new Set(
   'avenue traffic wenhua hotel streetview westbridge weststeps eastbridge bridgewalk bridgeface noodles crossing'.split(' '),
 );
+// A quarter circle, drawn in both world and minimap coordinates.
+function glassCurve(c, x, z, radius, color) {
+  c.beginPath();
+  c.moveTo(x,z);
+  c.arc(x,z,radius,Math.PI,Math.PI/2,true);
+  c.closePath();
+  c.fillStyle=color;
+  c.fill();
+}
 function baseMap(ctx, k) {
   const c = ctx;
   const rect = (x, z, w, h, col, r = 0, line = 0) => {
@@ -250,11 +259,9 @@ function baseMap(ctx, k) {
     rect((SOUTH.left+SOUTH.right)/2,SOUTH.field+(j+.5)*SOUTH.tread,SOUTH.right-SOUTH.left, .287,'#f7e3bb');
     rect(SOUTH.right+edgeRun-(j+.5)*SOUTH.tread,southZ,.287,SOUTH.front-SOUTH.field,'#f7e3bb');
   }
-  // Show the closed east gate at the end of the lane, not at the dining doors.
-  rect(EAST.x,EAST.z,.78,4.27,'#d87148');
-  rect(EAST.x-1.024,EAST.z+4.083,2.89,3.81,'#fbefcd');
-  rect(EAST.x-1.166,EAST.z+7.332,3.11,3.05,'#436b9a');
-  rect(50.3,-76.09,26.12,1.882,'#dfd1b4');
+  rect(EAST.x,EAST.z,EAST.halfSpan*2,.84,'#435d5b');
+  for (const x of [EAST.left+.29,EAST.right-.29]) rect(x,EAST.z,.66,.84,'#f0debd');
+  for (const [x,z] of GROVE) rect(x,z,4.82,4.82,'#638550',2.41);
   const west=WEST_STORE;
   rect((west.left+west.front)/2, (g.back+west.end)/2, west.front-west.left,west.end-g.back,'#526c6c',.19);
   rect((west.front+west.edge)/2, (g.back+g.door)/2, west.edge-west.front,g.door-g.back,'#526c6c',.19);
@@ -281,8 +288,8 @@ function baseMap(ctx, k) {
   rect(access.upX,(access.landingZ+access.turnZ)/2,.21,access.turnZ-access.landingZ,'#92654b');
   rect(access.returnX,(access.landingZ+access.turnZ)/2,.21,access.turnZ-access.landingZ,'#92654b');
   rect(0, (link.front+link.rear)/2, link.right-link.left,link.front-link.rear,'#f2deb7');
-  rect(3.65,(elbow.back+elbow.bend)/2,3.26,elbow.bend-elbow.back,'#e4c79e');
-  rect(3.65,elbow.bend+1.29,3.26,2.7,'#5b849e',.64);
+  rect(elbow.mid,(elbow.back+elbow.bend)/2,elbow.radius,elbow.bend-elbow.back,'#e4c79e');
+  glassCurve(c,elbow.x,elbow.bend,elbow.radius,'#5b849e');
   for (const [x, z, x1, z1] of fieldLines)
     rect(
       (x + x1) / 2,
@@ -303,8 +310,9 @@ function baseMap(ctx, k) {
   rect(mid(wallL, wallR), lane.track, wallR - wallL, 0.453, '#42694f');
   for (const [a, b] of lane.beds)
     rect(mid(a, b), mid(lane.court, lane.right), b - a, lane.right - lane.court, '#518650', 0.14);
-  rect(6.18, -41.197, 7.871, 1.481, '#4d7443', 0.242);
-  rect(15.832, -41.19, 7.798, 1.47, '#4d7443', 0.216);
+  for (const [l,r] of lane.stairBeds)
+    rect(mid(l,r), -41.19, r-l, 1.47, '#4d7443', 0.216);
+  for (let i=0;i<10;i++) rect(south.stairX+.254+.532*i, south.stairZ, .22, 1.08, '#a46a47');
   const [left, right, bottom] = lane.steps;
   for (let j = 0; j < 8; j++)
     rect(mid(left, right), bottom + ((lane.court - bottom) * (j + 0.5)) / 8, right - left, 0.198, '#a46a47');
@@ -592,8 +600,8 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
             rect({x:yi.wall,z,w:.25,d:d-.45},'#f5e5c6','#f5e5c6');
           }
           if(b.key==='yn' && inside.floor>1){
-            rect({x:3.65,z:(elbow.back+elbow.bend)/2,w:3.21,d:elbow.bend-elbow.back},'#d7be9d','#75624a');
-            rect({x:3.65,z:elbow.bend+1.295,w:3.21,d:2.66},'#81a1ba','#345168');
+            rect({x:elbow.mid,z:(elbow.back+elbow.bend)/2,w:elbow.radius,d:elbow.bend-elbow.back},'#d7be9d','#75624a');
+            glassCurve(c, X(elbow.x), Y(elbow.bend), elbow.radius*s, '#81a1ba');
           }
         }
         if (b.counter && inside.floor === 1) {
@@ -633,7 +641,7 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
             c.lineTo(x + a.w * s * .24, y);
             c.stroke();
           }
-          if (b.name === '诚苑' || b.name === '敏苑') {
+          if (b.name === '诚苑' || b.name === '敏苑' || b.name === '毅苑') {
             c.fillStyle = '#fff7dc';
             c.font = 'bold ' + (w < 142 ? 8 : 10) + 'px system-ui';
             miniText(String(a.number), X(a.x), Y(a.z), a.w * s - 1);
@@ -686,6 +694,13 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
           const other=r.classDoor ?? r.otherDoor;
           if(other)c.fillRect(X(other.x)-2,Y(other.z)-2,4,4);
         }
+      }
+      if (inside.block.name==='毅苑' && inside.floor>1) {
+        // Keep the corridor connected at the slab joint after both
+        // buildings and their dark perimeter lines have been drawn.
+        c.fillStyle = '#f5e5c6';
+        c.fillRect(X(elbow.west)+1, Y(yi.front)-1, (elbow.radius+south.hall)*s-2, (south.north-yi.front)*s+2);
+        c.fillRect(X(south.west)-1, Y(south.north), 2, (elbow.bend-south.north)*s);
       }
     }
     if (!isMini) {
@@ -779,7 +794,7 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
         highlight && spots.includes(highlight) ? [highlight, ...spots.filter((s) => s !== highlight)] : spots;
       // Show the two landmarks flanking the east gate. On a small map
       // the player marker can consume all three vertical label slots.
-      const eastIds=['eastgate','qinxue','eastwalk'];
+      const eastIds=['eastgate','eastwalk'];
       const eastFocus=!yard && !courtDetail && !street &&
         (eastIds.includes(highlight?.id) || highlight?.id==='canteen' ||
           (p.x>35 && p.z<-49 && p.z>-93));
@@ -787,7 +802,7 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
       const display = eastFocus ? [...priority,...ordered.filter(a=>!priority.includes(a))] : ordered;
       for (let a of display) {
         if (courtDetail && !courtPins.has(a.id) && a !== highlight) continue;
-        if (a.id === 'canteen' && a !== highlight) continue;
+        if ((a.id === 'canteen' || a.id === 'eastupper') && a !== highlight) continue;
         if (
           yard &&
           !westPins.has(a.id) &&
@@ -867,7 +882,7 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
         if (laneLandmark && w<550) {
           const left=x-bw/2-16,right=x+bw/2+16;
           if (a.id==='eastgate') candidates.unshift([right,y],[right,y-gap]);
-          if (a.id==='qinxue') candidates.unshift([left,y],[left,y-gap]);
+          if (a.id==='eastwalk') candidates.unshift([left,y],[left,y-gap]);
           if (a.id==='eastwalk') candidates.unshift([right,y+8],[x,y+gap]);
         }
         if (anchor?.a === a) candidates.unshift([anchor.x, anchor.y]);
@@ -1219,12 +1234,20 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
       go(findSpot(wx >= join.left - 0.23 ? 'parkstairs' : 'bikes'));
       return;
     }
-    if(wx>56.6&&wz>=-81.66&&wz<=-71.554) {
+    if(wx>EAST.left-.15 && Math.abs(wz-EAST.z)<1.76) {
       go(findSpot('eastgate'));
       return;
     }
-    if (structure && wx > 30 && wz < -48) {
-      go(findSpot(wz < -74 ? 'qinxue' : 'eastwalk'));
+    if (inYiReturn(wx,wz)) {
+      go(findSpot('blueglass'));
+      return;
+    }
+    if (wx>south.tangent && wx<=south.east && wz>south.south && wz<lane.court) {
+      go(findSpot('yicorner'));
+      return;
+    }
+    if (structure && wx > yi.east && wz < -48) {
+      go(findSpot('eastwalk'));
       return;
     }
     if (structure && wx > 12 && wx < 30 && Math.abs(wz - 13) < 10) {
