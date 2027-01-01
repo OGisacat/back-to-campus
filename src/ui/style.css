@@ -1355,14 +1355,6 @@ dialog[open] {
   overflow: visible;
   fill: #090b10;
   stroke: none;
-  filter: blur(6px);
-}
-#glare {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse at 48% 54%, #fff9e6e3, #ffdcaa82 40%, #6d392116 77%),
-    linear-gradient(170deg, #f0b27a44, #ffeecc33);
 }
 #bellPanel {
   width: min(93vw, 454px);
@@ -4204,11 +4196,6 @@ body.festival #stamp{background:#ab2427;border-color:#ffc567}
 #authorNote a[href^="mailto:"] {-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 
 html[data-start] #hud .glass { backdrop-filter:none; -webkit-backdrop-filter:none }
-html[data-start] #blink svg { filter:none }
-html[data-start] #blink #glare { display:none }
-html[data-start] #blink #frontHaze {
-  z-index:auto; opacity:1; transform:none; filter:none; transition:none;
-}
 #graphicsHelp:not([hidden]) {
   position:fixed; z-index:40; inset:auto 14px max(26px,env(safe-area-inset-bottom));
   width:fit-content; max-width:calc(100% - 28px); margin:auto;

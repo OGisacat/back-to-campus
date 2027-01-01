@@ -135,11 +135,11 @@ async function test() {
     });
     const r = await page.evaluate(() => window.testRooms());
     console.log(JSON.stringify(r));
-    assert.equal(r.rooms, 70);
-    assert.equal(r.stalls, 210);
-    assert.equal(r.men, 35);
-    assert.equal(r.urinals, 105);
-    assert.equal(r.screens, 70);
+    assert.equal(r.rooms, 78);
+    assert.equal(r.stalls, 234);
+    assert.equal(r.men, 39);
+    assert.equal(r.urinals, 113);
+    assert.equal(r.screens, 74);
     assert.deepEqual(r.bad, []);
     assert.deepEqual(errors, []);
   } finally {

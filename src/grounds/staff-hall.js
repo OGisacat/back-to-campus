@@ -1,11 +1,10 @@
-// The low building and closed gate form one street frontage. Use the
-// photographed roofline and alumni recollections for the proportions.
-// The interior, including the stair position, is illustrative.
+// Position from the school plan shown at 00:35 and 01:05 in the campus tour.
+// The photographs do not settle the elevation, window spacing or floor count.
+// This is an illustrative low dining hall with a walkable public room.
 import { half, PI, labelTexture, liveSurface } from '../engine/kit.js';
 import { kunming } from '../shared/campus-time.js';
 
-export const HALL = Object.freeze({ x: 49, z: -60.4, w: 21.6, d: 12, upper: 4.36, roof: 8.02,
-  foot: -2.085, head: -8.88, stairZ: 4.438, stairWidth: 1.774 });
+export const HALL = Object.freeze({ x: 49, z: -60.4, w: 21.6, d: 12 });
 export const insideHall = (x, z) => Math.abs(x - HALL.x) < HALL.w / 2 && Math.abs(z - HALL.z) < HALL.d / 2;
 
 export function staffHall(k) {
@@ -19,6 +18,7 @@ export function staffHall(k) {
     metal = 0x738084,
     silver = 0xc2c8c2,
     dark = 0x324643,
+    ruby = 0x843d32,
     steel = 0x929a9b;
   const beam = (x, y, z, w, h, d, c, m = mat.base) => box(x, y, z, w, h, d, c, m, false);
   const sign = (s, x, y, z, w, h, ink, bg) =>
@@ -42,85 +42,25 @@ export function staffHall(k) {
     k.layout.push(k.footprint(0, 0, w, d));
     ground(0, 0, w, d, 0xd6cfbf, 0.055, mat.tile);
     deck(0, 0, w, d, 0.055);
-    const { upper, roof, foot, head, stairZ, stairWidth } = HALL;
-    const height = roof - upper, halfWidth = w/2, halfDepth = d/2;
-    // The slab has a real cut-out along the south wall. A single slab
-    // through the entire stair would trap a walker halfway up the flight.
-    function slab(left, right, back, front) {
-      const a=(left+right)/2, b=(front+back)/2;
-      box(a, upper-.102, b, right-left,.204,front-back,cream,mat.facade);
-      box(a, upper-.013, b, right-left,.026,front-back,0xdad6ca,mat.tile,false);
-      deck(a,b,right-left,front-back,upper);
-    }
-    const inside=stairZ-stairWidth/2, outside=stairZ+stairWidth/2;
-    slab(-halfWidth, halfWidth, -halfDepth, inside);
-    slab(-halfWidth, head, inside, halfDepth);
-    slab(foot, halfWidth, inside, halfDepth);
-    slab(head, foot, outside, halfDepth);
-    const span=foot-head, mid=(foot+head)/2, count=25, tread=span/count;
-    local(mid,0,stairZ,-half,()=>k.ramp(0,-span/2,span/2,stairWidth,.055,upper));
-    for (let i=0;i<count;i++) {
-      const x=foot-tread*(i+.5), top=.055+(i+1)*(upper-.055)/count;
-      // The visible stair is masonry, not an open flight. The ramp
-      // carries the walker, while the solid risers block lower entries
-      // from the high end without introducing bumps on the walking plane.
-      if(i>0)wall(x,stairZ,tread+.002,stairWidth,0,top-(upper-.055)/count-.024).pad=.018;
-      box(x,top/2,stairZ,tread+.002,top,stairWidth,0xc4bcad,mat.granite,false);
-      box(x+.009,top-.021,stairZ,tread+.021,.04,stairWidth+.018,cream,mat.granite,false);
-      beam(x+tread*.32,top+.004,stairZ,.025,.008,stairWidth-.08,stone);
-      for (const z of [inside,outside]) {
-        if(i%2===0) pole(x,top+.398,z,.021,.98,metal);
-        wall(x,z,tread,.063,.03,top).pad=.07;
-        k.railing(x,z,tread,.057,top-.02,top+.954).pad=.112;
+    box(0, 4.36, 0, w + 0.85, 0.34, d + 0.85, 0xc7bca8, mat.facade);
+    box(0, 4.56, 0, w + 1.04, 0.105, d + 1.04, cream);
+    wall(0, 0, w + 1.04, d + 1.04, 4.18, 4.62);
+    // Low parapet, service vents and the projecting, pale concrete cornice.
+    for (const s of [-1, 1]) {
+      for (const [a, b, W, D] of [
+        [0, s * 5.9, w, 0.22],
+        [s * 10.69, 0, 0.22, d],
+      ]) {
+        box(a, 4.82, b, W, 0.54, D, plaster, mat.facade);
+        box(a, 5.101, b, W + 0.14, 0.095, D + 0.14, cream);
+        wall(a, b, W + 0.14, D + 0.14, 4.53, 5.15);
       }
-    }
-    for(const z of [inside,outside]) {
-      for(const h of [.39,.95])
-        k.stick([foot,.055+h,z],[head,upper+h,z],h>.5?.036:.017,metal,false);
-      // The guard continues around the stair opening upstairs.
-      k.railing(mid,z,span,.096,upper-.01,upper+1.064).pad=.104;
-      for(let j=0;j<=16;j++) pole(head+j*span/16,upper+.522,z,.019,1.05,metal,7);
-      for(const h of [.22,.548,1.052]) beam(mid,upper+h,z,span,.044,.062,h>1?0x744e38:metal);
-    }
-    k.railing(foot,stairZ,.094,stairWidth,upper-.01,upper+1.066).pad=.104;
-    for(let j=0;j<=4;j++) pole(foot,upper+.522,inside+j*stairWidth/4,.019,1.05,metal,7);
-    for(const h of [.22,.548,1.052]) beam(foot,upper+h,stairZ,.062,.044,stairWidth,h>1?0x744e38:metal);
-    // Warm plaster, recessed window bands and a shallow flat roof.
-    function upperWall(length, bays) {
-      const unit=length/bays, sill=1.047, top=2.715;
-      wall(0,0,length,.263,upper,roof);
-      box(0,upper+sill/2,0,length,sill,.276,0xe1d9c6,mat.facade);
-      box(0,roof-(height-top)/2,0,length,height-top,.276,cream,mat.facade);
-      for (const [y,h,t,c] of [[-.159,.31,.093,trim],[.062,.146,.201,cream],[sill,.079,.147,0xece7db],
-          [top+.076,.126,.129,trim],[height-.106,.195,.279,cream]]) {
-        box(0,upper+y,.134,length+.3,h,t,c,mat.facade,false);
-      }
-      for(let j=0;j<bays;j++) {
-        const a=unit*(j+.5)-length/2;
-        const width=unit-.624, mid=upper+(top+sill)/2;
-        for (const s of [-1,1]) {
-          box(a+s*(unit-.312)/2,mid,0,.312,top-sill,.275,cream,mat.facade);
-          beam(a+s*width/2,mid,.052,.079,top-sill,.162,silver);
-        }
-        k.put('plane',a,mid,.026,width,top-sill,1,0xe4edef,mat.sash,0,false,true);
-        for (const h of [sill+.033,top-.437,top-.03]) beam(a,upper+h,.065,width,.052,.138,trim);
-        for (let n=-1;n<=1;n++) beam(a+n*width/4,mid,.071,.059,top-sill,.123,trim);
-        box(a,upper+sill-.015,.061,width+.215,.09,.483,0xf2ecdd,mat.granite,false);
-      }
-    }
-    for (const s of [-1,1]){
-      local(0,0,s*(halfDepth-.13),s>0?0:PI,()=>upperWall(w,6));
-      local(s*(halfWidth-.13),0,0,s*half,()=>upperWall(d,3));
-    }
-    box(0,roof+.021,0,w+.72,.238,d+.72,trim,mat.facade);
-    box(0,roof+.191,0,w+.873,.112,d+.873,cream,mat.facade);
-    box(0,roof+.264,0,w-.22,.06,d-.22,0xaaa79c,mat.granite);
-    wall(0,0,w+.873,d+.873,roof-.1,roof+.287);
-    for(const s of [-1,1]) {
-      for(const [a,b,W,D] of [[0,s*(halfDepth-.105),w,.215],[s*(halfWidth-.105),0,.215,d]]){
-        box(a,roof+.475,b,W,.481,D,0xd8d0bf,mat.facade);
-        box(a,roof+.729,b,W+.101,.087,D+.101,cream,mat.granite);
-        wall(a,b,W,D,roof+.216,roof+.78).pad=.09;
+      for (const a of [2.4, 7.15]) {
+        box(s * a, 4.99, -4.68, 1.68, 0.82, 0.93, metal, mat.gray);
+        box(s * a, 5.53, -4.68, 1.41, 0.42, 0.77, dark);
+        box(s * a, 5.77, -4.68, 1.93, 0.14, 1.18, silver);
+        wall(s * a, -4.68, 1.9, 1.14, 4.58, 5.84);
+        for (let i = 0; i < 3; i++) beam(s * a, 5.42 + i * 0.106, -4.272, 1.48, 0.04, 0.087, silver);
       }
     }
     // Paired transoms above tall screened openings. The eye-level glazing
@@ -169,7 +109,7 @@ export function staffHall(k) {
       box(side * 1.86, 1.46, 5.87, 0.72, 2.87, 0.128, 0xb4c6c7, mat.glass);
       for (const y of [0.18, 1.01, 2.74]) beam(side * 1.86, y, 5.87, 0.72, 0.084, 0.166, silver);
       wall(side * 1.98, 5.87, 1.065, 0.5, 0, 3.24);
-      local(side * 1.495, 0, 5.93, side * half, () => {
+      local(side * 1.495, 0, 5.93, -side * half, () => {
         const a = -side * 0.731;
         beam(a, 1.46, 0, 1.453, 2.79, 0.083, 0x90a8a9, mat.glass);
         for (const y of [0.112, 0.882, 2.794]) beam(a, y, 0, 1.498, 0.093, 0.141, silver);
@@ -188,8 +128,10 @@ export function staffHall(k) {
     }
     box(0, 3.177, 6.957, 6.77, 0.221, 2.52, cream, mat.facade);
     box(0, 3.377, 8.17, 6.85, 0.273, 0.157, trim, mat.granite);
-    box(0, 3.486, 8.142, 6.98, .079, .29, cream, mat.granite);
-    wall(0, 6.96, 7.18, 2.71, 3.045, 3.516);
+    box(0, 3.816, 8.148, 6.94, 0.942, 0.239, ruby);
+    box(0, 4.324, 8.161, 7.25, 0.146, 0.457, cream);
+    sign('教 工 食 堂', 0, 3.829, 8.274, 5.58, 0.853, '#ffe7ae');
+    wall(0, 6.96, 7.18, 2.71, 3.045, 4.41);
     // The kitchen is behind a continuous counter. A broad central aisle
     // leads straight here and both side aisles clear the seated diners.
     box(0, 0.554, -3.39, 21.24, 1.0, 0.65, 0xb6c8be, mat.tile);
@@ -293,24 +235,14 @@ export function staffHall(k) {
     }
     for (const s of [-1, 1])
       for (const a of [2.882, 5.766, 8.65]) {
-        for (const b of [0.07, 3.376]) if (s>0 || b<1) table(a * s, b);
+        for (const b of [0.07, 3.376]) table(a * s, b);
       }
     for (const a of [-8.32, -4.16, 0, 4.16, 8.32]) {
-      const length=a<0 ? 9.16 : 11.69;
-      beam(a, 4.051, (length-11.69)/2, 0.241, 0.271, length, trim);
-      for (const b of (a<0?[-1.04]:[-1.04, 3.413])) {
+      beam(a, 4.051, 0, 0.241, 0.271, 11.69, trim);
+      for (const b of [-1.04, 3.413]) {
         beam(a, 3.822, b, 1.686, 0.102, 0.313, metal);
         beam(a, 3.761, b, 1.555, 0.043, 0.252, 0xfff8d8);
       }
     }
-    local(0,upper-.055,0,0,()=>{
-      for (const a of [-7.13,-3.77,1.87,5.23,8.59]) {
-        for(const b of [-3.264,.42])table(a,b);
-        for(const b of [-2.87,1.913]){
-          beam(a,height-.153,b,1.642,.085,.327,metal);
-          beam(a,height-.208,b,1.525,.036,.257,0xfff9d8);
-        }
-      }
-    });
   });
 }

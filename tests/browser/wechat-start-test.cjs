@@ -30,6 +30,7 @@ function observe(key) {
   const copy=CanvasRenderingContext2D.prototype.drawImage;
   CanvasRenderingContext2D.prototype.drawImage=function(source,...args){
     if (source?.id==='main') state.copies++;
+    if (this.canvas.id==='miniArt') state.styleSource=source?.id;
     return copy.call(this,source,...args);
   };
   const gl=WebGL2RenderingContext.prototype;
@@ -39,7 +40,11 @@ function observe(key) {
       if (this.canvas.id==='main') {
         // Capture at the interruption point. On a slow renderer the
         // 2.8 s success timer can expire while Playwright reads the card.
-        if (!state.draws) state.firstDrawMark=sessionStorage.getItem(key);
+        if (!state.draws) {
+          state.firstDrawMark=sessionStorage.getItem(key);
+          state.firstPhase=document.body.dataset.intro;
+          state.lidsClosed=document.getElementById('blink').hidden;
+        }
         state.draws++;
         if (state.failDraw) throw Error('Simulated first frame failure');
       }
@@ -58,8 +63,14 @@ function observe(key) {
   document.addEventListener('click',()=>{
     if(document.body.dataset.intro!=='opening')return;
     state.snapshot=sessionStorage.getItem(key);
-    state.staticFrame=!!document.querySelector('#blink #frontHaze')?.style.backgroundImage;
-    state.withoutFilters=getComputedStyle(document.querySelector('#main')).filter==='none';
+    state.hidePhoto=document.querySelector('#loading').hidden &&
+      document.querySelector('#openingPhoto').getClientRects().length===0;
+    state.lidsOnly=!document.querySelector('#blink img,#blink canvas,#frontHaze,#glare') &&
+      !!document.querySelector('#blink:not([hidden]) #lidTop');
+    state.withoutFilters=['#main','#blink svg'].every(sel=>{
+      const style=getComputedStyle(document.querySelector(sel));
+      return style.filter==='none' && style.transform==='none';
+    });
   });
 }
 
@@ -118,11 +129,12 @@ async function run() {
     assert.equal(await mode(),'ios');
     assert.equal(await mark(),null);
     const dims=await p.evaluate(()=>{
-      const main=document.getElementById('main'),cover=document.getElementById('frontHaze');
-      const photo=document.getElementById('openingPhoto');
-      return [main.width*main.height,cover.style.backgroundImage.includes(photo.currentSrc || photo.src),getComputedStyle(cover).filter];
+      const main=document.getElementById('main'), photo=document.getElementById('openingPhoto');
+      const backdrop=getComputedStyle(document.getElementById('loading'),'::before');
+      return [main.width*main.height, !document.getElementById('frontHaze'),
+        getComputedStyle(photo).filter, !backdrop.backgroundImage.includes('url(')];
     });
-    assert(dims[0]<490000 && dims[1] && dims[2]==='none',JSON.stringify(dims));
+    assert(dims[0]<490000 && dims[1] && dims[2]==='none' && dims[3],JSON.stringify(dims));
     assert.equal((await state()).draws,0,'no 3D render to prepare the cover');
     assert.equal(visits,0);
     await shot('cover');
@@ -130,22 +142,21 @@ async function run() {
     await play();
     await invited();
     const first=await state();
-    assert(first.staticFrame && first.withoutFilters);
+    assert(first.hidePhoto && first.lidsOnly && first.withoutFilters);
+    assert.equal(first.firstPhase,'opening');
+    assert(first.lidsClosed,'render the 3D scene before the eyelids open');
     assert(first.draws>0);
     assert.equal(first.copies,0,'neither the opening nor the style thumbnail reads back the scene');
-    assert.equal(first.openingDraws,0);
+    assert(first.openingDraws>0,'first visible frame comes from WebGL');
     assert.equal(first.otherSounds,0);
     assert.equal(first.heard,1);
     assert.equal(await p.locator('#frontHaze').count(),0);
-    assert(await p.locator('#miniArt').evaluate(el=>{
-      const photo=document.getElementById('openingPhoto');
-      return el.style.backgroundImage.includes(photo.currentSrc || photo.src);
-    }));
+    assert.equal(first.styleSource,'ticketGate');
     assert.equal(JSON.parse(first.snapshot).count,1);
     await shot('card');
     await p.waitForFunction(key=>sessionStorage.getItem(key)===null,marker);
     assert.equal(visits,1);
-    console.log('Still-only reveal, one bell, invite and first entry OK',dims);
+    console.log('3D reveal without readback, one bell, invite and first entry OK',dims);
     async function interrupt(record) {
       assert(record);
       await p.evaluate(s=>sessionStorage.setItem('pending-test',s),record);

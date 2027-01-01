@@ -208,14 +208,6 @@ async function exercise(browser, mobile) {
     assert.equal(await p.getAttribute('#figureChoice [value=boy]','aria-pressed'),'true');
     assert.equal(await p.getAttribute('#framesOptions [value=round]','aria-pressed'),'true');
     await press('#faceCancel');
-    await go('spot=qinxue');
-    await here('两层小楼');
-    await press('#mini');
-    await p.fill('#query','勤学楼');
-    assert.equal(await p.locator('#places [data-id=qinxue]').count(),0);
-    await press('#atlas .close');
-    await go('spot=eastupper');
-    await here('二楼');
     await go('spot=eastgate');
     await here('东门');
     await shot('eastgate');

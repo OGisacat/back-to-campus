@@ -16,6 +16,7 @@ const wingNames = {
   ys: 'Yi · South',
   zw: 'Zheng · West',
   ze: 'Zheng · East',
+  q: 'Qinxue',
 };
 const typeNames = {
   lecture: 'Lecture room',

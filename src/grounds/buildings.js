@@ -8,7 +8,7 @@ import { schoolWings } from './teaching.js';
 import { frontage } from '../streets/avenue-front.js';
 import { CHENG, LOW, minBase } from './terrain.js';
 import * as T from 'three';
-import { PI, half, TAU, layoutSeed, rand, pick, labelTexture, liveSurface, paintMat } from '../engine/kit.js';
+import { PI, half, TAU, rand, pick, labelTexture, liveSurface, paintMat } from '../engine/kit.js';
 
 const white = 0xf1e9d7,
   stone = 0xd8cfbc,
@@ -104,9 +104,29 @@ export function buildings(k) {
   local(0, minBase, 0, 0, () => wings.northWest());
   local(0, minBase, 0, 0, () => wings.northEast());
   courtFronts(k);
-  // Start the next district at its original seed so changes to the
-  // northeastern block do not rearrange the main courtyard or streets.
-  layoutSeed(652875753);
+  function lowBlock(x, z, w, d, f, tag) {
+    wings.ancillary(x, z, w, d, f, tag);
+    local(x, 0, z + d / 2, 0, () => {
+      for (const sign of [-1, 1]) {
+        box(sign * 2.566, 1.77, 0.93, 0.282, 3.39, 0.31, 0xbfb9aa, mat.granite);
+        wall(sign * 2.566, 0.93, 0.3, 0.32, 0, 3.48);
+        windowBay(sign * w * 0.305, 1.56, 0.16, w * 0.24, 1.844, 4, false);
+      }
+      box(0, 3.06, 1.05, 7.45, 0.28, 2.12, 0xcbbda8, mat.granite);
+      box(0, 3.42, 2.09, 7.64, 0.88, 0.177, 0x77372a);
+      board(
+        0,
+        3.428,
+        2.197,
+        6.66,
+        0.804,
+        labelTexture(tag, { w: 896, h: 154, size: 114, brush: false, ink: '#ffeac6' }),
+      );
+      box(0, 3.926, 2.103, 7.87, 0.14, 0.344, 0xd7c8bb);
+      ground(0, 1.23, 6.65, 2.6, 0xbdb4a1, 0.042, mat.granite);
+    });
+  }
+  lowBlock(49, -87, 27, 9, 4, '勤学楼');
   staffHall(k);
 
   local(0, LOW, 0, 0, () => {

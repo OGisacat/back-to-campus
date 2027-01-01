@@ -14,7 +14,7 @@ import { ritual, schoolBells } from './ui/threshold.js';
 import { photoTour } from './ui/tour.js';
 import festivalViews from './grounds/festival-views.json';
 import { world } from './engine/world.js';
-import { renderQuality } from './engine/render-quality.mjs';
+import { framePacing, renderQuality } from './engine/render-quality.mjs';
 import { liftControls } from './ui/lift-panel.js';
 import { streetMemory } from './streets/street-memory.js';
 import { movement } from './engine/move.js';
@@ -268,9 +268,8 @@ async function start() {
     }
     countArrival();
   }
-  function galleryOpening(canvas, begin) {
-    $('frontHaze').style.backgroundImage = 'url("' + $('scenePhoto').src + '")';
-    ritual({ canvas, begin: () => {boot.guard?.settle(); begin();}, lang: () => english, reduced, arriving });
+  function galleryOpening(enterTour) {
+    ritual({ begin: () => {boot.guard?.settle(); enterTour();}, lang: () => english, reduced, arriving });
   }
   try {
     const checkpoint = (step) => {
@@ -771,7 +770,10 @@ async function start() {
     t0 = 0,
     lastFrame = 0,
     stopped = false,
-    renderScale = firstScale;
+    renderScale = firstScale,
+    presented = false,
+    revealedAt;
+  const shouldDraw = framePacing(recovering || reduced ? 30 : 60);
   const chooseScale=renderQuality(firstScale,!recovering && (constrained || matchMedia('(pointer:coarse)').matches));
   const showPhoto = photoSheet();
   let focus = targetRoom || runWalk || replay ? null : original,
@@ -1053,16 +1055,16 @@ async function start() {
     syncFrames();
   });
   for (const dialog of dialogs) menuState.observe(dialog, { attributes: true, attributeFilter: ['open'] });
-  function thumb() {
+  function thumb(source = arena) {
     const frame = $('miniArt'),
       c = frame.getContext('2d');
-    const w = arena.width,
-      h = arena.height,
+    const w = source.width,
+      h = source.height,
       r = frame.width / frame.height;
     const u = Math.min(w, h * r),
       v = u / r;
     c.filter = poster ? 'none' : 'saturate(1.5) sepia(.3) contrast(1.1)';
-    c.drawImage(arena, (w - u) * 0.5, (h - v) * 0.5, u, v, 0, 0, frame.width, frame.height);
+    c.drawImage(source, (w - u) * 0.5, (h - v) * 0.5, u, v, 0, 0, frame.width, frame.height);
   }
   function toggleStyle() {
     scenic();
@@ -1256,7 +1258,7 @@ async function start() {
     stage.resize();
     map.resize();
     alignCourtToggle();
-    if (!stopped && !(constrained && !ready)) scenic();
+    if (!stopped && (ready || presented)) scenic();
   });
   const graphicsHelp=$('graphicsHelp');
   $('graphicsTour').href=$('bootTour').href;
@@ -1286,7 +1288,7 @@ async function start() {
     stage.mirror.invalidate();
     stage.renderer.shadowMap.needsUpdate = true;
     stopped = false;
-    if (!document.hidden && (ready || !constrained)) scenic();
+    if (!document.hidden && (ready || presented)) scenic();
     syncFrames();
     if (ready) confirmFirstFrame();
     notify(both('画面已恢复', 'Scene restored'));
@@ -1347,8 +1349,8 @@ async function start() {
         Math.sign(target - dayFactor) *
         Math.min(Math.abs(target - dayFactor), reduced ? 2 : Math.min(0.27, 0.00155 * delta));
     inviteAtCourt(t,guide>=0);
-    if (!input && !shifting && t - lastFrame < (reduced ? 120 : constrained ? 70 : 48)) return;
-    const nextScale=chooseScale({time:t,delta,elapsed:t-lastFrame,moving:input,shifting,reduced});
+    if (!shouldDraw(t, input || shifting)) return;
+    const nextScale=chooseScale({time:t,delta,elapsed:t-lastFrame,moving:input,shifting,reduced,revealedAt});
     if(nextScale!==renderScale){
       renderScale=nextScale;
       stage.resize(renderScale);
@@ -1369,24 +1371,31 @@ async function start() {
     foley.update(move.p, stage.kit, stage.traffic.cars, Math.min(1, dayFactor));
     map.update();
   }
-  const openingPhoto = $('openingPhoto');
-  const openingStill = 'url("' + (openingPhoto.currentSrc || openingPhoto.src) + '")';
-  function begin(roadStart = 0) {
-    if (ready) return;
-    roadTime = roadStart;
-    // A deferred first draw runs in the opening callback, outside start().
+  // Keep the launch gesture, first WebGL draw and recovery path together.
+  // No frame copy or full-screen photo is needed between the title and play.
+  function firstFrame() {
+    if (presented || stopped) return true;
     try {
-      if (!stopped) scenic();
+      scenic();
+      presented = true;
+      if (document.body.dataset.intro === 'opening') revealedAt = performance.now();
+      return true;
     } catch (err) {
       stopped = true;
       fatal(err);
-      return;
+      return false;
     }
+  }
+  function begin() {
+    if (ready || !firstFrame()) return;
     ready = true;
     confirmFirstFrame();
-    // Avoid the same GPU readback for the small style button on entry.
-    if (constrained) $('miniArt').style.background = openingStill + ' center / cover';
-    else thumb();
+    // The small style control can reuse the card's gate banner without
+    // reading back a fresh WebGL buffer or showing the invitation subject.
+    if (wake || constrained) {
+      const banner = $('ticketGate');
+      if (banner.complete && banner.naturalWidth) thumb(banner);
+    } else thumb();
     document.body.dataset.ready = '1';
     $('hud').hidden = false;
     // The opening gesture already started the bell. Never queue a second
@@ -1414,45 +1423,14 @@ async function start() {
     if (!wake && !query.has("wxcheck")) onFirstGesture();
     if (query.has('bells') && !query.has('book') && !query.has('feedback')) bells.open();
   }
-  function prepareCover() {
-    const haze = $('frontHaze');
-    // A WebGL -> 2D copy can synchronously wait for the entire first
-    // frame. iOS WeChat already has the right still for this invitation.
-    if (constrained) {
-      haze.style.backgroundImage = openingStill;
-      return;
-    }
-    scenic();
-    const cover = document.createElement('canvas');
-    const scale = Math.min(1, 960 / Math.max(arena.width, arena.height));
-    cover.width = Math.max(1, Math.round(arena.width * scale));
-    cover.height = Math.max(1, Math.round(arena.height * scale));
-    try {
-      const ctx=cover.getContext('2d',{alpha:false});
-      ctx.drawImage(arena, 0, 0, cover.width, cover.height);
-      haze.replaceChildren(cover);
-    } catch {
-      cover.width=cover.height=1;
-      haze.style.backgroundImage = openingStill;
-    }
-  }
   if (wake) {
-    prepareCover();
+    // Keep shader preparation out of the click on regular browsers.
+    // WeChat on iOS defers even the first draw until the real gesture.
+    if (!constrained) scenic();
     boot.guard?.settle();
     boot.phase(9);
     boot.done();
-    ritual({
-      arriving,
-      canvas: arena,
-      lang: () => english,
-      stage,
-      sceneView: rooms.view,
-      begin,
-      seconds,
-      day: dayFactor,
-      poster,
-      reduced,
-    });
+    ritual({ arriving, reveal: firstFrame, lang: () => english, begin, reduced });
   } else begin();
 }
 start().catch(fatal);

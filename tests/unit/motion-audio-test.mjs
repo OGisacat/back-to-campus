@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { renderQuality } from '../../src/engine/render-quality.mjs';
+import { framePacing, renderQuality } from '../../src/engine/render-quality.mjs';
 
 const sound = await import('data:text/javascript;base64,' + readFileSync('src/audio/footfalls.js').toString('base64'));
 const { materials, shoeRate, shoePrint, defaultFootLevel } = sound;
@@ -90,5 +90,43 @@ test('phone quality ceilings keep the iOS reveal small and preserve the recovery
   }finally{
     if(old===undefined)delete globalThis.campusBoot;
     else globalThis.campusBoot=old;
+  }
+});
+
+test('ambient frames retain their cadence at 30, 60, 90 and 120 Hz and input is immediate',()=>{
+  for(const [hz,target] of [[30,30],[30,60],[60,30],[60,60],[90,30],[120,60],[120,30]]){
+    const due=framePacing(target), frames=[];
+    for(let i=0;i<hz*6;i++) {
+      const t=1000*i/hz+.43*Math.sin(2.3*i);
+      if(due(t,false))frames.push(t);
+    }
+    assert.equal(frames.length,Math.min(target,hz)*6);
+    for(let j=1;j<frames.length;j++)
+      assert(Math.abs(frames[j]-frames[j-1]-1000/Math.min(target,hz))<1);
+    assert(due(6080,true));
+    assert(due(6082,true));
+    assert(!due(6083,false));
+    assert(due(58000,false));
+    assert(!due(58002,false));
+  }
+});
+
+test('the opening counts toward phone warmup without resizing during the wink',()=>{
+  const choose=renderQuality(.61,true);
+  const tick=elapsed=>choose({time:14500+elapsed,delta:16.67,elapsed:33.3,moving:false,shifting:false,reduced:false,revealedAt:14500});
+  assert.equal(tick(625),.61);
+  assert.equal(tick(770),1);
+});
+
+test('a long GPU slowdown at rest eases the pixel load once, then recovers on a stable display',()=>{
+  for(const mobile of [true,false]){
+    const choose=renderQuality(1,mobile);
+    let time=6000;
+    const idle=delta=>choose({time:time+=delta,elapsed:delta,delta,moving:false});
+    for(let i=0;i<120;i++)assert.equal(idle(i%7===0?55:33.34),1);
+    for(let i=0;i<150;i++)idle(55);
+    assert.equal(idle(55),mobile ? .89 : .82);
+    for(let i=0;i<120;i++)idle(33.34);
+    assert.equal(idle(33.34),1);
   }
 });

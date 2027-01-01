@@ -25,8 +25,6 @@ async function paths() {
    import {wenhua} from '../../src/streets/wenhua-path.mjs';
    import {SOUTH,GATE,gateHeight} from '../../src/grounds/south-grade.mjs';
    import {footing} from '../../src/audio/foot-surface.js';
-   import {EAST} from '../../src/grounds/east-gate.js';
-   import {HALL} from '../../src/grounds/staff-hall.js';
    import {treadFoot} from '../../src/engine/stair-gait.js';
    import {sweepVehicles} from '../../src/streets/traffic.js';
    import {world} from '../../src/engine/world.js';
@@ -189,21 +187,23 @@ async function paths() {
     }
     m.place([.35,-54.44,0,0,0]);walk('KeyS',23.34);
     record('east-slope-up',.35,-31.1,0);
-    // The gate shares a continuous front with the building. The west path
-    // stays open to the trees, without the old rear wall or an open gate.
-    m.place([36.28,-47.6,0,0,0]);
-    walk('KeyW',30.7);record('west-of-east-building',36.28,-78.3,0);
-    walk('KeyD',16.11);record('back-lane',52.39,-78.3,0);
-    walk('KeyA',16.11);walk('KeyS',30.7);record('east-building-return',36.28,-47.6,0);
-    for(const x of [EAST.left+.4,EAST.left+1.17,EAST.x,EAST.right-1.17]){
-      const pier = x<EAST.left+.75;
-      m.place([x,-47.6,0,0,0]);walk('KeyW',10);
-      out.push({name:'east-gate-shut-'+x,actual:[m.p.x,m.p.z],
-        ok: Math.abs(x-m.p.x)<.1 && Math.abs(m.p.z-EAST.z-(pier?.67:.39))<.11});
-      walk('KeyS',-47.6-m.p.z);record('east-gate-return-'+x,x,-47.6,0);
+    // Keep a walkable bypass to Qinxue on both sides. The entry and the
+    // central aisle must allow a straight walk to the serving counter.
+    for(const x of [36.28,60.91]){
+      m.place([x,-47.6,0,0,0]);
+      walk('KeyW',27.5);record('canteen-bypass-'+x,x,-75.1,0);
+      walk('KeyS',27.5);record('canteen-return-'+x,x,-47.6,0);
     }
-    for(let x=EAST.left-.1;x<65.34;x+=.07){
-      if(m.limits(x,EAST.z,1.69,true)) throw Error('Passable iron gate at '+x);
+    // Approach the east gate from either side of the canteen. Both
+    // paths reach the end of the lane and return, but not the street.
+    for(const x of [36.28,60.91]){
+      m.place([x,-47.6,0,0,0]);
+      walk('KeyW',30.7);walk('KeyD',64.8-x);
+      record('east-gate-approach-'+x,64.8,-78.3,0);
+      walk('KeyD',3.2);
+      out.push({name:'east-gate-shut-'+x,actual:[m.p.x],ok:m.p.x>64.8&&m.p.x<65.52});
+      walk('KeyA',m.p.x-x);walk('KeyS',30.7);
+      record('east-gate-return-'+x,x,-47.6,0);
     }
     m.place([49,-48,0,0,0]);
     walk('KeyW',11.8);record('canteen-in',49,-59.8,.055);
@@ -211,15 +211,6 @@ async function paths() {
     walk('KeyS',14.83);record('canteen-out',49,-48,0);
     m.place([49,-60.33,0,0,0]);
     walk('KeyA',6);record('canteen-table-stop',47.32,-60.33,.055);
-    const upperX=HALL.x+HALL.head-.79, stairZ=HALL.z+HALL.stairZ;
-    m.place([upperX,stairZ,0,0,.055]);walk('KeyD',4);
-    out.push({name:'solid-under-stairs',actual:[m.p.x,m.p.z],
-      ok:m.p.x>upperX+.48 && m.p.x<HALL.x+HALL.head+.07});
-    m.place([HALL.x,-48,0,0,0]);walk('KeyW',-48-stairZ);
-    walk('KeyA',HALL.x-upperX);record('low-building-top',upperX,stairZ,HALL.upper);
-    walk('KeyW',2.7);record('upper-window',upperX,stairZ-2.7,HALL.upper);
-    walk('KeyS',2.7);walk('KeyD',HALL.x-upperX);record('low-building-foot',HALL.x,stairZ,.055);
-    walk('KeyS',-48-stairZ);record('low-building-exit',HALL.x,-48,0);
     m.place([-42.91,-48.5,0,0,0]);walk('KeyS',19.5);
     record('court-to-lane-stops-at-wall',-42.91,-34.42,level(-42.91,-34.45));
     // Turn away from the wall and cross the centre of the shaded lane.
@@ -261,7 +252,7 @@ async function paths() {
     walk('KeyD',7.16);record('yi-exterior-stair-top',beforeSteps+7.16,south.stairZ,3.207);
     walk('KeyA',7.16);walk('KeyS',4.913);record('yi-exterior-stair-return',beforeSteps,-37.65,0);
     // There should be no footprint or room catalog entry for the removed hall.
-    out.push({name:'garden-replaces-hall',actual:[st.kit.rooms.length,st.kit.blocks.length],ok: !st.kit.blocks.some(b=>b.key==='d'||b.key==='q')&&st.kit.rooms.length===185&&st.kit.blocks.find(b=>b.key==='cm')?.rooms.length===2&&st.kit.directory.index.size===72});
+    out.push({name:'garden-replaces-hall',actual:[st.kit.rooms.length,st.kit.blocks.length],ok: !st.kit.blocks.some(b=>b.key==='d')&&st.kit.rooms.length===193&&st.kit.blocks.find(b=>b.key==='cm')?.rooms.length===2&&st.kit.directory.index.size===72});
     m.place([-49,-38.36,-Math.PI/2,0,0]);walk('KeyW',14);
     record('little-gate',-63,-38.36,-1.26);
     // Walk up and back, with a lateral traverse between the two front pairs.

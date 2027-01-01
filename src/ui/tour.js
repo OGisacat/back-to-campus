@@ -125,6 +125,6 @@ export function photoTour(english, query, forced, welcome) {
   if (welcome) {
     el.inert = true;
     $('loading').hidden = false;
-    welcome(el, enterTour);
+    welcome(enterTour);
   } else enterTour();
 }

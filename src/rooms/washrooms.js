@@ -13,6 +13,7 @@ export const serviceRuns = {
   mn: { a: MIN_NORTH.wc0 + 30, b: MIN_NORTH.wc1 + 30, men: 1 },
   mw: { a: MIN_WEST.wc0, b: MIN_WEST.wc1, men: 1 },
   yn: { a: 4.544, b: 10.432, men: 1 },
+  q: { a: 7.694, b: 13.328, men: 1 },
 };
 const pose = (p, yaw, pitch = 0) => [p.x, p.z, yaw, pitch, p.y - level(p.x, p.z) + 0.019];
 const label = (men) => {

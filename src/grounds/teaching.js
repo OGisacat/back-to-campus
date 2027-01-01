@@ -1549,6 +1549,24 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
       });
       seededLayout(1212004,()=>mediaHall(k,{classroom,floorPad,light}));
     },
+    ancillary(x, z, w, d, floors, name) {
+      wing({
+        name,
+        key: 'q',
+        wing: '主楼',
+        compact: true,
+        x,
+        z,
+        w,
+        d,
+        floors,
+        step: 3.65,
+        n: 7,
+        stairs: [[-w / 2 + 2.64, 1]],
+        row: [-w / 2 + 5.1, serviceRuns.q.a, 2],
+        assign: (f, i) => [i + 1, 0, 'reading', f === 1 ? '阅览室' : '自习室'],
+      });
+    },
     zheng(x, z, w, d, west) {
       wing({
         name: '正苑',

@@ -1,7 +1,7 @@
 import { paintNorthCourt } from '../grounds/court-finish.js';
 import { constrained } from '../engine/viewport.mjs';
 import { MEDIA } from '../grounds/media-hall.js';
-import { EAST, GROVE } from '../grounds/east-gate.js';
+import { EAST } from '../grounds/east-gate.js';
 import { faceOfBend } from '../grounds/motto-bank.js';
 import { SOUTH, GATE, edgeRun } from '../grounds/south-grade.mjs';
 import { wenhua, lanePoint, lanes } from '../streets/wenhua-path.mjs';
@@ -40,7 +40,7 @@ const westStair = {x:route.doorX-westDepth/2, z:route.stairZ, w:westDepth, d:MIN
 const westPins = new Set(['sidegate', 'yardlane', 'wenchang', 'alley']);
 const courtPins = new Set(['mediahall','badminton', 'terrace', 'bloom', 'basin', 'innergame']);
 const primaryPins = new Set(
-  'gate zheng track cheng walk wenhua hotel motto min yi court aerial anniversary arcade eastgate eastwalk terrace avenue westbridge weststeps eastbridge northlane slope bikes sidegate streetview bridgewalk bridgeface racks garden'.split(
+  'gate zheng track cheng walk wenhua hotel motto min yi court aerial anniversary arcade qinxue eastgate eastwalk terrace avenue westbridge weststeps eastbridge northlane slope bikes sidegate streetview bridgewalk bridgeface racks garden'.split(
     ' ',
   ),
 );
@@ -259,9 +259,11 @@ function baseMap(ctx, k) {
     rect((SOUTH.left+SOUTH.right)/2,SOUTH.field+(j+.5)*SOUTH.tread,SOUTH.right-SOUTH.left, .287,'#f7e3bb');
     rect(SOUTH.right+edgeRun-(j+.5)*SOUTH.tread,southZ,.287,SOUTH.front-SOUTH.field,'#f7e3bb');
   }
-  rect(EAST.x,EAST.z,EAST.halfSpan*2,.84,'#435d5b');
-  for (const x of [EAST.left+.29,EAST.right-.29]) rect(x,EAST.z,.66,.84,'#f0debd');
-  for (const [x,z] of GROVE) rect(x,z,4.82,4.82,'#638550',2.41);
+  // Show the closed east gate at the end of the lane, not at the dining doors.
+  rect(EAST.x,EAST.z,.78,4.27,'#d87148');
+  rect(EAST.x-1.024,EAST.z+4.083,2.89,3.81,'#fbefcd');
+  rect(EAST.x-1.166,EAST.z+7.332,3.11,3.05,'#436b9a');
+  rect(50.3,-76.09,26.12,1.882,'#dfd1b4');
   const west=WEST_STORE;
   rect((west.left+west.front)/2, (g.back+west.end)/2, west.front-west.left,west.end-g.back,'#526c6c',.19);
   rect((west.front+west.edge)/2, (g.back+g.door)/2, west.edge-west.front,g.door-g.back,'#526c6c',.19);
@@ -794,7 +796,7 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
         highlight && spots.includes(highlight) ? [highlight, ...spots.filter((s) => s !== highlight)] : spots;
       // Show the two landmarks flanking the east gate. On a small map
       // the player marker can consume all three vertical label slots.
-      const eastIds=['eastgate','eastwalk'];
+      const eastIds=['eastgate','qinxue','eastwalk'];
       const eastFocus=!yard && !courtDetail && !street &&
         (eastIds.includes(highlight?.id) || highlight?.id==='canteen' ||
           (p.x>35 && p.z<-49 && p.z>-93));
@@ -802,7 +804,7 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
       const display = eastFocus ? [...priority,...ordered.filter(a=>!priority.includes(a))] : ordered;
       for (let a of display) {
         if (courtDetail && !courtPins.has(a.id) && a !== highlight) continue;
-        if ((a.id === 'canteen' || a.id === 'eastupper') && a !== highlight) continue;
+        if (a.id === 'canteen' && a !== highlight) continue;
         if (
           yard &&
           !westPins.has(a.id) &&
@@ -882,7 +884,7 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
         if (laneLandmark && w<550) {
           const left=x-bw/2-16,right=x+bw/2+16;
           if (a.id==='eastgate') candidates.unshift([right,y],[right,y-gap]);
-          if (a.id==='eastwalk') candidates.unshift([left,y],[left,y-gap]);
+          if (a.id==='qinxue') candidates.unshift([left,y],[left,y-gap]);
           if (a.id==='eastwalk') candidates.unshift([right,y+8],[x,y+gap]);
         }
         if (anchor?.a === a) candidates.unshift([anchor.x, anchor.y]);
@@ -1234,7 +1236,7 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
       go(findSpot(wx >= join.left - 0.23 ? 'parkstairs' : 'bikes'));
       return;
     }
-    if(wx>EAST.left-.15 && Math.abs(wz-EAST.z)<1.76) {
+    if(wx>56.6&&wz>=-81.66&&wz<=-71.554) {
       go(findSpot('eastgate'));
       return;
     }
@@ -1247,7 +1249,7 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
       return;
     }
     if (structure && wx > yi.east && wz < -48) {
-      go(findSpot('eastwalk'));
+      go(findSpot(wz < -74 ? 'qinxue' : 'eastwalk'));
       return;
     }
     if (structure && wx > 12 && wx < 30 && Math.abs(wz - 13) < 10) {

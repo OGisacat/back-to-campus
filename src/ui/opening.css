@@ -50,9 +50,7 @@ body {
   z-index: 3;
   color: #fff8eb;
   background: radial-gradient(ellipse at 50% 30%, #233c43, #0c181d 75%);
-  transition:
-    opacity 0.58s,
-    filter 0.58s;
+  transition: opacity 0.22s ease;
 }
 #loadBody {
   text-align: center;
@@ -107,68 +105,36 @@ body {
 #loading.hide * {
   pointer-events: none;
 }
-/* Opening plate. The photograph underneath is the current, live camera frame. */
+/* The first inline JPEG belongs to the share card. Keep it behind
+   an opaque title screen, never in the scene or the opening eyelids. */
 #loading {
   isolation: isolate;
   z-index: 9;
-  background: radial-gradient(ellipse at 65% 41%, #92795a, #3b5963 46%, #152e34 87%);
   overflow: hidden;
-  transition:
-    opacity 0.47s ease-in,
-    filter 0.44s;
 }
 #openingPhoto {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -4;
+  inset: 0 auto auto 0;
+  max-width: 100%;
+  height: auto;
   pointer-events: none;
-  object-fit: cover;
-  opacity: 0.66;
-  transition: opacity 0.44s ease;
-  filter: blur(7px) saturate(0.84);
-  transform: scale(1.05);
-}
-#loading[data-ready='yes'] #openingPhoto {
-  opacity: 0;
-}
-#frontHaze,
-#grain {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-#frontHaze {
   z-index: -3;
-  background-position: center;
-  background-size: cover;
-  filter: blur(4px) saturate(0.83);
-  opacity: 0;
-  transform: scale(1.05);
-  transition: opacity 0.4s ease;
 }
-#frontHaze canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-#loading[data-ready='yes'] #frontHaze {
-  opacity: 0.85;
-  animation: slowZoom 21s ease-in-out infinite alternate;
-}
+#grain,
 #loading:before,
 #loading:after {
   position: absolute;
-  content: '';
   inset: 0;
   pointer-events: none;
 }
+#loading:before,
+#loading:after {
+  content: '';
+}
 #loading:before {
   background:
-    linear-gradient(180deg, #0c262fd6 0%, #14232f92 39%, #191e2587 61%, #081f28f2 100%),
-    radial-gradient(ellipse at 50% 51%, #151d2357 20%, #1c232862 50%, #0d1519db);
+    radial-gradient(ellipse at 62% 40%, #c39a5a26, transparent 62%),
+    radial-gradient(ellipse at 48% 45%, #30535b, #16353e 57%, #0c2028 100%);
   z-index: -2;
 }
 #loading:after {
@@ -195,11 +161,6 @@ body {
       215px -327px,
       302px -352px,
       169px -273px;
-  }
-}
-@keyframes slowZoom {
-  to {
-    transform: scale(1.108) translateY(1%);
   }
 }
 .openingBrand {
@@ -428,8 +389,7 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #grain,
-  #frontHaze {
+  #grain {
     animation: none !important;
   }
 }
@@ -552,16 +512,6 @@ body {
   }
 }
 
-/* Avoid intermediate screen-sized filter/zoom buffers in iOS WeChat. */
-html[data-start] #loading,
-html[data-start] #openingPhoto,
-html[data-start] #loading #frontHaze,
-html[data-start] #grain {
-  animation: none;
-  transition: none;
-  filter: none;
-  transform: none;
-}
-html[data-start] #loading[data-ready='yes'] #openingPhoto,
+/* No extra animated or filtered full-screen layers in iOS WeChat. */
+html[data-start] #loading { transition:none }
 html[data-start] #grain { display:none }
-html[data-start] #loading[data-ready='yes'] #frontHaze { animation:none; opacity:.66 }

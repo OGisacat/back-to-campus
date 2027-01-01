@@ -1,7 +1,7 @@
 import {hardCourt} from '../grounds/court-finish.js';
 import { SOUTH, GATE, isLowerStep } from '../grounds/south-grade.mjs';
 import { laneDistance } from '../streets/wenhua-path.mjs';
-import { HALL, insideHall } from '../grounds/staff-hall.js';
+import { insideHall } from '../grounds/staff-hall.js';
 import { onBridge, NORTH, YI_SOUTH, inYiReturn, minDeck, TRACK, CHENG, GARAGE, MIN_HALL as hall, parkingPart, onMinRamp } from '../grounds/terrain.js';
 import { corner } from '../min/corner-stair.js';
 import { pitches } from '../grounds/volleyball.js';
@@ -14,7 +14,7 @@ export function sheltered(p, k) {
   return (
     (p.z > 75 && p.z <= GATE.frontZ + 1.5 && Math.abs(p.x) < 8.2) ||
     (inSpan(p.x, GATE.shop.left, GATE.shop.right) && inSpan(p.z, GATE.shop.back, GATE.shop.front + 1.2)) ||
-    (p.y < HALL.roof && insideHall(p.x, p.z)) ||
+    (p.y < 4.3 && insideHall(p.x, p.z)) ||
     (p.y < minDeck(7) && inYiReturn(p.x,p.z)) ||
     k.blocks.some((b) => p.y < b.y + b.height && (inRect(p.x,p.z,b) || b.returns?.some(r=>inRect(p.x,p.z,r)) || (b.annex && inRect(p.x,p.z,b.annex))))
   );
@@ -53,7 +53,6 @@ export function footing(p, k) {
   }
   if (k.rooms?.some(r=>r.kind==='office'&&Math.abs(sole-r.y)<.34&&inRect(x,z,r))) return 'wood';
   if (k.flights.some((s) => inRect(x, z, s) && sole >= s.y - 0.1)) return 'steps';
-  if (inSpan(x, HALL.x+HALL.head, HALL.x+HALL.foot) && Math.abs(z-HALL.z-HALL.stairZ)<HALL.stairWidth/2 && sole<HALL.upper) return 'steps';
   if (sheltered(p, k)) return 'tile';
   if (inSpan(z, NORTH.right, NORTH.left) && inSpan(x, -69.5, NORTH.upperX)) return 'asphalt';
   if (k.modernCourt && inSpan(z,41,66) && inSpan(x,-30,-5) && Math.hypot(x+30,z-41)>25) return 'paving';

@@ -344,9 +344,9 @@ export async function grounds(k, checkpoint) {
   // Fences define the edges of the miniature environment.
   for (let [x, z, n, a] of [
     [-60, -69.62, 14, half],
-    // The east gate now returns from the small building. Close the
-    // former gap at the end of the back lane.
-    [66,-9,42,half],
+    // Leave the opening beside the staff canteen between two fence bays.
+    [66,-88.8,4,half],
+    [66,1.5,37,half],
     [3, -98, 30, 0],
   ]) {
     local(x, x<65 && z < -55 ? LOW : 0, z, a, () => {

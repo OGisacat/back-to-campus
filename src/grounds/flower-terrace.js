@@ -257,18 +257,17 @@ export function raisedGarden(k, plants) {
 }
 
 // Tree wells border the approach, with a continuous path beside the
-// west side of the small building. Keep its front and gate clear.
+// dining hall running north towards Qinxue. Keep both aisles clear.
 export function eastApproach(k, plants) {
   const { ground, put, mat } = k;
   for (const [x, z, r] of [
-    // Leave room for the full crown beyond the upstairs windows.
-    [63.72, -69.21, 0.704],
+    [63.01, -66.876, 0.927],
     [37.43, -40.17, 0.927],
     [59.06, -40.724, 0.927],
-    [55.66, -73.48, 0.963],
-    [63.73, -62.24, 0.632],
-    [40.24, -72.31, 0.816],
-    [53.377, -41.772, 0.963],
+    [62.14, -53.19, 1.16],
+    [62.81, -62.25, 0.969],
+    [38.65, -69.76, 0.878],
+    [61.71, -46.191, 0.963],
   ]) {
     plants.planter(x, z, 2.718, 2.819, 0, false);
     plants.tree(x, z, r, 'green', 0.22, 1);

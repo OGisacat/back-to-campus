@@ -273,16 +273,9 @@ export function schoolBells(lang, enabled = true, onSound = () => {}, unlockedCo
     },
   };
 }
-export function ritual({ canvas, arriving, lang, sceneView, begin, stage, seconds, day, poster, reduced }) {
-  const loading = $('loading'),
-    enter = $('enter'),
-    lids = $('blink');
-  let triggered = false,
-    finished = false,
-    roadTime = 0,
-    raf = 0;
-  const hud = $('hud');
-  const finalPose = sceneView?.();
+export function ritual({ arriving, lang, reveal, begin, reduced }) {
+  const loading = $('loading'), enter = $('enter'), lids = $('blink');
+  let triggered = false, finished = false, raf = 0;
   $('status').hidden = true;
   document.querySelector('.loadBar').hidden = true;
   enter.hidden = false;
@@ -292,30 +285,24 @@ export function ritual({ canvas, arriving, lang, sceneView, begin, stage, second
   const txt = recovering ? (lang() ? 'Enter in lighter mode' : '轻量进入') :
     (lang() ? 'Open your eyes' : '睁开眼睛');
   $('enterWord').textContent = txt;
-  function finish() {
-    if (finished) return;
+  function detach() {
     finished = true;
     cancelAnimationFrame(raf);
     document.removeEventListener('visibilitychange', resume);
     window.removeEventListener('pageshow', resume);
-    loading.hidden = true;
-    const haze = $('frontHaze');
-    const cover = haze.querySelector('canvas');
-    if (cover) {
-      cover.width = cover.height = 1;
-      cover.remove();
-    }
-    haze.style.backgroundImage = '';
-    if (constrained) haze.remove();
+    document.removeEventListener('keydown', handle, true);
+    enter.onclick = loading.onclick = lids.onclick = null;
     loading.inert = false;
     lids.hidden = true;
     document.body.dataset.intro = 'done';
-    canvas.style.filter = '';
-    canvas.style.transform = '';
-    document.removeEventListener('keydown', handle, true);
-    enter.onclick = loading.onclick = lids.onclick = null;
-    begin(roadTime);
-    if (!reduced && !constrained && stage) hud.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 360, easing: 'ease-out' });
+  }
+  function finish() {
+    if (finished) return;
+    detach();
+    loading.hidden = true;
+    begin();
+    if (!reduced && !constrained && reveal)
+      $('hud').animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 275, easing: 'ease-out' });
   }
   function resume() {
     if (triggered && !finished && !document.hidden) finish();
@@ -350,46 +337,26 @@ export function ritual({ canvas, arriving, lang, sceneView, begin, stage, second
       finish();
       return;
     }
-    lids.hidden = false;
-    // No accidental Tab/Space activation of the now invisible sound controls.
+    // Render the real camera once on the opening gesture. Start the
+    // clock after shader setup so a slow first frame cannot skip the reveal.
     loading.inert = true;
-    if (constrained) {
-      // Reveal the bounded still, not a new WebGL frame under a
-      // full-screen animated blur. Retire the loading layers at once.
-      lids.prepend($('frontHaze'));
-      loading.hidden = true;
-      document.addEventListener('visibilitychange', resume);
-      window.addEventListener('pageshow', resume);
-    } else loading.classList.add('hide');
+    loading.hidden = true;
+    if (reveal && !reveal()) {
+      detach();
+      return;
+    }
+    lids.hidden = false;
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('pageshow', resume);
     const start = performance.now();
-    let last = 0;
-    // Keep the wink recognisable, without holding a black frame or
-    // making a returning visitor wait several seconds for movement.
-    const keys = [
-      [0, .08],
-      [.31, .51],
-      [.46, .39],
-      [.86, .93],
-      [1.04, 1],
-      [1.22, 1],
-    ];
     function run(time) {
       if (finished) return;
-      const t = Math.max(0,time - start) / (constrained ? 705 : 1000);
-      if (t >= 1.22) {
-        finish();
-        return;
-      }
-      let k = 1;
-      while (k < keys.length - 1 && t > keys[k][0]) k++;
-      const a = keys[k - 1],
-        b = keys[k];
-      const eye = a[1] + (b[1] - a[1]) * ease((t - a[0]) / (b[0] - a[0]));
-      const stretch = eye * 787,
-        edge = eye * eye * 611 - 1;
-      const mid = 506 - 49 * ease((t - .09) / .78) + 12 * (1 - eye);
-      const U = mid - edge,
-        L = mid + edge;
+      const t = Math.max(0,time - start) / 620;
+      if (t >= 1) return finish();
+      const eye = .09 + .91 * ease(t);
+      const stretch = eye * 787, edge = eye * eye * 611 - 1;
+      const mid = 510 - 53 * eye;
+      const U = mid - edge, L = mid + edge;
       $('lidTop').setAttribute(
         'd',
         'M -60 -180 H 1060 V ' + U + ' Q 506 ' + (mid - 2 * stretch + edge + 1) + ' -60 ' + U + ' Z',
@@ -398,36 +365,9 @@ export function ritual({ canvas, arriving, lang, sceneView, begin, stage, second
         'd',
         'M -60 1180 H 1060 V ' + L + ' Q 508 ' + (mid + 1.94 * stretch - edge - 1) + ' -60 ' + L + ' Z',
       );
-      if (constrained) {
-        raf = requestAnimationFrame(run);
-        return;
-      }
-      $('glare').style.opacity = String((1 - ease((t - .31) / .85)) * 0.68);
-      const defocus = 1 - ease((t - .38) / .77);
-      canvas.style.filter =
-        'blur(' +
-        10.5 * defocus +
-        'px) brightness(' +
-        (1 + defocus * 0.78) +
-        ') saturate(' +
-        (1 - defocus * 0.42) +
-        ')';
-      canvas.style.transform = 'scale(' + (1 + 0.065 * defocus) + ')';
-      const wobble = 1 - ease(t / 1.11);
-      if (stage && t - last > 0.03) {
-        const eyePose = {
-          ...finalPose,
-          yaw: finalPose.yaw + wobble * 0.008,
-          pitch: finalPose.pitch - wobble * 0.046 + 0.012 * wobble * Math.sin(t * 2.7),
-          y: finalPose.y - 0.094 * wobble,
-        };
-        stage.render(eyePose, seconds + t, Math.min(0.08, t - last), day, poster);
-        roadTime = seconds + t;
-        last = t;
-      }
       raf = requestAnimationFrame(run);
     }
-    raf = requestAnimationFrame(run);
+    run(start);
   }
   enter.onclick = () => wake();
   lids.onclick = finish;

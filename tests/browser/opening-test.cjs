@@ -8,6 +8,19 @@ const cards = require('../../src/shared/invites.json');
 
 function observeAudio() {
   const state = window.observed = { bells: [], meters: [], peak: 0, clips: [], buses: [] };
+  // Check every paint of the reveal, including sharing links whose
+  // first metadata image is a classroom or track thumbnail.
+  state.reveal=[];
+  function opening() {
+    if (document.body?.dataset.intro==='opening') {
+      const main=document.getElementById('main');
+      const clean=getComputedStyle(main).filter==='none' && getComputedStyle(main).transform==='none';
+      state.reveal.push(clean && !document.querySelector('#frontHaze,#blink img,#blink canvas,#glare') &&
+        document.getElementById('loading').hidden && !document.getElementById('openingPhoto').getClientRects().length);
+    }
+    if(!document.body?.dataset.ready)requestAnimationFrame(opening);
+  }
+  requestAnimationFrame(opening);
   let gesture = null;
   const activate = (event) => {
     if (!event.isTrusted) return;
@@ -159,6 +172,10 @@ async function main() {
       if (card.id === 'classroom') await page.touchscreen.tap(22, 215);
       else await page.tap('#enter');
       await verifyBell();
+      if (card.id==='classroom') {
+        const reveal=await page.evaluate(()=>observed.reveal);
+        assert(reveal.length && reveal.every(Boolean),'the entire opening must be free of cover images and blur');
+      }
       if ((await get()).render === '1') {
         assert.match(await page.innerText('#here'), /正门/);
         assert.equal(await page.locator('#notice.arrivalTip, #notice button').count(),0,
