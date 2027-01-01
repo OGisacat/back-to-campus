@@ -273,9 +273,9 @@ export function schoolBells(lang, enabled = true, onSound = () => {}, unlockedCo
     },
   };
 }
-export function ritual({ arriving, lang, reveal, begin, reduced }) {
+export function ritual({ arriving, lang, reveal, focus, begin, reduced }) {
   const loading = $('loading'), enter = $('enter'), lids = $('blink');
-  let triggered = false, finished = false, raf = 0;
+  let triggered = false, finished = false, raf = 0, last = 0, elapsed = 0;
   $('status').hidden = true;
   document.querySelector('.loadBar').hidden = true;
   enter.hidden = false;
@@ -288,89 +288,102 @@ export function ritual({ arriving, lang, reveal, begin, reduced }) {
   function detach() {
     finished = true;
     cancelAnimationFrame(raf);
-    document.removeEventListener('visibilitychange', resume);
+    document.removeEventListener('visibilitychange', visibility);
+    window.removeEventListener('pagehide', pause);
     window.removeEventListener('pageshow', resume);
     document.removeEventListener('keydown', handle, true);
-    enter.onclick = loading.onclick = lids.onclick = null;
+    enter.onclick = loading.onclick = null;
     loading.inert = false;
     lids.hidden = true;
     document.body.dataset.intro = 'done';
   }
   function finish() {
     if (finished) return;
+    focus?.(0);
     detach();
     loading.hidden = true;
     begin();
     if (!reduced && !constrained && reveal)
       $('hud').animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 275, easing: 'ease-out' });
   }
+  function pause() {
+    cancelAnimationFrame(raf);
+    raf = 0;
+  }
   function resume() {
-    if (triggered && !finished && !document.hidden) finish();
+    if (!triggered || finished || document.hidden || raf) return;
+    last = performance.now();
+    raf = requestAnimationFrame(run);
+  }
+  function visibility() {
+    if (document.hidden) pause();
+    else resume();
   }
   function handle(e) {
     if ($('bellPanel').open || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.code === 'Escape') {
+    if (e.code==='Escape') {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (!triggered) wake(true);
-      else finish();
       return;
     }
-    if (
-      (e.code === 'Enter' || e.code === 'Space') &&
-      (e.target === document.body || e.target === enter || triggered)
-    ) {
+    if ((e.code==='Enter' || e.code==='Space') &&
+        (e.target===document.body || e.target===enter || triggered)) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (e.repeat) return;
-      triggered ? finish() : wake();
+      if (!triggered && !e.repeat) wake();
     }
   }
-  function wake(skipAnimation = false) {
+  function wake() {
     if (triggered || finished || document.hidden) return;
     triggered = true;
     document.body.dataset.intro = 'opening';
     // Fire while the click/keydown is still being dispatched. Waiting for
     // a frame, a counter response or the end of the blink loses activation.
     arriving?.();
-    if (reduced || recovering || skipAnimation === true) {
-      finish();
-      return;
-    }
     // Render the real camera once on the opening gesture. Start the
     // clock after shader setup so a slow first frame cannot skip the reveal.
     loading.inert = true;
     loading.hidden = true;
-    if (reveal && !reveal()) {
+    if (reveal && !reveal(reduced || recovering ? 0 : 1)) {
       detach();
       return;
     }
     lids.hidden = false;
-    document.addEventListener('visibilitychange', resume);
+    document.addEventListener('visibilitychange', visibility);
+    window.addEventListener('pagehide', pause);
     window.addEventListener('pageshow', resume);
-    const start = performance.now();
-    function run(time) {
-      if (finished) return;
-      const t = Math.max(0,time - start) / 620;
-      if (t >= 1) return finish();
-      const eye = .09 + .91 * ease(t);
-      const stretch = eye * 787, edge = eye * eye * 611 - 1;
-      const mid = 510 - 53 * eye;
-      const U = mid - edge, L = mid + edge;
-      $('lidTop').setAttribute(
-        'd',
-        'M -60 -180 H 1060 V ' + U + ' Q 506 ' + (mid - 2 * stretch + edge + 1) + ' -60 ' + U + ' Z',
-      );
-      $('lidBottom').setAttribute(
-        'd',
-        'M -60 1180 H 1060 V ' + L + ' Q 508 ' + (mid + 1.94 * stretch - edge - 1) + ' -60 ' + L + ' Z',
-      );
-      raf = requestAnimationFrame(run);
-    }
-    run(start);
+    last = performance.now();
+    run(last);
+  }
+  function run(time) {
+    raf = 0;
+    if (finished || document.hidden) return;
+    // Count visible animation time only. Neither a hidden tab nor a
+    // delayed frame should jump over the blink and into the campus.
+    elapsed += Math.max(0, Math.min(time-last, 80));
+    last = time;
+    const t = elapsed;
+    if (t >= 2050) return finish();
+    // A tentative look, one quick blink, then a slower refocusing gaze.
+    const eye = reduced ? .024 + .976 * ease(t / 2050)
+      : t < 555 ? .024 + .397 * ease(t / 555)
+      : t < 745 ? .421 * (1 - ease((t - 555) / 190))
+      : 1 - (1 - ease((t - 795) / 1255)) ** 1.65;
+    if (!reduced && !recovering) focus?.(1 - .27 * ease(t / 575) - .73 * ease((t - 795) / 890));
+    const stretch = eye * 787, edge = eye * eye * 611 - 1;
+    const mid = 510 - 53 * eye;
+    const U = mid - edge, L = mid + edge;
+    $('lidTop').setAttribute(
+      'd',
+      'M -60 -180 H 1060 V ' + U + ' Q 506 ' + (mid - 2 * stretch + edge + 1) + ' -60 ' + U + ' Z',
+    );
+    $('lidBottom').setAttribute(
+      'd',
+      'M -60 1180 H 1060 V ' + L + ' Q 508 ' + (mid + 1.94 * stretch - edge - 1) + ' -60 ' + L + ' Z',
+    );
+    raf = requestAnimationFrame(run);
   }
   enter.onclick = () => wake();
-  lids.onclick = finish;
   loading.onclick = (e) => {
     if (!e.target.closest('button') && !e.target.closest('#introSounds')) wake();
   };

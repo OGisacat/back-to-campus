@@ -232,6 +232,11 @@ async function main() {
     await open(inviteURL(cards[2]));
     await page.tap('#enter');
     await page.tap('#blink');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Enter');
+    assert.equal((await get()).phase, 'opening', 'extra taps and keys must not skip the blink');
+    assert.equal(await page.locator('body[data-ready]').count(),0);
     await ready();
     const custom = await get();
     assert.deepEqual(custom.clips,[{phase:'opening',gesture:'click'}]);
@@ -250,7 +255,10 @@ async function main() {
     await page.tap('#enter');
     await verifyBell();
     assert.equal(await page.locator('#tour').evaluate(el => !!el.inert),false);
-    await page.goto(schoolBase()+'?opening=0');
+    await open(schoolBase()+'?opening=0');
+    await page.keyboard.press('Escape');
+    assert.equal((await get()).phase,'waiting');
+    await page.goto(schoolBase()+'?spot=gate');
     await ready();
     assert.equal(await page.isVisible('#enter'),false);
     assert.equal((await get()).bells.length,0);

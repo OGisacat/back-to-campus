@@ -217,7 +217,7 @@ export async function world(canvas, checkpoint) {
   resize();
   if (checkpoint) await checkpoint(7);
   const paper = paperLook(renderer);
-  function render(p, sec, dt, timeOfDay, poster = false, actorTime = sec, roadTime = sec) {
+  function render(p, sec, dt, timeOfDay, poster = false, actorTime = sec, roadTime = sec, blur = 0) {
     // The existing window and shadow materials interpolate from day to
     // sunset. At night those lights stay on while the sky grows cooler.
     const dusk = Math.min(timeOfDay, 1);
@@ -261,7 +261,7 @@ export async function world(canvas, checkpoint) {
     classmates.update(p, actorTime, dusk, kit.visibility.frustum, timeOfDay >= 1.5);
     moveDoors(p, dt, kit.visibility.frustum, viewChanged);
     mirror.update(p,kit.visibility.frustum,timeOfDay,dt);
-    paper(scene, camera, poster, timeOfDay < 1.38 ? weather.sunVector : null, dusk);
+    paper.draw(scene, camera, poster, timeOfDay < 1.38 ? weather.sunVector : null, dusk, blur);
   }
   function bank(on) {
     kit.setLayer('bank', on);
@@ -269,6 +269,7 @@ export async function world(canvas, checkpoint) {
   }
   return {
     render,
+    focusOpening: paper.focus,
     mirror,
     utility,
     cubicles,

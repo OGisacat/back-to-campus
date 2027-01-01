@@ -36,12 +36,14 @@ test('class invitation opens in two stages, plain forms and incomplete class det
   }
 });
 
-test('deliberate deep links and explicit opening overrides remain available', () => {
+test('keep deep links but always play the opening for invitations', () => {
   for (const q of ['spot=gate','walk=second','class=102','room=305','view=2','feedback=1','bells','event=1','book=board','wxcheck=1']) {
     assert.equal(entry('?' + q), false, q);
     assert.equal(entry('?' + q + '&opening=1'), true, q);
   }
-  assert.equal(entry('/yuss121/track/?opening=0', 'track'), false);
-  assert.equal(entry('?share=gate&opening=0'), false);
+  assert.equal(entry('/yuss121/track/?opening=0', 'track'), true);
+  assert.equal(entry('?share=gate&opening=0'), true);
+  assert.equal(entry('?opening=0'), true);
+  assert.equal(entry('?class=302&opening=0'), false);
   assert.equal(entry('?tour=1&opening=1'), false);
 });

@@ -9,7 +9,15 @@ export function paperLook(renderer) {
   const projected = new T.Vector3();
   const screen = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2);
   const coarse = matchMedia('(pointer: coarse)').matches;
-  return (scene, camera, print, sun, dusk = 0) => {
+  // During the short waking gesture, refocus the existing render target.
+  // It already contains the gate in the correct projection. Nothing is
+  // copied to a second canvas or synchronously read back to the CPU.
+  function focus(amount) {
+    if (!quad || quad.material.uniforms.defocus.value === amount) return;
+    quad.material.uniforms.defocus.value = amount;
+    renderer.render(quad, screen);
+  }
+  function draw(scene, camera, print, sun, dusk = 0, blur = 0) {
     const { width: w, height: h } = renderer.domElement;
     if (!target) {
       const depth = new T.DepthTexture(w, h, T.UnsignedIntType);
@@ -28,13 +36,14 @@ export function paperLook(renderer) {
             frame: { value: target.texture },
             dist: { value: depth },
             poster: { value: 0 },
+            defocus: { value: 0 },
             sunSpot: { value: new T.Vector3(-1, -1, 0) },
             daylight: { value: 1 },
             size: { value: new T.Vector2(w, h) },
           },
           vertexShader: `varying vec2 uvF;void main(){uvF=uv;gl_Position=vec4(position.xy,0.,1.);}`,
           fragmentShader: `
-    varying vec2 uvF;uniform sampler2D frame,dist;uniform vec2 size;uniform float poster;uniform vec3 sunSpot;uniform float daylight;
+    varying vec2 uvF;uniform sampler2D frame,dist;uniform vec2 size;uniform float poster,defocus;uniform vec3 sunSpot;uniform float daylight;
     float depth(vec2 uv){ float d=texture2D(dist,uv).r;return .08*900./(900.-d*(900.-.08)); }
     float occlude(vec2 d,float z,float radius){
      float f=z-depth(uvF+d);
@@ -49,7 +58,7 @@ export function paperLook(renderer) {
      float g=grain(gl_FragCoord.xy);
      vec3 color=sampleAt(uv);
      float shade=1.;
-     if(z<165.){
+     if(z<165. && defocus<.35){
       float ao=0.;
       #ifdef MOBILE_VIEW
       // Large random rotations leave a stippled shadow on flat walls.
@@ -67,7 +76,7 @@ export function paperLook(renderer) {
        ao+=max(0.,occlude(v,z,r)+occlude(-v,z,r)-.055);
        axis=mat2(.3623,.9321,-.9321,.3623)*axis;
       }
-      shade=1.-min(.68,ao*.099)*(1.-smoothstep(95.,165.,z));
+      shade=1.-min(.68,ao*.099)*(1.-smoothstep(95.,165.,z))*(1.-smoothstep(.04,.35,defocus));
      }
      vec3 east=sampleAt(uv+dx),west=sampleAt(uv-dx),north=sampleAt(uv+dy),south=sampleAt(uv-dy);
      vec3 avg=(east+west+north+south)*.25;
@@ -104,6 +113,24 @@ export function paperLook(renderer) {
          color+=mix(vec3(1.,.475,.22),vec3(1.,.89,.71),daylight)*sum*.011*exp(-12.*d2);
        }
      }
+     if(defocus>0.){
+       // A small, radially weighted aperture in drawing-buffer pixels.
+       // Rotate the samples per pixel to keep bright edges from ghosting.
+       vec2 dir=vec2(cos(g*6.2831853),sin(g*6.2831853));
+       vec2 radius=min(size.x,size.y)*.020*defocus/size;
+       vec3 sum=vec3(0.);
+       float weights=0.;
+       for(int i=0;i<20;i++){
+         float f=(float(i)+.5)/20.;
+         float w=1.-.68*f;
+         sum+=sampleAt(uv+dir*sqrt(f)*radius)*w;
+         weights+=w;
+         dir=mat2(-.737369,.67549,-.67549,-.737369)*dir;
+       }
+       vec3 soft=sum/weights;
+       soft+=daylight*defocus*(.18*soft+vec3(.022,.016,.01));
+       color=mix(color,soft,smoothstep(0.,.22,defocus));
+     }
      vec3 col=pow(clamp(color,vec3(0.),vec3(1.)),vec3(.454545));
      if(poster>.5){
        float edge=clamp(length(sampleAt(uv+dx)-sampleAt(uv-dx))+length(sampleAt(uv+dy)-sampleAt(uv-dy))-.07,0.,1.);
@@ -128,6 +155,14 @@ export function paperLook(renderer) {
        col+=(g-.5)*.013;
        #endif
      }
+     if(defocus>.59){
+       // Brightest on the first glimpse. Let the white veil subside
+       // during the blink, with a gentler response after sunset.
+       vec2 offset=(uv-vec2(.56,.58))*vec2(size.x/size.y,1.);
+       float light=smoothstep(.59,.92,defocus)*(.20+.80*daylight);
+       float halo=.19+.32*exp(-6.8*dot(offset,offset));
+       col=mix(col,vec3(1.,.972,.89),halo*light);
+     }
      gl_FragColor=vec4(col,1.);
     }`,
         }),
@@ -138,6 +173,7 @@ export function paperLook(renderer) {
       target.setSize(w, h);
       quad.material.uniforms.size.value.set(w, h);
     }
+    quad.material.uniforms.defocus.value = blur;
     quad.material.uniforms.poster.value = print ? 1 : 0;
     quad.material.uniforms.daylight.value = 1 - dusk;
     const beacon = quad.material.uniforms.sunSpot.value;
@@ -152,7 +188,8 @@ export function paperLook(renderer) {
     renderer.render(scene, camera);
     renderer.setRenderTarget(null);
     renderer.render(quad, screen);
-  };
+  }
+  return { draw, focus };
 }
 // Locally synthesized environmental sounds. Only a trusted user gesture
 // starts Web Audio, even on a direct room link with no introductory screen.

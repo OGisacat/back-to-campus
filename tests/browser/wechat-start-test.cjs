@@ -225,7 +225,7 @@ async function run() {
     }
     assert.equal((await state()).heard,1);
     assert.equal(visits,1);
-    await p.goto(schoolBase()+'?opening=0&life=0');
+    await p.goto(schoolBase()+'?spot=gate&life=0');
     await play();
     assert.equal(await p.getAttribute('body','data-intro'),null);
     assert.equal((await state()).heard,0);

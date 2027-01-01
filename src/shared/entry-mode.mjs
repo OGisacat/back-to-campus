@@ -4,7 +4,9 @@ import { validYear, validClass } from './return-data.mjs';
 // address is also the iOS signing URL, so never redirect it or strip queries.
 export function needsOpening(query, pathname, cover) {
   if (query.has('tour')) return false;
-  if (query.has('opening')) return query.get('opening') !== '0';
+  // Explicit locations still open at their destination. Old diagnostic
+  // links cannot bypass the waking sequence on invitations or the home page.
+  if (query.has('opening') && query.get('opening') !== '0') return true;
   if (query.has('wxcheck')) return false;
 
   // Class invitations reuse the card form URL. Only a valid pair of

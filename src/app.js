@@ -772,7 +772,8 @@ async function start() {
     stopped = false,
     renderScale = firstScale,
     presented = false,
-    revealedAt;
+    revealedAt,
+    defocus = 0;
   const shouldDraw = framePacing(recovering || reduced ? 30 : 60);
   const chooseScale=renderQuality(firstScale,!recovering && (constrained || matchMedia('(pointer:coarse)').matches));
   const showPhoto = photoSheet();
@@ -869,6 +870,7 @@ async function start() {
       alt,
       reduced ? 0 : guide >= 0 ? guide : seconds - actorOrigin,
       roadTime,
+      defocus,
     );
   }
   let guide = -1,
@@ -1373,9 +1375,10 @@ async function start() {
   }
   // Keep the launch gesture, first WebGL draw and recovery path together.
   // No frame copy or full-screen photo is needed between the title and play.
-  function firstFrame() {
+  function firstFrame(blur = 0) {
     if (presented || stopped) return true;
     try {
+      defocus = blur;
       scenic();
       presented = true;
       if (document.body.dataset.intro === 'opening') revealedAt = performance.now();
@@ -1385,6 +1388,11 @@ async function start() {
       fatal(err);
       return false;
     }
+  }
+  function focusOpening(amount) {
+    if (amount === defocus) return;
+    defocus = amount;
+    if (presented && !stopped && !document.hidden) stage.focusOpening(amount);
   }
   function begin() {
     if (ready || !firstFrame()) return;
@@ -1430,7 +1438,7 @@ async function start() {
     boot.guard?.settle();
     boot.phase(9);
     boot.done();
-    ritual({ arriving, reveal: firstFrame, lang: () => english, begin, reduced });
+    ritual({ arriving, reveal: firstFrame, focus: focusOpening, lang: () => english, begin, reduced });
   } else begin();
 }
 start().catch(fatal);
