@@ -157,6 +157,30 @@ async function exercise(browser, mobile) {
     await poke(width*.5,height*.5);
     await p.waitForSelector('#returns[open] #faceOptions');
     await press('#returns .close');
+    if(mobile){
+      // From the white columns the glass used to disappear, leaving
+      // only the dark backboard. Sample the visible strip left of the jamb.
+      await go('view=-41.208,-70.136,.851,.621,.059&life=0');
+      await shot('mirror-porch');
+      const crop=await p.screenshot({clip:{x:196,y:349,width:19,height:60}});
+      const light=await p.evaluate(async src=>{
+        const img=new Image();
+        img.src=src;
+        await img.decode();
+        const canvas=document.createElement('canvas');
+        canvas.width=img.width;canvas.height=img.height;
+        const g=canvas.getContext('2d');
+        g.drawImage(img,0,0);
+        const data=g.getImageData(0,0,img.width,img.height).data;
+        let total=0;
+        for(let i=0;i<data.length;i+=4) total+=data[i+1];
+        return total/(data.length/4);
+      },'data:image/png;base64,'+crop.toString('base64'));
+      assert(light>95,'mirror dark from porch: '+light);
+      await poke(width*.515,height*.5);
+      await p.waitForSelector('#returns[open] #faceOptions');
+      await press('#returns .close');
+    }
     const mirror='view=-39.6,-75.86,1.536,1.571,-0.092&life=0';
     await go(mirror);
     await shot('mirror');

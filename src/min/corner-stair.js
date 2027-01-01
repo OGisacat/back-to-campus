@@ -328,7 +328,7 @@ function hallFront(k) {
       doorRight = entry + opening / 2;
     const cap = 3.817 + rise - hall.floor,
       head = cap - 0.36,
-      transom = 2.462;
+      transom = hall.transom;
     k.wall((left + doorLeft) / 2, 0, doorLeft - left, 0.25, 0, cap);
     k.wall((right + doorRight) / 2, 0, right - doorRight, 0.25, 0, cap);
     k.wall(entry, 0, opening, 0.18, transom, cap).pad = 0.07;
@@ -460,7 +460,8 @@ export function glazedStair(k) {
     );
     for (let j = 0; j < steps; j++) {
       const z = fromZ + dz * (j + 0.5), y = start + rise * (j + 1);
-      box(x, y - 0.117, z, width - 0.016, 0.233, depth + 0.006, 0xcfb993, mat.granite, false);
+      // Keep the core a little below its finish to avoid coplanar faces.
+      box(x, y - 0.133, z, width - 0.016, 0.201, depth + 0.006, 0xcfb993, mat.granite, false);
       box(x, y - 0.021, z, width - 0.009, 0.041, depth + 0.028, 0xe5d3b0, mat.granite, false);
       // A yellow centre line continues over the risers on both flights.
       box(x,y+.003,z,.071,.006,depth+.019,0xca9229,mat.base,false);
@@ -494,8 +495,11 @@ export function glazedStair(k) {
       for (let i = 0; i < n; i++) {
         const y = y0 + ((y1 - y0) * (i + 1)) / n,
           z = z0 - (i + 0.5) * step;
-        box((a + b) / 2, (y + y0) / 2 - 0.026, z, b - a, y - y0 + 0.052, step + 0.002, 0xc9ae8b, mat.granite);
-        box((a + b) / 2, y - 0.023, z, b - a + 0.028, 0.046, step + 0.036, 0xecdbb7, mat.granite, false);
+        // The stone cap covers the core. Equal top faces used to flicker
+        // across the entire width of the steps as the camera climbed.
+        box((a + b) / 2, (y + y0) / 2 - .044, z, b - a, y - y0 + .016, step + .002, 0xc9ae8b, mat.granite);
+        const overhang = i===n-1 ? 0 : .018;
+        box((a+b)/2,y-.023,z+(.018-overhang)/2,b-a+.028,.046,step+.018+overhang,0xecdbb7,mat.granite,false);
         for (const d of [0.024, 0.057])
           box(
             (a + b) / 2,

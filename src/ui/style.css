@@ -3811,7 +3811,7 @@ body.festival #stamp{background:#ab2427;border-color:#ffc567}
   #hud .doorNav button svg {height:14px;width:14px}
   #hud .doorNav kbd {display:none}
   #hud :is(#classActions,#parkingNav,#washroomNav,#stallAction) {top:calc(var(--tools-y) + 131px)}
-  /* Keep the right column clear for the era switch and Grade 9 shortcut. */
+  /* Keep the right column clear for the map and era switch. */
   #hud #classActions, #hud #parkingNav {width:var(--rail);max-width:var(--rail);flex-wrap:nowrap;gap:3px}
   #hud #classActions button, #hud #parkingNav button {
     flex:1 1 auto;min-width:0;min-height:32px;gap:0;white-space:nowrap;
@@ -4059,19 +4059,6 @@ body.festival #stamp{background:#ab2427;border-color:#ffc567}
   #hud #keys #lookMode {min-width:108px;padding-inline:9px}
 }
 
-/* Temporary one-tap return for checking changes around Grade 9. */
-#hud #toSenior {
-  position:absolute;right:var(--inset);width:var(--mapW);height:36px;
-  border:1px solid #f6dfad65;border-radius:20px;
-  display:flex;align-items:center;justify-content:center;gap:6px;
-  pointer-events:auto;white-space:nowrap;padding:0 6px;
-  font-size:clamp(11px,1vw,14px);font-weight:600;color:#ffefcd;
-  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;
-}
-#hud #toSenior svg{width:15px;height:15px;color:#ffcf77}
-#hud #toSenior:active{background:#9e4931}
-[data-walk] #hud #toSenior {display:none}
-@media (max-height:450px),(max-width:380px){#hud #toSenior{height:31px;gap:3px;font-size:10.6px}}
 /* The two surfaces can be compared from the same position. */
 #courtEra{
  position:absolute;right:var(--inset);display:flex;align-items:stretch;

@@ -77,7 +77,9 @@ async function run() {
       await click('#goSecond');
       await p.waitForSelector('body[data-walk="second"]');
       await click('#quitWalk');
-      await click('#toSenior');
+      assert.equal(await p.locator('#hud [data-go="min"]').count(),0);
+      await click('#mini');
+      await click('#places [data-id="min"]');
       await p.waitForFunction(()=>document.querySelector('#here').textContent.includes('敏苑'));
       assert.match(await here(), /敏苑/);
       await click('#mini');

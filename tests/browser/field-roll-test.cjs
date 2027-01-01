@@ -183,8 +183,14 @@ async function check(b, mobile) {
     await click(x, y);
     await verifyOpen();
     assert.equal(loads, 1);
+    const visitCourt=async()=>{
+      await p.click('#mini');
+      await p.click('#places [data-id="court"]');
+      await p.waitForSelector('#atlas',{state:'hidden'});
+      await p.waitForFunction(()=>document.getElementById('here').textContent.includes('初三院子'));
+    };
     // Reading the wall, the toolbar or the board tab all count as seen.
-    await p.click('#toSenior');
+    await visitCourt();
     await p.waitForTimeout(2280);
     assert.equal(await cue.count(),0,'a visitor who read the wall should not be prompted');
     assert.equal(await p.getAttribute('#rankDoor','data-seen'),'1');
@@ -203,14 +209,14 @@ async function check(b, mobile) {
     await cue.click();await verifyOpen();
     await p.reload();await p.waitForSelector('body[data-ready="1"]');
     assert.equal(await p.getAttribute('#rankDoor','data-seen'),'1');
-    await p.click('#toSenior');await p.waitForTimeout(2400);
+    await visitCourt();await p.waitForTimeout(2400);
     assert.equal(await cue.count(),0);
     await p.evaluate(()=>sessionStorage.removeItem('yuss121.roll.viewed'));
     await p.goto(schoolBase()+'?spot=court&life=0');
     await p.waitForSelector('body[data-ready="1"]');
     await p.waitForTimeout(930);
     assert.equal(await cue.count(),0);
-    await p.goto(url);await p.waitForSelector('body[data-ready="1"]');await p.click('#toSenior');
+    await p.goto(url);await p.waitForSelector('body[data-ready="1"]');await visitCourt();
     await cue.waitFor({state:'visible',timeout:6800});
     await p.click('#rankDoor');await verifyOpen();
     assert.equal(await cue.count(),0);

@@ -100,6 +100,37 @@ async function check() {
           expect(count===before+1&&!stage.mirror.moving,'phantom step on return');
           stage.mirror.invalidate();frame();
           expect(count===before+2,'empty mirror after invalidation');
+          // Walk across the old porch cutoff in both directions. The
+          // silver material is for distant views, never for these steps.
+          const aimAtPlate=(x=0)=>{
+            const aim=plate.localToWorld(new T.Vector3(x,0,0)).project(stage.camera);
+            return stage.mirror.hit(view,stage.camera,aim.x,aim.y);
+          };
+          const steps=[
+            [-41.605,-69.43,.445],[-41.208,-70.136,.851],
+            [-40.45,-71.8,1.41],[-39.67,-73.79,1.536],
+          ];
+          for(const [x,z,y] of [...steps,...steps.slice(0,-1).reverse()]){
+            Object.assign(view,{x,z,y,yaw:.621,pitch:.059,feetY:y-1.69});
+            const prev=count;
+            frame();
+            expect(plate.visible && plate.material.map?.isRenderTargetTexture &&
+              count===prev+1,'missing reflection on the entry steps at '+z);
+            if(z===-70.136)expect(aimAtPlate(-.28),'visible glass missed at the entrance');
+          }
+          Object.assign(view,{x:-37.2,z:-72.36,y:1.54,feetY:-.15,yaw:.21});
+          frame();
+          expect(!aimAtPlate(),'mirror tapped through the wall');
+          const near=count;
+          Object.assign(view,{x:-45,z:-55,y:.45,feetY:-1.24,yaw:.37});
+          frame();
+          expect(plate.visible && !plate.material.map && plate.material.color.g>.3 &&
+            count===near && !stage.mirror.moving,'distant glass missing or still rendering');
+          Object.assign(view,{x:-41.208,z:-70.136,y:.851,feetY:-.839,yaw:.621});
+          frame();frame();
+          expect(count===near+1,'stale or constantly redrawn glass on return');
+          stage.mirror.invalidate();frame();
+          expect(count===near+2,'stationary porch reflection lost on resume');
           return {planted, reflections:count};
         }finally{
           r.render=render;

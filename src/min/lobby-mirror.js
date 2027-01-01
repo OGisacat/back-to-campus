@@ -1,7 +1,7 @@
 import { constrained, recovering } from '../engine/viewport.mjs';
 import * as T from 'three';
 import { half, PI, surface } from '../engine/kit.js';
-import { LOW, MIN_HALL as hall } from '../grounds/terrain.js';
+import { LOW, MIN_FIRST as stair, MIN_HALL as hall, minDeck } from '../grounds/terrain.js';
 import { portraitParts, dressPortrait } from '../people/uniform.js';
 import { cutMaterial } from '../people/tailoring.js';
 import { mirrorMotion } from '../people/mirror-motion.js';
@@ -77,20 +77,38 @@ export function mirrorFrame(k) {
 function reflectedRoom(k) {
   const room=new T.Scene();
   room.background=new T.Color(0xc6d7d3);
-  const matrices=[],colors=[],color=new T.Color(),m=new T.Matrix4();
-  for(const mesh of k.scene.children){
-    if(!mesh.isInstancedMesh || mesh.geometry!==k.shapes.box || !mesh.instanceColor || mesh.matrixAutoUpdate)continue;
-    const a=mesh.instanceMatrix.array;
-    for(let n=0;n<mesh.instanceMatrix.count;n++){
-      const i=16*n, cx=a[i+12], cy=a[i+13], cz=a[i+14];
-      if(cx<hall.left-.28||cx>x+.07||cz<hall.back-.6||cz>hall.entrance+.47||cy<base-.31||cy>3.84)continue;
-      mesh.getMatrixAt(n,m);mesh.getColorAt(n,color);
-      matrices.push(m.clone());colors.push(color.clone());
+  const color=new T.Color(),m=new T.Matrix4();
+  const finish=new T.MeshLambertMaterial();
+  for(const shape of [k.shapes.box,k.shapes.pole]){
+    const parts=[];
+    for(const mesh of k.scene.children){
+      if(!mesh.isInstancedMesh || mesh.geometry!==shape || !mesh.instanceColor || mesh.matrixAutoUpdate)continue;
+      const a=mesh.instanceMatrix.array;
+      for(let n=0;n<mesh.instanceMatrix.count;n++){
+        const i=16*n, cx=a[i+12], cy=a[i+13], cz=a[i+14];
+        // The view from the steps goes past the lifts to the stair return.
+        if(cx<hall.left-.28 || cx>x+.07 || cz<stair.back-.19 || cz>hall.entrance+.47 ||
+           cy<base-.31 || cy>minDeck(2)+.08)continue;
+        parts.push([mesh,n]);
+      }
     }
+    if(!parts.length)continue;
+    const batch=new T.InstancedMesh(shape,finish,parts.length);
+    parts.forEach(([source,n],i)=>{
+      source.getMatrixAt(n,m);
+      source.getColorAt(n,color);
+      batch.setMatrixAt(i,m);
+      batch.setColorAt(i,color);
+    });
+    room.add(batch);
   }
-  const mesh=new T.InstancedMesh(k.shapes.box,new T.MeshLambertMaterial(),matrices.length);
-  for(let i=0;i<matrices.length;i++){mesh.setMatrixAt(i,matrices[i]);mesh.setColorAt(i,colors[i]);}
-  room.add(mesh);
+  // The two pairs of leaves on level one come first in this shared
+  // buffer. Their real positions follow the opening and closing doors.
+  const doors=k.scene.getObjectByName('minLiftDoors');
+  const reflectedDoors=new T.InstancedMesh(doors.geometry,doors.material,2*hall.liftXs.length);
+  reflectedDoors.instanceMatrix=doors.instanceMatrix;
+  reflectedDoors.frustumCulled=false;
+  room.add(reflectedDoors);
   return room;
 }
 
@@ -159,30 +177,38 @@ function reflection(k,clothing,mobile) {
 }
 
 export function lobbyMirror(k,renderer,clothing,mobile){
-  const plate = new T.Mesh(k.shapes.plane,new T.MeshBasicMaterial({color:0x83958a}));
+  // The front of the mirror is glass even when the lobby is too far
+  // away to warrant a second render. Never uncover the wooden backing.
+  const silver=new T.MeshBasicMaterial({color:0xb8ccc8});
+  const plate = new T.Mesh(k.shapes.plane,silver);
   plate.name='minMirror';plate.position.set(faceX,center,faceZ);plate.rotation.y=front;plate.scale.set(w,h,1);
   const glass=new T.Mesh(k.shapes.plane,new T.MeshBasicMaterial({map:etching(),transparent:true,depthWrite:false}));
   glass.position.copy(plate.position);glass.position.x+=nx*.006;glass.position.z+=nz*.006;glass.rotation.y=front;glass.scale.copy(plate.scale);
   k.scene.add(plate,glass);
   const bounds=new T.Box3().setFromObject(plate);
   const ray=new T.Raycaster(),mouse=new T.Vector2();
-  let look={outfit:'blue',gender:'girl',face:null},buffer=null,dirty=true;
+  let look={outfit:'blue',gender:'girl',face:null},buffer=null,live=null,dirty=true;
   const last={x:Infinity,y:0,z:0,yaw:0,day:0};
-  function inside(p) {
-    return p.y>base+.7 && p.y<base+3.42 && p.x>hall.left+.14 && depthAt(p)>.09 &&
-      p.z>hall.back+.19 && p.z<hall.entrance+1.93;
+  function nearLobby(p) {
+    // Include the foot of the steps and the whole portico. Their floor is
+    // over a metre lower than the lobby floor. The camera can already see
+    // the glass through the open doors before it climbs the first riser.
+    const dx=p.x-faceX, dz=p.z-faceZ;
+    return p.y>LOW && p.y<minDeck(2) && p.z>hall.back &&
+      (p.z>hall.entrance || p.x>hall.left) &&
+      depthAt(p)>.09 && dx*dx+dz*dz < 14*14;
   }
   return {
     // The reflection lives in an off-screen target. After context loss
     // its pixels are gone even if the visitor has not moved at all.
-    invalidate() { last.x = Infinity; },
+    invalidate() { last.x = Infinity; buffer?.motion.reset(); },
     get moving() { return plate.visible && !!buffer?.motion.moving; },
     choose(outfit,gender,face){
       if(look.outfit===outfit && look.gender===gender && look.face===face)return;
       look={outfit,gender,face};dirty=true;
     },
     hit(p,camera,mx,my){
-      if(!inside(p))return false;
+      if(!nearLobby(p))return false;
       ray.setFromCamera(mouse.set(mx,my),camera);
       const {direction:d,origin:o}=ray.ray;
       const dot=d.x*nx+d.z*nz;
@@ -191,29 +217,35 @@ export function lobbyMirror(k,renderer,clothing,mobile){
       // doorway. Do not accept taps through the adjacent masonry.
       if(o.z>hall.entrance){
         if(d.z>=-.001)return false;
-        const atDoor=o.x+d.x*(hall.entrance-o.z)/d.z;
-        if(Math.abs(atDoor-hall.entry)>hall.opening/2-.075)return false;
+        const toDoor=(hall.entrance-o.z)/d.z;
+        const doorX=o.x+d.x*toDoor, doorY=o.y+d.y*toDoor;
+        if(Math.abs(doorX-hall.entry)>hall.opening/2-.075 ||
+          doorY<base || doorY>base+hall.transom)return false;
       }
       const t=-depthAt(o)/dot;
       return t>0 && t<8.1 && Math.abs(along(o)+t*(d.x*nz-d.z*nx))<w/2+.12 &&
         Math.abs(o.y+t*d.y-center)<h/2+.105;
     },
     update(p,frustum,day,dt=0){
-      const visible=inside(p) && frustum.intersectsBox(bounds);
-      if (!visible && plate.visible && buffer) {
-        buffer.motion.reset();
-        last.x=Infinity;
-      }
+      const visible=depthAt(p)>0 && frustum.intersectsBox(bounds);
       plate.visible=glass.visible=visible;
-      if(!visible)return;
+      if(!visible || !nearLobby(p)){
+        if(plate.material!==silver){
+          buffer.motion.reset();
+          last.x=Infinity;
+          plate.material=silver;
+        }
+        if(visible) silver.color.setHex(0xb8ccc8).multiplyScalar(1-.34*day);
+        return;
+      }
       if(!buffer){
         buffer=reflection(k,clothing,mobile);
-        plate.material.map=buffer.target.texture;plate.material.color.setHex(0xebece5);
-        plate.material.needsUpdate=true;
+        live=new T.MeshBasicMaterial({map:buffer.target.texture,color:0xebece5});
       }
+      plate.material=live;
       const stepping=buffer.motion.advance(p,dt);
       if(dirty){buffer.dress(look);dirty=false;}
-      else if(!stepping && Math.abs(p.x-last.x)+Math.abs(p.y-last.y)+Math.abs(p.z-last.z)<.009 &&
+      else if(!stepping && !k.minLift.moving && Math.abs(p.x-last.x)+Math.abs(p.y-last.y)+Math.abs(p.z-last.z)<.009 &&
         Math.abs(p.yaw-last.yaw)<.01 && Math.abs(last.day-day)<.033)return;
       buffer.draw(renderer,p,day);
       last.x=p.x;last.y=p.y;last.z=p.z;last.yaw=p.yaw;last.day=day;

@@ -193,7 +193,7 @@ export const isMin = key => key === 'mn' || key === 'mw';
 export const MIN_ROOM = Object.freeze({ depth: 7.08, length: 8.42, inset: 1.001 });
 export const MIN_HALL = Object.freeze({
   entrance: -73.614, back: -79.48, left: -45.26, right: -35.06,
-  entry: -39.67, opening: 2.96, floor: 1.106,
+  entry: -39.67, opening: 2.96, transom: 2.462, floor: 1.106,
   // The two cars face the south windows. The public corridor runs behind them.
   liftXs: Object.freeze([-38.57, -36.31]), liftDepth: 1.61, liftWidth: 1.49,
   sideDoor: -78.265, openingWest: 2.116,

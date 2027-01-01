@@ -571,12 +571,10 @@ async function start() {
   syncPeople();
   $('friends').onclick = () => setPeople(!populated, !$('about').open);
   let redraw=false;
-  const surfaceBtn=$('courtEra'), seniorJump=$('toSenior');
+  const surfaceBtn=$('courtEra');
   const alignCourtToggle=()=>{
-    const below=$('mini').offsetTop+$('mini').offsetHeight+7;
-    surfaceBtn.style.top=below+'px';
-    const shifted=matchMedia('(max-height:440px) and (orientation:landscape)').matches;
-    seniorJump.style.top=(below+(!shifted&&!surfaceBtn.hidden?surfaceBtn.offsetHeight+6:0))+'px';
+    const mini=$('mini');
+    surfaceBtn.style.top=mini.offsetTop+mini.offsetHeight+7+'px';
   };
   if(typeof ResizeObserver==='function')new ResizeObserver(alignCourtToggle).observe($('mini'));
   function courtyardSurface(newer,remember=true){
@@ -1308,7 +1306,12 @@ async function start() {
     }
     if (pendingFrame) return;
     t0 = lastFrame = performance.now();
-    if (parked) map.update(true);
+    if (parked) {
+      // On iOS an inactive webview may drop the offscreen image while
+      // the camera stays put. Refresh it on the next visible frame.
+      stage.mirror.invalidate();
+      map.update(true);
+    }
     parked = false;
     redraw = true;
     pendingFrame = requestAnimationFrame(frame);

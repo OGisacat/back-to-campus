@@ -175,10 +175,12 @@ const wk = process.argv.includes('--webkit');
       await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       const clear=await p.evaluate(()=>{
         const actions=document.querySelector('#classActions');
-        const edge=document.querySelector('#toSenior').getBoundingClientRect();
+        const occupied=['mini','courtEra'].map(id=>document.getElementById(id))
+          .filter(el=>!el.hidden).map(el=>el.getBoundingClientRect());
         return [...actions.querySelectorAll('button')].every(b=>{
           const r=b.getBoundingClientRect();
-          return r.width>0 && r.left>=0 && r.right+2<edge.left && b.scrollWidth<=b.clientWidth+1;
+          return r.width>0 && r.left>=0 && r.right<=innerWidth && b.scrollWidth<=b.clientWidth+1 &&
+            occupied.every(edge=>r.right+2<edge.left || r.top>=edge.bottom || r.bottom<=edge.top);
         });
       });
       assert(clear,'Class controls overlap the map at '+width);
