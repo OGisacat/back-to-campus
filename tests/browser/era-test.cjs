@@ -113,7 +113,7 @@ const wk = process.argv.includes('--webkit');
     assert.match(paragraphs.at(-1),/一起当贡献者/);
     assert.equal(await p.getAttribute('#authorNote a[href^="mailto:"]','href'),'mailto:yuchen@gamewithace.com');
     assert.match(intro[0], /我是云大附中 2012 届校友/);
-    assert.match(intro.join(''), /Yanchen 和我.*很多人/);
+    assert.match(intro.join(''), /金彦辰和我.*很多人/);
     assert(!intro.join('').includes('既然是做游戏的'));
     assert.equal(await p.innerText('#authorFeedback'),'直接反馈');
     const repoLink=p.locator('#authorNote p:last-child a');

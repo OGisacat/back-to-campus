@@ -612,6 +612,11 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
             glassCurve(c, X(elbow.x), Y(elbow.bend), elbow.radius*s, '#81a1ba');
           }
         }
+        if (inside.floor===1 && b.courtPiers) {
+          // Use the collision footprints so the eight gaps in the
+          // map and the open bays in the court have the same centres.
+          for(const pier of b.courtPiers)rect(pier,'#7a7770','#635f56');
+        }
         if (b.counter && inside.floor === 1) {
           const box = b.counter;
           rect(box, '#ae693c', '#f2d59b');
@@ -638,6 +643,9 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
             : b.key==='mw' && stair.number===3 ? { ...stair, ...westStair }
             : inside.floor>1 && stair.upper ? stair.upper : stair;
           rect(a, '#b76142', '#facf97');
+          if (b.courtPiers) {
+            rect({x:b.courtPiers[0].x,z:a.z,w:.29,d:a.d},'#8bc5dd','#45636b');
+          }
           c.strokeStyle = '#ffebcc';
           c.lineWidth = 1;
           for (let j = -2; j <= 2; j++) {

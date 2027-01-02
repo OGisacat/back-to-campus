@@ -66,7 +66,7 @@ export function sashMaterial() {
   m.customProgramCacheKey = () => 'school-exterior-7';
   return m;
 }
-export function pairedSashes(k, v, y, z, w, h, solid, finish) {
+export function pairedSashes(k, v, y, z, w, h, solid, finish, court = false) {
   const { box, put, mat } = k;
   const frame = 0xe1e3da;
   const sill = 0xede3cf;
@@ -88,6 +88,12 @@ export function pairedSashes(k, v, y, z, w, h, solid, finish) {
     box(x, y + h * 0.171, z + 0.079, clear, 0.051, 0.112, frame, mat.base, false);
     box(x, y + h * 0.335, z + 0.069, 0.041, h * 0.326, 0.091, frame, mat.base, false);
     box(x - 0.017, y - h * 0.158, z + 0.085, 0.066, h * 0.662, 0.093, frame, mat.base, false);
+    if (court) {
+      // The classroom windows facing the volleyball court have a
+      // low white divider aligned with the stair window.
+      box(x, y - h*.349, z+.088, clear, .051, .104, frame, mat.base, false);
+      continue;
+    }
     // Dark red inner bars like the open sash in the 01:22 film sequence.
     for (let j = 0; j < 3; j++) {
       const ht = y - h * 0.402 + j * 0.167;

@@ -422,12 +422,12 @@ export const spots = [
     zh: '诚苑 · 一楼楼梯口',
     en: 'Cheng · Stairs',
     short: '楼梯口',
-    alias: '楼梯间 阶梯 上楼 架空层 挑空',
-    pin: [22, 32.1],
+    alias: '中楼 1号楼梯 一号楼梯 楼梯间 阶梯 上楼 架空层 挑空 内院 网窗',
+    pin: [22.64, 33.17],
     pose: [8.8, 32.08, 1.571, 0.04, 0],
     note: [
-      '往前走，沿左侧上楼。到平台右转，沿另一跑回到二层。',
-      'Walk ahead and climb the left flight. At the landing turn right and double back.',
+      '从架空层进 1 号楼梯，沿左侧上楼。到内院大窗前右转，再沿另一跑上二楼。',
+      'Enter Stair 1 from the arcade. Climb the left flight and turn right at the courtyard window to reach the second floor.',
     ],
   },
   {

@@ -585,6 +585,40 @@ async function test() {
         const one=center.stairs.find(s=>s.number===1),two=center.stairs.find(s=>s.number===2);
         const four=north.stairs[0],three=byKey('cs').stairs[0];
         check(one.z>two.z && three.z>one.z && four.z<two.z && three.number===3 && four.number===4 && four.x>one.x && three.x>one.x,'stair-layout','Cheng floor diagrams',1);
+        // Approach from the volleyball court. Only the eight central
+        // bays are open. Both stair windows stop movement in either direction.
+        const piers=center.courtPiers;
+        check(piers.length===9,'court-piers','Cheng',9);
+        for(let i=1;i<piers.length;i++){
+          const z=(piers[i-1].z+piers[i].z)/2;
+          const x=piers[i].x;
+          m.place([x+1.6,z,0,0,0]);
+          aim(x-1.6,z);
+          check(near(x-1.6,z,center.y+.026),'through-arch',i,z);
+          aim(x+1.6,z);
+          check(near(x+1.6,z,center.y),'return-arch',i,z);
+        }
+        const facade=center.x+center.w/2;
+        for(const stair of [one,two]){
+          for(const dz of [-1.52,0,1.52]){
+            const z=stair.z+dz;
+            m.place([facade+1.55,z,0,0,0]);aim(facade-1,z);
+            check(m.p.x>facade+.15&&m.p.x<facade+.56,'stair-screen',stair.number,z);
+          }
+          for(const flight of stair.paths){
+            const [a,l,r,b]=flight;
+            m.place([a.x,a.z,0,0,a.y-level(a.x,a.z)]);
+            aim(l.x,l.z);
+            check(near(l.x,l.z,l.y),'window-ascent',stair.number,l.y);
+            aim(facade+1,l.z);
+            check(m.p.x<facade-.16 && m.p.x>facade-.6 && where(k,m.p)?.stair===stair,
+              'window-guard',stair.number,l.y);
+            aim(l.x,l.z);aim(r.x,r.z);aim(b.x,b.z);
+            check(near(b.x,b.z,b.y),'window-turn',stair.number,b.y);
+            for(const point of [r,l,a])aim(point.x,point.z);
+            check(near(a.x,a.z,a.y),'window-return',stair.number,a.y);
+          }
+        }
         // Walk both ways across every cleared footprint, not just its doorway.
         for (const [name,x,z,endX,endZ] of [
           ['yn',24.8,-79.1,24.8,-89.46],

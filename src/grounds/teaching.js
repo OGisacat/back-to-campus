@@ -1,3 +1,4 @@
+import { chengCourt, courtLanding } from './cheng-court.js';
 import { mediaHall } from './media-hall.js';
 import { classroomMarker, signSize } from '../rooms/class-sign.js';
 import { innerPassage, doorTransom, schoolDisplay, wallTile } from '../rooms/inner-passage.js';
@@ -327,16 +328,20 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
           const ceiling = i === b.floors - 2 ? b.height - 0.505 : top + b.step / 2 - slab;
           light(0, ceiling - fixture.h / 2, -land);
         } else light(0, rise + 2.61, -land);
-        // Window sill / wall below the upper-storey window. Enclose the end of
-        // the landing, including the lintel of the ground-floor arcade.
-        const inset = -length + 0.211;
-        box(0, rise + 1.256, inset, width, 2.515, 0.122, 0xf3ecdd);
-        box(0, rise + 0.536, inset + 0.075, width, 1.072, 0.047, 0xc4d2c2, mat.tile, false);
-        box(0, rise + 1.077, inset + 0.095, width, 0.067, 0.058, 0x607d76, mat.base, false);
-        wall(0, inset, width, 0.164, rise - 0.18, rise + 2.54);
-        const caption = i % 2 === 0 ? '读好书　交好友' : '行远路　做大事';
-        box(0, rise + 1.781, inset + 0.09, 2.32, 0.571, 0.084, 0x8c6444);
-        board(0, rise + 1.781, inset + 0.146, 2.232, 0.499, lettering(caption, 600, 135, 79, '#224440'));
+        if (b.key==='cc') {
+          courtLanding(k,width,length,rise);
+        } else {
+          // Window sill / wall below the upper-storey window. Enclose the end of
+          // the landing, including the lintel of the ground-floor arcade.
+          const inset = -length + 0.211;
+          box(0, rise + 1.256, inset, width, 2.515, 0.122, 0xf3ecdd);
+          box(0, rise + 0.536, inset + 0.075, width, 1.072, 0.047, 0xc4d2c2, mat.tile, false);
+          box(0, rise + 1.077, inset + 0.095, width, 0.067, 0.058, 0x607d76, mat.base, false);
+          wall(0, inset, width, 0.164, rise - 0.18, rise + 2.54);
+          const caption = i % 2 === 0 ? '读好书　交好友' : '行远路　做大事';
+          box(0, rise + 1.781, inset + 0.09, 2.32, 0.571, 0.084, 0x8c6444);
+          board(0, rise + 1.781, inset + 0.146, 2.232, 0.499, lettering(caption, 600, 135, 79, '#224440'));
+        }
         board(
           halfW - 0.116,
           rise + 1.743,
@@ -475,7 +480,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
       );
       if (j === bays) break;
       const v = x + size / 2;
-      pairedSashes(k, v, y, z, glassWidth, h, tint, material);
+      pairedSashes(k, v, y, z, glassWidth, h, tint, material, options.court);
     }
   }
 
@@ -850,6 +855,7 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
         back: mouth - (plan?.length ?? Math.min(6.14, reach - .19)),
       };
     });
+    const court = central ? chengCourt(k, { cores, width:w, bays:n, step, arcades, elevation }) : null;
     // Both teaching blocks have the same raised upper floors. Keep the
     // courtyard, entrances, landings and the first step on the ground.
     const min = isMin(key), rise = (min || key==='yn' || key==='ys') ? MIN_RISE : 0;
@@ -964,6 +970,10 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
                 for(let a=-2;a<=2;a++)box(u+a*.061,1.607,.365,.016,.296,.018,0xaac2d2,mat.base,false);
               }
             }
+            if (court && s<0) {
+              b.courtPiers=court.ground();
+              return;
+            }
             if(key==='mw' && s>0)return arcades(w,WEST_PIERS.length-1,WEST_PIERS,null,rise);
             if (key !== 'mn' || s < 0) return arcades(w,n,null,null,rise);
             const arcade=(piers,offset)=>{
@@ -1023,17 +1033,8 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
         }
         if (!frontage) {
           local(0, 0, -halfDepth, PI, () => {
-            if (central) {
-              const end = 25.41,
-                gap = 3.18;
-              local(0, 0, 0, 0, () => elevation(2 * end, 0, y, step, 10, col, finish, { plain: true }));
-              for (const s of [-1, 1]) {
-                const start = end + gap;
-                const width = halfWidth - start;
-                local(s * (start + width / 2), 0, 0, 0, () =>
-                  elevation(width, 0, y, step, 2, col, finish, { plain: true }),
-                );
-              }
+            if (court) {
+              court.floor(y,col,finish);
             } else if(min) {
               // Keep each window group inside the same bay as its classroom.
               const [start,end,count]=cfg.row;
