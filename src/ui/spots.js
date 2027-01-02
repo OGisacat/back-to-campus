@@ -10,6 +10,18 @@ import { YARD, MIN_ACCESS as access, onMinRamp, minViewPose, atWestMouth, WEST_M
 // are intentionally separate so a person arrives facing the selected building.
 import { SOUTH, GATE } from '../grounds/south-grade.mjs';
 import { EAST } from '../grounds/east-gate.js';
+import { MEDIA } from '../grounds/media-hall.js';
+// Room links and floor buttons share an unobstructed view down the
+// central aisle. Keep the walk-in point just inside the door for navigation.
+const lectureView = floor => [
+  MEDIA.east - 1.54, (MEDIA.front + MEDIA.back) / 2, -Math.PI / 2, -.103, (floor-1)*MEDIA.step + .008,
+];
+export function roomPose(room, how = 'enter') {
+  if (how === 'door') return room.signedEntry ?? room.door;
+  if (how === 'enter' && room.block.key === 'cm') return lectureView(room.floor);
+  return room[how];
+}
+
 export const spots = [
   {
     id: 'gate',
@@ -532,15 +544,15 @@ export const spots = [
   },
   {
     id: 'lecture',
-    zh: '诚苑南翼 · 阶梯教室',
-    en: 'Lecture room',
-    short: '南翼阶梯教室',
-    alias: '一楼 讲台 排椅',
-    pin: [46.37, 46.59],
-    pose: [43.765,42.46,2.248,-.125,.008],
+    zh: '诚苑内院 · 一楼阶梯教室',
+    en: 'Cheng · Ground-floor lecture hall',
+    short: '一楼阶梯教室',
+    alias: '多媒体楼 讲台 排椅 诚苑 一楼阶梯教室',
+    pin: [MEDIA.east - 1.5, MEDIA.front - 1.3],
+    pose: lectureView(1),
     note: [
-      '南翼一楼的阶梯教室按早期模型保留，室号和位置为示意。多媒体教室楼在内院东北角。',
-      'The school mentioned a ground-floor lecture room. Its wing and number are illustrative.',
+      '从排球场往东北走，到多媒体楼一楼。校方记载了阶梯教室的楼层，具体位置和室内布置为推定。',
+      'The first-floor lecture hall is shown in the northeast annex. Its exact location and furnishings are estimates.',
     ],
   },
   {

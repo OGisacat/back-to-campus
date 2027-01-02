@@ -69,7 +69,7 @@ function hardCourt(k) {
   }
 }
 export function courtyard(k, plants) {
-  const { box, mat, put, pole, wall, contact, stick } = k;
+  const { mat, put, pole, wall, contact, stick } = k;
   hardCourt(k);
   raisedGarden(k, plants);
   function pot(x, z, r = 1) {
@@ -95,14 +95,4 @@ export function courtyard(k, plants) {
     [14.48, -10.81, 0.873],
   ])
     pot(...a);
-  // Dark grille panels and timber-slat edging around the enclosed end bays.
-  for (const x of [32.06, 36.913]) {
-    const width = x > 50 ? 4.275 : 4.18;
-    box(x, 1.729, 40.268, width, 3.417, 0.21, 0xebe8db, mat.base);
-    for (let j = 0; j < 5; j++) {
-      box(x + (j - 2) * 0.736, 1.78, 40.118, 0.703, 1.674, 0.071, 0xb9cbd1, mat.glass, false);
-      for (let n of [-1, 0, 1]) box(x + (j - 2) * 0.736 + n * 0.18, 1.782, 40.061, 0.019, 1.704, 0.041, 0x72584e);
-    }
-    wall(x, 40.268, width, 0.227, 0, 3.512);
-  }
 }

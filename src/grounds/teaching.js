@@ -729,7 +729,8 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
           g.fillText(title,signSize.w/2,signSize.h/2+3,signSize.w-32);
         },title);
         box(rear,2.683,edge+.135,1.241,.416,.071,0x46605d,mat.base,false);
-        const number=String(room.number);
+        // The lecture rooms are documented by floor, not by door number.
+        const number=kind==='lecture' ? floor+'F' : String(room.number);
         if (!officeTwo) numbers.add(-rear,2.665,edge+.119,.684,.299,'#236363',g=>
           paintLabel(g, number, { ink:'#fffdee', w:192, h:76, size:52, brush:false, margin:.09 }),number);
       }
@@ -995,11 +996,9 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
           const beamEnd = overCore ? MIN_FIRST.back - z : halfDepth;
           if ((key==='mw'||key==='mn') && overStair) continue;
           box(cx, 3.59, (end + beamEnd) / 2, 0.332, 0.34, beamEnd - end, 0xe5dbcd);
-          if (
-            cores.some((c) => Math.abs(cx - c.x) < 2.93) ||
-            (key === 'cs' && cx > cfg.row[0] - 0.3 && cx < cfg.row[0] + (cfg.row[1] - cfg.row[0]) / 3 + 0.3)
-          )
-            continue;
+          // The south wing shares the open ground-floor grid. Only
+          // stairwells interrupt the line of supports beneath the beams.
+          if (cores.some((c) => Math.abs(cx - c.x) < 2.93)) continue;
           if (j % 2 === 1 && j < n) continue;
           if (key === 'mn' && cx + x > WEST_STORE.left && cx + x < GARAGE.r) continue;
           if (key === 'mw' && z - cx < WEST_STORE.end) continue;
@@ -1015,13 +1014,6 @@ export function schoolWings(k, { cornice, arcades, windowBay }) {
       const facilities = cfg.facilities || serviceRuns[key];
       if (facilities) addWashrooms(b, facilities, lip, reach-setback);
       if (key === 'cn') buildCounter(k, b, lip);
-      if (key === 'cs') {
-        // A localised tiered room leaves the adjoining first storey open.
-        const span = (cfg.row[1] - cfg.row[0]) / 3,
-          center = cfg.row[0] + span / 2;
-        classroom(b, 13, 1, center, -hall / 2, span, reach, 0, 0, 'lecture', '阶梯教室');
-        local(center, 0, -halfDepth + 0.385, PI, () => elevation(span, 0, 0, 4, 2, 0xa5a5a0, mat.gray));
-      }
       for (let levelIndex = compact ? 0 : 1; levelIndex < floors; levelIndex++) {
         const floor = levelIndex + 1,
           y = step * levelIndex;

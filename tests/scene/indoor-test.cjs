@@ -725,6 +725,27 @@ async function test() {
         const gx=MEDIA.foot-.95, gy=media.y, gz=MEDIA.stair;
         const topX=MEDIA.head+1.16, upper=gy+media.step;
         const [lowerRoom,upperRoom]=media.rooms;
+        // Walk where the two grille walls and the extra room used to be.
+        // Keep the real columns and the separate first-year class 13.
+        const southWing=byKey('cs');
+        check(!southWing.rooms.some(r=>r.floor===1) &&
+          !k.directory.byId.has('cs-113') && k.directory.index.get(113)?.code===113,
+          'south-room-catalogue','ground arcade and class 13',1);
+        check(k.rooms.filter(r=>r.kind==='lecture').length===2 &&
+          lowerRoom.id==='cm-101' && upperRoom.id==='cm-201',
+          'lecture-room-count','one room per floor in the annex',2);
+        for(const x of [31.15,32.06,35.33,36.913,40.78,45.84,47.19]){
+          walkRoute('south-through-'+x,[x,36.75,gy],[x,52.4],[x,36.75]);
+        }
+        for(const z of [40.268,42.49,47.25]){
+          walkRoute('south-cross-'+z,[31.42,z,gy],[55.2,z],[31.42,z]);
+        }
+        m.place([46.44,46.59,0,0,0]);
+        const open=where(k,m.p);
+        check(open?.block===southWing && open.floor===1 && !open.room && open.name.includes('架空层'),
+          'south-floor-location','open ground',1);
+        check(southWing.rooms.some(r=>r.id==='cs-213' && r.floor===2) &&
+          southWing.stairs.some(s=>s.number===3),'south-upper-rooms','upper rooms and stair 3',1);
         const entryZ=MEDIA.front+1.519;
         walkRoute('inner-to-media',[46.94,gz,gy],[gx,gz],[topX,gz,upper],[topX,entryZ,upper],
           [upperRoom.enter[0],entryZ,upper],[upperRoom.enter[0],upperRoom.enter[1],upper],

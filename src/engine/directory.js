@@ -9,7 +9,13 @@ export const classNumbers = gradeNames.flatMap((_, i) =>
 export const className = (code) =>
   code ? gradeNames[Math.floor(code / 100) - 1] + '（' + (code % 100) + '）班' : '';
 export const placeName = (room) =>
-  room.block.name + ' · ' + room.block.wing + ' ' + room.floor + ' 楼 · ' + room.number + ' 室';
+  room.block.name + ' · ' + room.block.wing + ' ' + room.floor + ' 楼' +
+  (room.kind === 'lecture' ? '' : ' · ' + room.number + ' 室');
+
+// Keep old room links working without adding a phantom room to the plan.
+// Class codes (including first-year class 13) are a separate namespace.
+export const lectureRoomId = 'cm-101';
+export const linkedRoomId = id => id === 'cs-113' ? lectureRoomId : id;
 const key = 'yuss2012.room-labels.2', legacy = 'yuss2012.room-labels.1';
 
 // Each old class slot now has a different physical address. A class moved

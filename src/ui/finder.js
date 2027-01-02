@@ -1,9 +1,9 @@
-import { rampEntrance, findSpot } from './spots.js';
+import { rampEntrance, findSpot, roomPose } from './spots.js';
 import { MIN_HALL as hall, YI_RETURN as elbow, LOW, minDeck, minViewPose, level as terrainHeight } from '../grounds/terrain.js';
 import { facingClass, signCopy, signSize, paintClassSign, pickClassSign } from '../rooms/class-sign.js';
 import { linkPose } from '../min/gallery-gate.js';
 import { chairView, arrangement } from '../rooms/desk-layout.js';
-import { gradeNames, className, where, placeName, facilityAt } from '../engine/directory.js';
+import { gradeNames, className, where, placeName, facilityAt, lectureRoomId } from '../engine/directory.js';
 const $ = (id) => document.getElementById(id);
 const wingNames = {
   cc: 'Cheng · Centre',
@@ -45,7 +45,8 @@ export function finder({ kit, move, jump, lang, notify, initialClass, walkFloor,
   const classText = (code) => tr(className(code), clsEn(code));
   const label = (r) =>
     r.code ? classText(r.code) : tr(r.subject, r.subject === '多媒体教室' ? 'Media room' : typeNames[r.kind]);
-  const place = (r) => tr(placeName(r), wingNames[r.block.key] + ' · ' + r.floor + 'F · Room ' + r.number);
+  const place = (r) => tr(placeName(r), wingNames[r.block.key] + ' · ' + r.floor + 'F' +
+    (r.kind === 'lecture' ? '' : ' · Room ' + r.number));
   const ordered = Object.keys(wingNames).map((key) => kit.blocks.find((b) => b.key === key));
   const button = (parent, text, press, selected) => {
     const el = document.createElement('button');
@@ -63,7 +64,7 @@ export function finder({ kit, move, jump, lang, notify, initialClass, walkFloor,
     jump({
       zh: r.block.name + ' ' + r.floor + 'F · ' + r.label + (how==='door' && r.code ? ' · 轻点班牌放大' : qualifier),
       en: place(r) + ' · ' + label(r) + qualifier,
-      pose: how==='door' && r.signedEntry ? r.signedEntry : r[how],
+      pose: roomPose(r, how),
     });
   }
   function pickSign(camera, x, y) {
@@ -483,10 +484,19 @@ export function finder({ kit, move, jump, lang, notify, initialClass, walkFloor,
       const windowLink = button($('landingList'),tr('售货窗','Counter'), () =>
         jump({ zh: '诚苑北翼 · 售货窗', en: 'Cheng · Snack window', short: '售货窗', pose:counter.pose }));
       windowLink.dataset.counter = 'cn';
-      const lecture = dir.byId.get('cs-113');
+      // Look back from the same court towards the open arches.
+      const approach = [38.24,28.82,-2.844,.053,.012];
+      const arcade = button(landings,tr('南翼拱廊','Arcade'),()=>jump({
+        ...findSpot('basin'), zh:'诚苑南翼 · 一楼拱廊', en:'Cheng · South arcade',
+        short:'南翼拱廊', pose:approach, portrait:approach,
+        note:['从球场穿过拱廊，可以走到正苑一侧。','Walk through the arches towards Zheng Yuan.'],
+      }));
+      arcade.dataset.arcade = 'cs';
+      const lecture = dir.byId.get(lectureRoomId);
       if (lecture) {
-        const hall = button(landings,tr('阶梯教室','Hall'),()=>go(lecture));
-        hall.dataset.hall = 'cs';
+        const hall = button(landings,tr('阶梯教室','Lecture hall'),()=>go(lecture));
+        hall.dataset.hall = lecture.block.key;
+        hall.title = tr('内院东北角 · 多媒体楼一楼','Northeast of the court · Media building, 1F');
       }
       for (const [key,zh,en] of [
         ['north','北翼','North'], ['south','南翼','South'],
@@ -510,8 +520,8 @@ export function finder({ kit, move, jump, lang, notify, initialClass, walkFloor,
     const rooms = b.rooms.filter((r) => r.floor === level).sort((a, b) => a.number - b.number);
     if (groundPlan) {
       const tip = document.createElement('p');
-      tip.textContent = tr('左边是北。点楼梯去入口，穿过中楼可到内院。',
-        'North is on the left. Tap a stair to visit it. The arcade leads to the court.');
+      tip.textContent = tr('左边是北。南翼一楼可穿行。阶梯教室暂放在内院东北角的多媒体楼。',
+        'North is on the left. The south arcade is open. The lecture hall location in the northeast annex is an estimate.');
       $('doorList').append(tip);
       return;
     }
@@ -537,7 +547,7 @@ export function finder({ kit, move, jump, lang, notify, initialClass, walkFloor,
       if (b.key==='mn' && r.kind==='office') continue; // both wings share the office buttons
       const el = button($('doorList'), '', () => go(r));
       const n = document.createElement('b');
-      n.textContent = r.number;
+      n.textContent = r.kind === 'lecture' ? r.floor+'F' : r.number;
       el.append(n, document.createTextNode(label(r)));
       el.dataset.room = r.id;
     }

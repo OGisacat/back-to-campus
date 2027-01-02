@@ -1,4 +1,5 @@
 import { scopedPath } from '../shared/school-address.cjs';
+import { linkedRoomId, lectureRoomId } from '../engine/directory.js';
 import { spots, findSpot } from './spots.js';
 import festivalViews from '../grounds/festival-views.json';
 import { icon } from './icons.js';
@@ -6,9 +7,11 @@ import { homecoming } from '../alumni/homecoming.js';
 const $ = (id) => document.getElementById(id);
 export function photoTour(english, query, forced, welcome) {
   const translations = (zh, en) => (english ? en : zh);
-  const room=query.get('room') || '';
+  const room=linkedRoomId(query.get('room')) || '';
   const minRoom=/^mn-[2-6]0([478])$/.exec(room);
-  const roomView=minRoom && {4:'desk',7:'minoffice',8:'officeb'}[minRoom[1]];
+  const roomView = room===lectureRoomId ? 'lecture'
+    : room==='cm-201' ? 'mediahall'
+    : minRoom && {4:'desk',7:'minoffice',8:'officeb'}[minRoom[1]];
   let index = spots.indexOf(
     findSpot(
       query.get('walk') === 'wenhua' ? 'wenhua' : query.get('walk') === 'wenchang'
@@ -39,7 +42,7 @@ export function photoTour(english, query, forced, welcome) {
                             : roomView || query.get('spot') || room,
     ) || spots[0],
   );
-  if(query.get('event')==='1' && !query.has('walk') && !query.has('spot') && !query.has('class'))
+  if(query.get('event')==='1' && !query.has('walk') && !query.has('spot') && !query.has('class') && !roomView)
     index=spots.indexOf(findSpot('anniversary'));
   const files = JSON.parse($('tour-images').textContent);
   const festival = query.get('event') === '1';
@@ -90,7 +93,9 @@ export function photoTour(english, query, forced, welcome) {
       String(index + 1).padStart(2, '0') + ' / ' + spots.length + '   ' + (english ? spot.en : spot.zh);
     $('photoMeta').lastChild.textContent = spot.note[Number(english)];
     [...nav.children].forEach((b, i) => b.setAttribute('aria-current', String(index === i)));
-    if (index !== 0) nav.children[index].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // The list wraps below the picture. Scrolling to a destination
+    // button hides its photo on small screens, including on shared links.
+    el.scrollTop = 0;
   }
   for (let [i, s] of spots.entries()) {
     const button = document.createElement('button');

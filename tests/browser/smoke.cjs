@@ -492,6 +492,14 @@ async function test() {
     await page.waitForFunction(() => document.querySelector('#scenePhoto')?.naturalWidth === 1280);
     assert.equal(await page.locator('#tour nav button').count(), 100);
     await snap('fallback-no-webgl', 300);
+    await page.goto(origin + '/map?room=cs-113&event=1');
+    await page.waitForFunction(() => document.querySelector('#scenePhoto')?.naturalWidth === 1280);
+    assert.match(await page.getAttribute('#scenePhoto','alt'), /诚苑内院.*一楼阶梯教室/);
+    assert.equal(await page.getAttribute('#scenePhoto','src'), '/tour/lecture.webp');
+    assert(await page.locator('#scenePhoto').evaluate(el => {
+      const r=el.getBoundingClientRect();
+      return r.top>=0 && r.bottom<=innerHeight+1;
+    }), 'the old lecture link should reveal the photo above the long list');
     await page.locator('#tour nav button',{hasText:'一楼大厅与电梯'}).click();
     await page.waitForFunction(()=>document.querySelector('#scenePhoto')?.getAttribute('src')==='/tour/minhall.webp'
       && document.querySelector('#scenePhoto').naturalWidth===1280);

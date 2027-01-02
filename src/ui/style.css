@@ -2579,14 +2579,16 @@ dialog[open] {
 #landingList.chengGround [data-stair='cc-2'] { grid-area: 4/1; }
 #landingList.chengGround [data-stair='cc-1'] { grid-area: 4/3; }
 #roomsPanel #landingList.chengGround [data-counter] { grid-area: 3/1; background: #19564d; }
-#roomsPanel #landingList.chengGround [data-hall] { grid-area: 3/3; background: #346374; }
+#roomsPanel #landingList.chengGround [data-arcade] { grid-area: 3/3; background: #19564d; }
+#roomsPanel #landingList.chengGround [data-hall] { grid-area: 1/2/3/3; align-self: start; justify-self: start; width: 84%; height: 36px; background: #346374; }
 #roomsPanel #landingList.chengGround button:is(:hover,:focus-visible) { background: #472e23; }
 #landingList .place-north { grid-area: 1/1; }
 #landingList .place-south { grid-area: 1/3; }
 #landingList .place-mid { grid-area: 4/2; }
 #landingList .place-track { grid-area: 5/1/6/4; color: #236358; border-top: 2px solid #cc7556; }
 #landingList .place-yard {
-  grid-area: 1/2/4/3;
+  grid-area: 2/2/4/3;
+  margin-top: 14px;
   background: #d2e1ce;
   color: #27574c;
   border: 1px solid #b0bfad;

@@ -263,7 +263,7 @@ async function paths() {
     walk('KeyD',7.16);record('yi-exterior-stair-top',beforeSteps+7.16,south.stairZ,3.207);
     walk('KeyA',7.16);walk('KeyS',4.913);record('yi-exterior-stair-return',beforeSteps,-37.65,0);
     // There should be no footprint or room catalog entry for the removed hall.
-    out.push({name:'garden-replaces-hall',actual:[st.kit.rooms.length,st.kit.blocks.length],ok: !st.kit.blocks.some(b=>b.key==='d')&&st.kit.rooms.length===193&&st.kit.blocks.find(b=>b.key==='cm')?.rooms.length===2&&st.kit.directory.index.size===72});
+    out.push({name:'garden-replaces-hall',actual:[st.kit.rooms.length,st.kit.blocks.length],ok: !st.kit.blocks.some(b=>b.key==='d')&&st.kit.rooms.length===192&&st.kit.blocks.find(b=>b.key==='cm')?.rooms.length===2&&st.kit.directory.index.size===72});
     m.place([-49,-38.36,-Math.PI/2,0,0]);walk('KeyW',14);
     record('little-gate',-63,-38.36,-1.26);
     // Walk up and back, with a lateral traverse between the two front pairs.

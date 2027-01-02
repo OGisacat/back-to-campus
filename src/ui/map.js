@@ -687,6 +687,7 @@ export function makeMap(k, lang, jump, walkTo, getPos, here) {
           c.fillStyle = '#fff2d6';
           c.font = '500 ' + (w < 145 ? 9 : 11) + 'px system-ui';
           const label = staff ? (lang()?'Staff':r.number%100===7?'办公一':'办公二')
+            : r.kind==='lecture' ? (lang()?'Hall':'阶梯教室')
             : r.code ? (r.code % 100) + (lang() ? '' : '班') : String(r.number);
           const roomWidth = r.w*s-3;
           const placed = miniText(label,X(r.x),Y(r.z),roomWidth);

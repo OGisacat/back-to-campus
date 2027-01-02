@@ -164,6 +164,7 @@ async function run() {
         assert.equal(await p.locator('#levels button').count(),2);
         await click('#levels button:nth-child('+f+')');
         assert.equal(await p.locator('#landingList [data-stair]').count(),1);
+        assert.equal(await p.innerText('#doorList [data-room="cm-'+(f*100+1)+'"] b'),f+'F');
         await click('#doorList [data-room="cm-'+(f*100+1)+'"]');
         await p.waitForFunction(()=>document.getElementById('here').textContent.includes('多媒体'));
         await snap('media-level-'+f,370);
@@ -176,6 +177,9 @@ async function run() {
         if(key.startsWith('c')){
           assert.deepEqual(await p.locator('#landingList [data-stair]').evaluateAll(v=>v.map(b=>b.dataset.stair)),['cc-1','cc-2','cs-3','cn-4']);
           assert.equal(await p.locator('#landingList [data-counter]').count(),1);
+          assert.equal(await p.locator('#landingList [data-hall="cm"]').count(),1);
+          assert.equal(await p.locator('#landingList [data-arcade="cs"]').count(),1);
+          assert.equal(await p.locator('#landingList [data-hall="cs"]').count(),0);
         }
         await click('#levels button:nth-child(2)');
         assert.equal(await p.locator('#landingList [data-counter]').count(),0);
@@ -410,7 +414,9 @@ async function run() {
         assert.match(await here(),/车流互动/);
         console.log('Map traffic revisit starts clear of passing vehicles');
         await goto('?room=cs-113');
-        assert.match(await here(), /阶梯教室/);
+        assert.match(await here(), /多媒体阶梯教室/);
+        await goto('?class=113');
+        assert.match(await here(), /初一.*13.*班/);
         console.log('guided walk, manual takeover and lecture room link OK');
       } else {
         await click('#findClass');

@@ -22,7 +22,8 @@ import { makeMap } from './ui/map.js';
 import { needsOpening } from './shared/entry-mode.mjs';
 import { makeFoley, soundWanted, saveSoundPreference } from './engine/effects.js';
 import { setIcon, icon } from './ui/icons.js';
-import { findSpot, nearby } from './ui/spots.js';
+import { findSpot, nearby, roomPose } from './ui/spots.js';
+import { linkedRoomId } from './engine/directory.js';
 import { clamp } from './engine/kit.js';
 import { arrivalInfo, countArrival, onFirstGesture } from './alumni/arrival-count.js';
 import { homecoming, warmBoard } from './alumni/homecoming.js';
@@ -673,12 +674,12 @@ async function start() {
     };
   }
   const runWalk = Object.hasOwn(walks, query.get('walk')) ? query.get('walk') : null;
-  const targetRoom = catalog.index.get(Number(query.get('class'))) || catalog.byId.get(query.get('room'));
+  const targetRoom = catalog.index.get(Number(query.get('class'))) || catalog.byId.get(linkedRoomId(query.get('room')));
   const replay = !targetRoom && !runWalk && readPose(query.get('view'));
   const original = runWalk
     ? { pose: walks[runWalk].pose(0) }
     : targetRoom
-      ? { pose: query.has('door') ? (targetRoom.signedEntry ?? targetRoom.door) : targetRoom.enter }
+      ? { pose: roomPose(targetRoom, query.has('door') ? 'door' : 'enter') }
       : findSpot(query.get('spot') || query.get('room')) || findSpot('gate');
   // Keep the actual flower bed in the anniversary scene and on its map bookmark.
   function clearObstacle(x, z) {
